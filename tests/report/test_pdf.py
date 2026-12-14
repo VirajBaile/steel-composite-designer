@@ -1,0 +1,31 @@
+from pypdf import PdfReader
+from scd.modules.section_properties.runner import run_section_calcs
+from scd.project.model import Project, ProjectInfo
+from scd.report.pdf import build_pdf
+from tests.fixtures.pp83_84a import MID, END, DECK
+
+
+def _project(logo=""):
+    return Project(info=ProjectInfo(project="Ahmedabad ROB-3", structure="PP83-PP84", logo_path=logo),
+                   sections={"End": END, "Mid": MID}, deck=DECK)
+
+
+def _reports(p):
+    return [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()]
+
+
+def test_pdf_contents(tmp_path):
+    p = _project()
+    out = tmp_path / "note.pdf"
+    build_pdf(p, _reports(p), out)
+    r = PdfReader(out)
+    text = "\n".join(pg.extract_text() for pg in r.pages)
+    assert len(r.pages) >= 4
+    for s in ("IRC:24-2010 cl. 503.7, Table 2", "Semi-Compact", "97,618", "Ahmedabad ROB-3",
+              "Section Properties", "NOT OK", "page 1 of"):
+        assert s in text, s
+
+
+def test_missing_logo_does_not_raise(tmp_path):
+    p = _project(logo=str(tmp_path / "nope.png"))
+    build_pdf(p, _reports(p), tmp_path / "x.pdf")
