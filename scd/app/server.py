@@ -26,7 +26,8 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=ut
 CALLS = {"set_info": ("info",), "set_design": ("design", "girder"), "set_section": ("name", "girder"),
          "add_section": ("name", "copy_from"), "rename_section": ("old", "new"), "delete_section": ("name",),
          "run": (), "new": (), "open": ("path",), "open_example": (), "save": ("path",),
-         "export_pdf": ("path",)}
+         "export_pdf": ("path",), "set_forces": ("forces",), "forces_template": ("path",),
+         "forces_import": ("path",)}
 
 
 class App:
@@ -61,12 +62,13 @@ class App:
         if self.window is None:
             return {"available": False}
         import webview
-        types = ("PDF report (*.pdf)",) if kind == "pdf" else ("Steel Composite Designer project (*.sbd)",)
+        types = {"pdf": ("PDF report (*.pdf)",), "xlsx": ("Excel workbook (*.xlsx)",),
+                 "xlsx_open": ("Excel workbook (*.xlsx)",)}.get(kind, ("Steel Composite Designer project (*.sbd)",))
         fd = getattr(webview, "FileDialog", None)           # pywebview 6; older versions use constants
         if fd is not None:
-            mode = fd.OPEN if kind == "open" else fd.SAVE
+            mode = fd.OPEN if kind in ("open", "xlsx_open") else fd.SAVE
         else:
-            mode = webview.OPEN_DIALOG if kind == "open" else webview.SAVE_DIALOG
+            mode = webview.OPEN_DIALOG if kind in ("open", "xlsx_open") else webview.SAVE_DIALOG
         res = self.window.create_file_dialog(mode, save_filename=suggested, file_types=types)
         if not res:
             return {"available": True, "path": None}

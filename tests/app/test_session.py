@@ -144,3 +144,44 @@ def test_run_carries_excel_style_layout():
     assert any(r["case"] == "Welded section" for r in mid["class_table"]["rows"])
     comp = mid["revised"][0]["components"]
     assert comp[1]["name"] == "Web above hole" and round(comp[1]["h"], 1) == 534.3
+
+
+def test_forces_default_edit_and_save(tmp_path):
+    s = Session()
+    st = s.state()
+    assert [l["name"] for l in st["project"]["forces"]["locations"]] == ["End span", "Splice I", "Splice II", "Mid span"]
+    f = st["project"]["forces"]
+    f["locations"][3]["combos"]["ULS"][0]["My"] = -100
+    r = s.set_forces(f)
+    assert r["errors"] == [] and any("negative" in w for w in r["warnings"])
+    s.save(str(tmp_path / "p.sbd"))
+    s2 = Session()
+    s2.open(str(tmp_path / "p.sbd"))
+    assert s2.state()["project"]["forces"]["locations"][3]["combos"]["ULS"][0]["My"] == -100
+
+
+def test_forces_reject_bad_section_and_follow_renames():
+    s = Session()
+    f = s.state()["project"]["forces"]
+    f["locations"][0]["section"] = "Nope"
+    assert s.set_forces(f)["errors"]
+    s.rename_section("Mid", "Midspan")
+    assert s.state()["project"]["forces"]["locations"][3]["section"] == "Midspan"
+
+
+def test_forces_excel_template_and_import(tmp_path):
+    s = Session()
+    out = tmp_path / "t.xlsx"
+    assert s.forces_template(str(out))["ok"]
+    from scd.modules.forces.excel import read_workbook, write_workbook
+    f = read_workbook(out)
+    f.locations[3].combos["ULS"][0].My = 555
+    write_workbook(f, out)
+    r = s.forces_import(str(out))
+    assert r["ok"] and s.state()["project"]["forces"]["locations"][3]["combos"]["ULS"][0]["My"] == 555
+
+
+def test_old_files_get_default_forces():
+    s = Session()
+    s.open_example()
+    assert len(s.state()["project"]["forces"]["locations"]) == 4

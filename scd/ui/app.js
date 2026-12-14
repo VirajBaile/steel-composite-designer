@@ -21,7 +21,7 @@ async function api(name, body) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
-async function refresh() { S.st = await api('state'); }
+async function refresh(keepDraft) { S.st = await api('state'); if (!keepDraft) S.fd = null; }
 
 /* ---------------- toasts, modal, busy ---------------- */
 function toast(msg, kind = 'ok') {
@@ -54,7 +54,7 @@ function status(msg) { $('#stMsg').innerHTML = msg || ''; }
 async function pickPath(kind, suggested) {
   const d = await api('dialog', {kind, suggested});
   if (d.available) return d.path;
-  const what = kind === 'open' ? 'Full path of the project to open (.sbd)' : kind === 'pdf' ? 'Full path for the PDF report' : 'Full path to save the project (.sbd)';
+  const what = kind === 'open' ? 'Full path of the project to open (.sbd)' : kind === 'xlsx' ? 'Full path for the Excel template (.xlsx)' : kind === 'xlsx_open' ? 'Full path of the filled Excel workbook (.xlsx)' : kind === 'pdf' ? 'Full path for the PDF report' : 'Full path to save the project (.sbd)';
   return modal({title: kind === 'open' ? 'Open project' : 'Save', text: what, input: suggested || ''});
 }
 async function confirmDiscard() {
@@ -115,6 +115,7 @@ const TABS = [
   {key: 'home', label: 'Home'},
   {key: 'dd', label: 'Design Data', n: 1},
   {key: 'sec', label: 'Sections', n: 2},
+  {key: 'forces', label: 'Forces', n: 3},
   {key: 'results', label: 'Results'},
   {key: 'report', label: 'Report'},
   {key: 'next', label: 'Next modules', soon: true},
@@ -141,6 +142,12 @@ function ribbon() {
     p = grp('Sections', names.map((n) => tb('go:sec:' + n, 'section', n, 'Edit section ' + n, S.page === 'sec:' + n)).join(''))
       + grp('Edit', tb('addSection', 'add', 'Add', 'Add a design section') + tb('dupSection', 'duplicate', 'Duplicate', 'Copy the current section') + tb('renameSection', 'rename', 'Rename', 'Rename the current section') + tb('deleteSection', 'delete', 'Delete', 'Delete the current section', false, names.length < 2))
       + grp('Check', tb('run', 'run', 'Run', 'Section properties and classification (F5)'));
+  } else if (S.tab === 'forces') {
+    const locs = (S.fd || st.project.forces).locations, li = fLocIdx();
+    p = grp('Convention', tb('go:forces', 'axes', 'Axes & signs', 'Sign convention, software names and load factors', S.page === 'forces'))
+      + grp('Locations', locs.map((l, i) => tb('go:forces:' + i, 'location', l.name, 'Forces at ' + l.name, li === i)).join(''))
+      + grp('Edit', tb('addLoc', 'add', 'Add', 'Add a location') + tb('renameLoc', 'rename', 'Rename', 'Rename the open location', false, li < 0) + tb('deleteLoc', 'delete', 'Delete', 'Delete the open location', false, li < 0 || locs.length < 2))
+      + grp('Excel', tb('fTemplate', 'excel', 'Template', 'Write an Excel workbook to fill in, one sheet per location') + tb('fImport', 'import', 'Import', 'Read the filled workbook back'));
   } else if (S.tab === 'results') {
     const res = st.results;
     p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
@@ -166,6 +173,10 @@ function nav() {
   h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:geometry', 'geometry', 'Geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
   h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n) => row('sec:' + n, 'section', esc(n), prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')).join('')
     + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
+  const fl = (S.fd || st.project.forces).locations;
+  h += `<div class="ptitle">3 · Forces</div><div class="nav">${row('forces', 'axes', 'Axes and signs', (st.forces_warnings || []).length ? '<span class="dot bad" title="Check the sign of My"></span>' : '')}`
+    + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`)).join('')
+    + `<div class="nrow sub" data-cmd="addLoc" style="color:var(--acc)">+ Add location</div></div>`;
   h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
   h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
   $('#left').innerHTML = h;
@@ -187,6 +198,8 @@ function page() {
   else if (p === 'info') h = pInfo();
   else if (PAGES[p]) h = pDesign(p);
   else if (p.startsWith('sec:')) h = pSection(p.slice(4));
+  else if (p === 'forces') h = pForcesHome();
+  else if (p.startsWith('forces:')) h = pForcesLoc(+p.slice(7));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
   c.innerHTML = `<div class="page">${h}</div>`;
@@ -198,7 +211,7 @@ function page() {
 
 function pWelcome() {
   const st = S.st, rec = st.recent || [];
-  const mods = S.meta.modules.map((m) => `<div class="mtile${m.ready ? '' : ' soon'}" ${m.ready ? `data-go="${m.key === 'design_data' ? 'dd:geometry' : 'sec:' + Object.keys(st.project.sections)[0]}"` : ''}>
+  const mods = S.meta.modules.map((m) => `<div class="mtile${m.ready ? '' : ' soon'}" ${m.ready ? `data-go="${m.key === 'design_data' ? 'dd:geometry' : m.key === 'forces' ? 'forces' : 'sec:' + Object.keys(st.project.sections)[0]}"` : ''}>
       <div class="top">${icon(MODULE_ICON[m.key] || 'lock', 26)}<span class="nm">${m.number} · ${esc(m.name)}</span></div>
       <div>${m.ready ? `<span class="pill draft">${m.status} v${m.version}</span>` : '<span class="pill grey">planned</span>'}</div>
       <div class="codes">${m.codes.map(esc).join('<br>') || '&nbsp;'}</div></div>`).join('');
@@ -210,7 +223,7 @@ function pWelcome() {
       <div class="card"><h2>Modules <span class="hint">built and signed off one at a time</span></h2><div class="tiles">${mods}</div></div>
       <div class="card"><h2>${icon('open', 18)} Recent projects</h2><div class="recent">${rec.length ? rec.map((f) => `<button data-open="${esc(f)}">${icon('steel', 18)}<span><b>${esc(f.split(/[\\/]/).pop())}</b><div class="p">${esc(f)}</div></span></button>`).join('') : '<div class="mut" style="padding:8px">Projects you save or open appear here.</div>'}</div>
       <h2 style="margin-top:16px">${icon('info', 18)} How it works</h2>
-      <ol class="mut" style="margin:0;padding-left:18px;line-height:1.8"><li>Fill in <b>1 · Design data</b></li><li>Draw each section in <b>2 · Sections</b></li><li>Press <b>Run</b> (F5) and check the results</li><li><b>Export PDF</b> for the design note</li></ol></div>
+      <ol class="mut" style="margin:0;padding-left:18px;line-height:1.8"><li>Fill in <b>1 · Design data</b></li><li>Draw each section in <b>2 · Sections</b></li><li>Paste the forces in <b>3 · Forces</b></li><li>Press <b>Run</b> (F5) and check the results</li><li><b>Export PDF</b> for the design note</li></ol></div>
     </div>`;
 }
 
@@ -396,6 +409,198 @@ function pReport() {
       <div class="card"><h2>${icon('info', 18)} Names on the report</h2><p class="mut">Client, project, structure, designed by and checked by come from Project info.</p><button class="tbtn" data-go="info">Edit project info</button></div></div>`;
 }
 
+
+/* ---------------- 3 · design forces ---------------- */
+const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];
+const FUNIT = {N: 'kN', Vy: 'kN', Vz: 'kN', Mx: 'kNm', My: 'kNm', Mz: 'kNm'};
+const FTYPES = ['ULS', 'Seismic', 'Rare', 'Frequent', 'Quasi', 'Fatigue'];
+const FTYPE_NOTE = {ULS: 'Ultimate limit state, basic combinations', Seismic: 'Ultimate limit state, seismic combinations', Rare: 'SLS rare (characteristic)', Frequent: 'SLS frequent', Quasi: 'SLS quasi-permanent', Fatigue: 'Fatigue load model'};
+const FMAP = [
+  ['N', 'Axial force along the girder. Tension positive.', 'Axial', 'N', 'Fx'],
+  ['Vy', 'Shear across the deck (horizontal, along y).', 'Shear-y', 'Vy', 'Fy'],
+  ['Vz', 'Vertical shear (along z). Carried by the web.', 'Shear-z', 'Vz', 'Fz'],
+  ['Mx', 'Torsion about the girder axis x.', 'Torsion', 'Mt', 'Mx'],
+  ['My', 'Main (longitudinal) bending about y. Sagging positive: bottom flange in tension.', 'Moment-y', 'My', 'My'],
+  ['Mz', 'Lateral bending about the vertical axis z.', 'Moment-z', 'Mz', 'Mz'],
+];
+let tForces = null;
+const FD = () => S.fd || (S.fd = JSON.parse(JSON.stringify(S.st.project.forces)));
+const fLocIdx = () => S.page.startsWith('forces:') ? +S.page.slice(7) : -1;
+const fNum = (v) => v === 0 ? '' : String(Number(v.toFixed(3)));
+const fFilled = (loc) => FTYPES.reduce((a, t) => a + (loc.combos[t] || []).filter((r) => FC.some((c) => r[c] !== 0)).length, 0);
+
+function pForcesHome() {
+  const f = FD(), w = S.st.forces_warnings || [];
+  const map = `<table class="tbl ftmap"><thead><tr><th>Ours</th><th>What it is</th><th>Midas Civil</th><th>SOFiSTiK</th><th>LUSAS</th><th>Unit</th></tr></thead><tbody>`
+    + FMAP.map(([k, m, a, b, c]) => `<tr><td><b>${k}</b></td><td class="wrap">${m}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${FUNIT[k]}</td></tr>`).join('') + '</tbody></table>';
+  const fac = `<table class="tbl"><thead><tr><th>Combination type</th><th>γ on steel stage row</th><th>γ on long-term row</th></tr></thead><tbody>`
+    + FTYPES.map((t) => `<tr><td>${t} <span class="mut">· ${FTYPE_NOTE[t]}</span></td>${[0, 1].map((j) => `<td><div class="inp" style="display:inline-flex"><input type="number" step="any" min="0" data-ff="${t}.${j}" value="${f.factors[t][j]}"></div></td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  const tiles = f.locations.map((l, i) => `<div class="mtile" data-go="forces:${i}"><div class="top">${icon('location', 24)}<span class="nm">${esc(l.name)}</span></div>
+      <div class="mut">Section <b>${esc(l.section)}</b>${l.flip_my ? ' · My flipped' : ''}</div><div><span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)} combinations filled</span></div></div>`).join('')
+    + `<div class="mtile add" data-cmd="addLoc"><div class="top">${icon('add', 24)}<span class="nm">Add a location</span></div><div class="mut">Quarter span, pier, any other cut</div></div>`;
+  return head('forces', 'Design forces', 'Module 3 · Section forces from your global analysis, per location and load combination',
+      `<button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template…</button><button class="tbtn prim" data-cmd="fImport">${icon('import', 16)} Import from Excel…</button>`)
+    + fWarn(w)
+    + `<div class="card"><h2>${icon('axes', 18)} Our sign convention <span class="hint">read this once, then map your software's output to it</span></h2>
+      <div class="sketch">${SK.forces3d()}</div>
+      <div class="grid2" style="grid-template-columns:1.6fr 1fr;align-items:start;margin-top:10px"><div>${map}</div>
+      <div class="note"><b>Axes.</b> x runs along the girder, y across the deck, z points up. Forces are those at the cut face looking towards increasing x.<br><br>
+      <b>Check one case before you paste.</b> Programs and element local axes differ in sign. Self weight at mid span must give a <b>positive My</b> (sagging). If your output shows it negative, switch on <b>Flip sign of My</b> for that location.<br><br>
+      <b>Units.</b> kN and kNm, per girder (grillage member forces).</div></div></div>`
+    + `<div class="card"><h2>${icon('location', 18)} Locations <span class="hint">each location is checked with the section you link to it</span></h2><div class="tiles">${tiles}</div></div>`
+    + `<div class="card"><h2>${icon('props', 18)} Load factors on the permanent rows <span class="hint">used to split My by construction stage</span></h2>
+      <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:start">${fac}<div class="note">Each location has two unfactored rows: <b>steel girder + wet concrete</b> (acts on the steel section) and <b>SIDL + wearing coat</b> (acts on the long-term composite section, m = ${S.st.project.design.m_long}). For every combination:<br><br>
+      My<sub>short-term</sub> = My<sub>comb</sub> − γ<sub>1</sub>·My<sub>steel</sub> − γ<sub>2</sub>·My<sub>long</sub><br><br>acts on the short-term composite section (m = ${S.st.project.design.m_short}), so Semi-Compact sections can be checked by summing elastic stresses stage by stage (IRC:22-2015 cl. 603.1). Default γ = 1.35 at ULS and seismic (IRC:6 Annex B), 1.0 at SLS, 0 for fatigue. Change them to match your combinations.</div></div></div>`;
+}
+const fWarn = (w) => `<div id="fBanner">${(S.errors.forces || []).length ? banner(S.errors.forces) : ''}${w.length ? `<div class="banner">${icon('warn', 18)}<div><b>Check the sign of My</b>${w.map(esc).join('<br>')}</div></div>` : ''}</div>`;
+
+function fRowHtml(t, i, r, removable) {
+  return `<tr data-row="${t}.${i}"><td class="nm"><input data-fc="${t}.${i}.name" value="${esc(r.name)}"></td>${FC.map((c) => `<td><input class="num" inputmode="decimal" data-fc="${t}.${i}.${c}" value="${fNum(r[c])}" placeholder="0"></td>`).join('')}
+    <td class="x">${removable ? `<button class="iconbtn" data-fdel="${t}.${i}" title="Remove this combination">${icon('delete', 15)}</button>` : ''}</td></tr>`;
+}
+function pForcesLoc(i) {
+  const f = FD(), l = f.locations[i];
+  if (!l) return '<div class="empty">Location not found.</div>';
+  const secs = Object.keys(S.st.project.sections);
+  const hdr = `<tr><th class="nm">Combination</th>${FC.map((c) => `<th>${c} <span class="u">${FUNIT[c]}</span></th>`).join('')}<th class="x"></th></tr>`;
+  const blocks = FTYPES.map((t) => {
+    const rows = l.combos[t] || [];
+    return `<tbody class="fblk"><tr class="fth t-${t}"><td colspan="8"><b>${t}</b> <span class="mut">· ${FTYPE_NOTE[t]} · ${rows.length} row${rows.length === 1 ? '' : 's'}</span><button class="addplate" data-fadd="${t}">+ Add ${t} combination</button></td></tr>`
+      + rows.map((r, k) => fRowHtml(t, k, r, true)).join('') + '</tbody>';
+  }).join('');
+  const perm = `<table class="tbl ftbl"><thead>${hdr}</thead><tbody>${fRowHtml('perm_steel', 0, l.perm_steel, false).replace(/data-fc="perm_steel\.0\.name"/, 'data-fc="perm_steel.0.name" readonly')}${fRowHtml('perm_long', 0, l.perm_long, false).replace(/data-fc="perm_long\.0\.name"/, 'data-fc="perm_long.0.name" readonly')}</tbody></table>`;
+  return head('location', `Forces at ${esc(l.name)}`, 'Module 3 · One row is one combination: all six forces act together',
+      `<span class="seg">${f.locations.map((x, k) => `<button data-go="forces:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`)
+    + fWarn(S.st.forces_warnings || [])
+    + `<div class="card"><div class="frow">
+        <div class="field" style="margin:0"><label>Section at this location</label><div class="inp"><select data-floc="section">${secs.map((s) => `<option${s === l.section ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
+        <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
+        <span class="grow"></span><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
+      <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · used to split My between steel, long-term and short-term sections</span></h2>${perm}</div>
+      <div class="card"><h2>${icon('forces', 18)} Load combinations <span class="hint">paste straight from Excel or your software's table: click the first cell, Ctrl+V</span></h2>
+        <table class="tbl ftbl"><thead>${hdr}</thead>${blocks}</table></div>`;
+}
+
+function fSet(path, val) {
+  const f = FD(), l = f.locations[fLocIdx()], [t, i, c] = path.split('.');
+  const row = t.startsWith('perm_') ? l[t] : l.combos[t][+i];
+  if (c === 'name') row.name = val; else row[c] = val;
+}
+function fParseCell(s) {
+  const t = String(s).trim().replace(/,(?=\d{3}\b)/g, '');
+  if (t === '') return 0;
+  const v = Number(t); return Number.isFinite(v) ? v : null;
+}
+function fPaste(e, el) {
+  const txt = (e.clipboardData || window.clipboardData).getData('text');
+  if (!txt || (!txt.includes('\t') && !txt.includes('\n'))) return;   // a single value: let the browser paste it
+  e.preventDefault();
+  const grid = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map((ln) => ln.includes('\t') ? ln.split('\t') : ln.trim().split(/\s{2,}|\s(?=[-+\d.])/));
+  const [t, i0, c0] = el.dataset.fc.split('.');
+  const cols = ['name', ...FC], j0 = cols.indexOf(c0);
+  const l = FD().locations[fLocIdx()];
+  let skipped = 0, added = 0;
+  grid.forEach((cells, k) => {
+    let row;
+    if (t.startsWith('perm_')) { if (k > 0) return; row = l[t]; }
+    else {
+      const rows = l.combos[t], idx = +i0 + k;
+      while (rows.length <= idx) { rows.push({name: `Comb ${rows.length + 1}`, N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0}); added++; }
+      row = rows[idx];
+    }
+    cells.forEach((cell, m) => {
+      const col = cols[j0 + m]; if (!col) return;
+      if (col === 'name') { if (!(t.startsWith('perm_'))) row.name = cell.trim(); return; }
+      const v = fParseCell(cell); if (v === null) skipped++; else row[col] = v;
+    });
+  });
+  page(); pushForces();
+  toast(`Pasted ${grid.length} row${grid.length > 1 ? 's' : ''}${added ? `, added ${added}` : ''}${skipped ? `. ${skipped} cell${skipped > 1 ? 's were' : ' was'} not a number and left as before.` : '.'}`, skipped ? 'bad' : 'ok');
+}
+async function pushForces(now) {
+  clearTimeout(tForces);
+  const send = async () => {
+    const r = await api('set_forces', {forces: FD()});
+    if (r.errors.length) { S.errors.forces = r.errors; } else { delete S.errors.forces; await refresh(true); }
+    if (!r.errors.length) S.st.forces_warnings = r.warnings;
+    const b = $('#fBanner'); if (b) b.outerHTML = fWarn(r.warnings || []);
+    nav(); renderChrome(); inspector();
+  };
+  if (now) return send();
+  tForces = setTimeout(send, 300);
+}
+function bindForces() {
+  const c = $('#content');
+  c.querySelectorAll('[data-fc]').forEach((el) => {
+    el.addEventListener('paste', (e) => fPaste(e, el));
+    el.addEventListener('input', () => {
+      const name = el.dataset.fc.endsWith('.name');
+      if (name) { fSet(el.dataset.fc, el.value); return pushForces(); }
+      const v = fParseCell(el.value); el.classList.toggle('bad', v === null);
+      if (v !== null) { fSet(el.dataset.fc, v); pushForces(); }
+    });
+    el.addEventListener('keydown', (e) => {   // Enter / arrows move like a spreadsheet
+      const k = e.key; if (!['Enter', 'ArrowDown', 'ArrowUp'].includes(k)) return;
+      const all = [...c.querySelectorAll('[data-fc]')], [t, i, col] = el.dataset.fc.split('.');
+      const step = k === 'ArrowUp' ? -1 : 1, nxt = c.querySelector(`[data-fc="${t}.${+i + step}.${col}"]`);
+      if (nxt) { e.preventDefault(); nxt.focus(); nxt.select(); } else if (k === 'Enter') { const j = all.indexOf(el); if (all[j + 1]) { e.preventDefault(); all[j + 1].focus(); } }
+    });
+  });
+  c.querySelectorAll('[data-ff]').forEach((el) => el.addEventListener('input', () => {
+    const [t, j] = el.dataset.ff.split('.'), v = Number(el.value);
+    if (el.value !== '' && Number.isFinite(v)) { FD().factors[t][+j] = v; pushForces(); }
+  }));
+  c.querySelectorAll('[data-floc]').forEach((el) => el.addEventListener('change', async () => {
+    const l = FD().locations[fLocIdx()];
+    if (el.dataset.floc === 'flip_my') l.flip_my = el.checked; else l.section = el.value;
+    await pushForces(true); page();
+  }));
+  c.querySelectorAll('[data-fadd]').forEach((el) => el.onclick = async () => {
+    const rows = FD().locations[fLocIdx()].combos[el.dataset.fadd];
+    rows.push({name: `Comb ${rows.length + 1}`, N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0});
+    await pushForces(true); page();
+    const last = $(`[data-fc="${el.dataset.fadd}.${rows.length - 1}.N"]`); if (last) last.focus();
+  });
+  c.querySelectorAll('[data-fdel]').forEach((el) => el.onclick = async () => {
+    const [t, i] = el.dataset.fdel.split('.'); FD().locations[fLocIdx()].combos[t].splice(+i, 1);
+    await pushForces(true); page();
+  });
+}
+Object.assign(CMD, {
+  async addLoc() {
+    const name = await modal({title: 'Add a location', text: 'Where the forces are taken, for example Quarter span or Pier P2.', input: 'Quarter span'}); if (!name || !name.trim()) return;
+    const f = FD(); if (f.locations.some((l) => l.name === name.trim())) return toast('That name is already used.', 'bad');
+    const counts = {ULS: 8, Seismic: 3, Rare: 4, Frequent: 4, Quasi: 1, Fatigue: 1}, z = {N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0};
+    f.locations.push({name: name.trim(), section: Object.keys(S.st.project.sections).slice(-1)[0], flip_my: false,
+      combos: Object.fromEntries(FTYPES.map((t) => [t, Array.from({length: counts[t]}, (_, k) => ({name: `Comb ${k + 1}`, ...z}))])),
+      perm_steel: {name: 'Steel girder + wet concrete', ...z}, perm_long: {name: 'SIDL + wearing coat', ...z}});
+    await pushForces(true); go('forces:' + (FD().locations.length - 1), 'forces');
+  },
+  async renameLoc() {
+    const i = fLocIdx(); if (i < 0) return toast('Open a location first.', 'bad');
+    const l = FD().locations[i], name = await modal({title: 'Rename location', input: l.name, ok: 'Rename'}); if (!name || !name.trim()) return;
+    l.name = name.trim(); await pushForces(true); go('forces:' + i, 'forces');
+  },
+  async deleteLoc() {
+    const i = fLocIdx(); if (i < 0) return toast('Open a location first.', 'bad');
+    const l = FD().locations[i];
+    if (!(await modal({title: `Delete location "${l.name}"?`, text: 'Its forces are removed from the project.', ok: 'Delete', danger: true}))) return;
+    FD().locations.splice(i, 1); await pushForces(true); go('forces', 'forces');
+  },
+  async fTemplate() {
+    const path = await pickPath('xlsx', (S.st.project.info.structure || 'Design') + ' forces.xlsx'); if (!path) return;
+    const r = await api('forces_template', {path});
+    r.ok ? toast('Excel template written: ' + esc(r.path) + '. Fill it in and use Import.') : toast(esc(r.error), 'bad');
+  },
+  async fImport() {
+    const path = await pickPath('xlsx_open'); if (!path) return;
+    const r = await busy('Reading the workbook…', () => api('forces_import', {path}));
+    if (!r.ok) return toast(esc(r.error), 'bad');
+    S.fd = null; await refresh(); go(S.page.startsWith('forces') ? S.page : 'forces', 'forces');
+    toast(`Imported forces for ${S.st.project.forces.locations.length} locations.` + (r.warnings.length ? ' Check the sign warning.' : ''));
+  },
+});
+
 /* ---------------- right inspector ---------------- */
 const INSP = [
   ['Layout', ['deck_width_check', 'clear_carriageway', 't_at_flange']],
@@ -406,7 +611,17 @@ const INSP = [
 function inspector() {
   const st = S.st, der = Object.fromEntries(st.derived.map((r) => [r.key, r]));
   let h = '';
-  if (S.page.startsWith('sec:') || S.page === 'results') {
+  if (S.page.startsWith('forces')) {
+    const f = FD(), li = fLocIdx(), locs = li >= 0 ? [f.locations[li]] : f.locations;
+    h = `<div class="ptitle">My by stage</div><div class="insp">` + locs.map((l) => {
+      const sg = l.flip_my ? -1 : 1, rows = (l.combos.ULS || []).filter((r) => r.My !== 0);
+      if (!rows.length) return `<div class="dvhead">${esc(l.name)}</div><div class="dv mut">No ULS rows yet</div>`;
+      const g = rows.reduce((a, r) => Math.abs(r.My) > Math.abs(a.My) ? r : a), [g1, g2] = f.factors.ULS;
+      const st = g1 * sg * l.perm_steel.My, lt = g2 * sg * l.perm_long.My, tot = sg * g.My;
+      return `<div class="dvhead">${esc(l.name)} · ULS ${esc(g.name)}</div>` + [['Steel section', `${g1} × ${f0(sg * l.perm_steel.My)}`, st], ['Long-term composite', `${g2} × ${f0(sg * l.perm_long.My)}`, lt], ['Short-term composite', 'remainder', tot - st - lt], ['Total My', 'governing ULS row', tot]]
+        .map(([k, c, v]) => `<div class="dv"><span class="t">${k}<span class="c">${c}</span></span><span class="v">${f0(v)} <span class="mut">kNm</span></span></div>`).join('');
+    }).join('') + `<div class="cap2" style="padding:8px 4px">Stresses from each part act on its own section and are added (IRC:22-2015 cl. 603.1, 604.3).</div></div>`;
+  } else if (S.page.startsWith('sec:') || S.page === 'results') {
     const dk = st.deck;
     h = `<div class="ptitle">Deck used</div><div class="insp">${[['Girder', st.project.girder], ['Effective width', f0(dk.b_eff) + ' mm'], ['Slab', f0(dk.t) + ' mm'], ['Haunch', f0(dk.haunch) + ' mm'], ['Concrete', `M${dk.fck} · Ecm ${f0(dk.Ecm)}`], ['Modular ratios', `${st.project.design.m_short} / ${st.project.design.m_long}`]]
       .map(([k, v]) => `<div class="dv"><span class="t">${k}</span><span class="v">${esc(v)}</span></div>`).join('')}<button class="tbtn" style="margin-top:8px" data-go="dd:deck">Change in Design data</button></div>`;
@@ -433,7 +648,7 @@ function renderChrome() {
 function go(pageKey, tab) {
   S.page = pageKey;
   if (tab) S.tab = tab;
-  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
+  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
   renderChrome(); page();
 }
 
@@ -483,6 +698,7 @@ async function pushSection(name, g) {
 
 function bindPage() {
   const c = $('#content');
+  if (S.page.startsWith('forces')) bindForces();
   c.querySelectorAll('[data-f]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     if (el.dataset.f === 'concrete_grade') {   // a new grade brings its table Ecm
       const tbl = {M15: 27, M20: 29, M25: 30, M30: 31, M35: 32, M40: 33, M45: 34, M50: 35, M55: 36, M60: 37, M65: 38, M70: 38, M75: 39, M80: 40, M85: 40, M90: 41};
@@ -510,7 +726,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (t.dataset.tab) {
       const k = t.dataset.tab; S.tab = k;
-      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], results: 'results', report: 'report'}[k];
+      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : 'forces', results: 'results', report: 'report'}[k];
       if (target) go(target, k); else { renderChrome(); }
       return;
     }

@@ -15,6 +15,9 @@ from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.classification import classify_section
 from scd.modules.section_properties.runner import SectionReport, run_section_calcs
 from scd.modules.section_properties.stages import steel_props
+from scd.modules.forces import MODULE as FO_MODULE
+from scd.modules.forces.excel import read_workbook, write_workbook
+from scd.modules.forces.model import forces_from_dict
 from scd.project import io
 from scd.project.model import Project, ProjectInfo
 
@@ -46,9 +49,9 @@ class Session:
     # ----- reading
     def meta(self) -> dict:
         mods = [{"key": m.key, "name": m.name, "number": i, "version": m.version, "status": m.status.value,
-                 "codes": list(m.codes), "ready": True} for i, m in enumerate((DD_MODULE, SP_MODULE), 1)]
+                 "codes": list(m.codes), "ready": True} for i, m in enumerate((DD_MODULE, SP_MODULE, FO_MODULE), 1)]
         mods += [{"key": k, "name": n, "number": i, "status": "Planned", "ready": False, "codes": []}
-                 for i, (k, n) in enumerate(PLANNED, 3)]
+                 for i, (k, n) in enumerate(PLANNED, 4)]
         groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
                                            "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]
         return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups,
@@ -58,9 +61,11 @@ class Session:
         p = self.project
         return {"project": {"info": dataclasses.asdict(p.info),
                             "sections": {k: dataclasses.asdict(g) for k, g in p.sections.items()},
-                            "design": dataclasses.asdict(p.design), "girder": p.girder},
+                            "design": dataclasses.asdict(p.design), "girder": p.girder,
+                            "forces": p.forces.to_dict()},
                 "deck": dataclasses.asdict(p.deck), "derived": self._derived(),
                 "previews": {k: self._preview(g) for k, g in p.sections.items()},
+                "forces_warnings": p.forces.warnings(),
                 "path": str(self.path) if self.path else None, "dirty": self.dirty,
                 "results": self.last_run}
 
@@ -121,6 +126,39 @@ class Session:
             self._changed()
         return {"errors": [], "preview": self._preview(g)}
 
+    def set_forces(self, forces: dict) -> dict:
+        try:
+            f = forces_from_dict(forces)
+        except (ValueError, TypeError, KeyError) as e:
+            return {"errors": [f"Check the forces: {e}"], "warnings": []}
+        errs = f.validate(self.project.sections)
+        if errs:
+            return {"errors": errs, "warnings": []}
+        if f != self.project.forces:
+            self.project.forces = f
+            self._changed()
+        return {"errors": [], "warnings": f.warnings()}
+
+    def forces_template(self, path: str) -> dict:
+        target = Path(path).with_suffix(".xlsx")
+        try:
+            write_workbook(self.project.forces, target)
+        except OSError as e:
+            return {"ok": False, "error": f"Could not write {target.name}: {e}"}
+        return {"ok": True, "path": str(target)}
+
+    def forces_import(self, path: str) -> dict:
+        try:
+            f = read_workbook(Path(path))
+        except Exception as e:  # noqa: BLE001 - any unreadable workbook is reported, not raised
+            return {"ok": False, "error": f"Could not read {Path(path).name}: {e}"}
+        errs = f.validate(self.project.sections)
+        if errs:
+            return {"ok": False, "error": " ".join(errs[:3])}
+        self.project.forces = f
+        self._changed()
+        return {"ok": True, "warnings": f.warnings()}
+
     def add_section(self, name: str, copy_from: str | None = None) -> dict:
         name = name.strip()
         if not name or name in self.project.sections:
@@ -135,6 +173,9 @@ class Session:
         if not new or new in self.project.sections:
             raise ValueError(f"A section called '{new}' already exists." if new else "Give the section a name.")
         self.project.sections = {(new if k == old else k): v for k, v in self.project.sections.items()}
+        for loc in self.project.forces.locations:
+            if loc.section == old:
+                loc.section = new
         self._changed()
         return {"ok": True}
 
@@ -142,6 +183,10 @@ class Session:
         if len(self.project.sections) <= 1:
             raise ValueError("A project needs at least one section.")
         del self.project.sections[name]
+        first = next(iter(self.project.sections))
+        for loc in self.project.forces.locations:
+            if loc.section == name:
+                loc.section = first
         self._changed()
         return {"ok": True}
 

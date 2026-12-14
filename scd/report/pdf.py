@@ -23,6 +23,8 @@ from scd.modules.design_data import MODULE as DD_MODULE
 from scd.modules.design_data.calcs import run_design_data
 from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.runner import SectionReport
+from scd.modules.forces import MODULE as FO_MODULE
+from scd.modules.forces.model import COMBO_TYPES, COMPONENTS, UNITS, stage_split
 from scd.project.model import Project
 from scd.report.sketch import section_figure, web_revision_figure
 
@@ -116,7 +118,7 @@ def _cover(p: Project) -> list:
 
 def _contents(reports: list[SectionReport]) -> list:
     items = ["1. Design data", "2. Section properties"] + \
-            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Code references"]
+            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Design forces", "5. Code references"]
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
@@ -315,16 +317,84 @@ def _classification(reports: list[SectionReport]) -> list:
     return out
 
 
+FORCE_REFS = ("composite_section", "modular_ratio")
+ASSETS = Path(__file__).resolve().parent / "assets"
+SOFTWARE_NAMES = [("N", "Axial force along the girder, tension positive", "Axial", "N", "Fx"),
+                  ("Vy", "Shear across the deck", "Shear-y", "Vy", "Fy"),
+                  ("Vz", "Vertical shear", "Shear-z", "Vz", "Fz"),
+                  ("Mx", "Torsion about the girder axis", "Torsion", "Mt", "Mx"),
+                  ("My", "Main bending, sagging positive (bottom flange in tension)", "Moment-y", "My", "My"),
+                  ("Mz", "Lateral bending about the vertical axis", "Moment-z", "Mz", "Mz")]
+
+
+def _f(v: float) -> str:
+    return "0" if v == 0 else f"{v:,.1f}"
+
+
+def _forces(p: Project) -> list:
+    f = p.forces
+    out = [PageBreak(), Paragraph("4. Design forces", H1),
+           Paragraph("Section forces per girder are taken from the global grillage analysis at each design location. "
+                     "Axes: x along the span, y across the deck, z up. Each row below is one load combination whose "
+                     "six forces act together and is checked as one set.", BODY), Spacer(1, 2 * mm)]
+    img = ASSETS / "girder-3d-forces.png"
+    if img.exists():
+        w = 170 * mm
+        out.append(Image(str(img), width=w, height=w * 1500 / 2850))
+        out.append(Paragraph("Figure 4.1: sign convention for section forces at a cut.", SMALL))
+    rows = [["Ours", "Meaning", "Midas Civil", "SOFiSTiK", "LUSAS", "Unit"]]
+    rows += [[k, Paragraph(m, BODY), a, b, c, UNITS[k]] for k, m, a, b, c in SOFTWARE_NAMES]
+    t = _table(rows, [14 * mm, 76 * mm, 24 * mm, 20 * mm, 18 * mm, 14 * mm])
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT")]))
+    out += [Paragraph("4.1 Sign convention and names used by analysis software", H2), t]
+    fr = [["Combination type", "γ on steel-stage row", "γ on long-term row"]]
+    fr += [[k, f"{v[0]:.2f}", f"{v[1]:.2f}"] for k, v in f.factors.items()]
+    out += [Paragraph("4.2 Construction stages", H2),
+            Paragraph(f"Two unfactored permanent rows are given per location: steel girder + wet concrete, acting on the "
+                      f"steel section alone, and SIDL + wearing coat, acting on the long-term composite section "
+                      f"(m = {p.design.m_long:g}). For each combination the remaining moment "
+                      "My<sub>short</sub> = My − γ<sub>1</sub>·My<sub>steel</sub> − γ<sub>2</sub>·My<sub>long</sub> acts on the "
+                      f"short-term composite section (m = {p.design.m_short:g}), and stresses are summed stage by stage.", BODY),
+            _ref(*FORCE_REFS), Spacer(1, 2 * mm), _table(fr, [50 * mm, 40 * mm, 40 * mm])]
+    head = ["Combination"] + [f"{c} ({UNITS[c]})" for c in COMPONENTS]
+    cw = [40 * mm] + [21 * mm] * 6
+    for n, loc in enumerate(f.locations, 3):
+        part = [Paragraph(f"4.{n} {loc.name}: section {loc.section}", H2)]
+        if loc.flip_my:
+            part.append(Paragraph("The sign of My from the analysis was reversed so that sagging is positive.", SMALL))
+        pr = [head] + [[r.name] + [_f(getattr(loc.design_row(r), c)) for c in COMPONENTS] for r in (loc.perm_steel, loc.perm_long)]
+        part += [Paragraph("Permanent loads by stage (unfactored)", BODY), _table(pr, cw)]
+        out.append(KeepTogether(part))
+        any_rows = False
+        for ct in COMBO_TYPES:
+            rs = [r for r in loc.combos.get(ct, []) if any(getattr(r, c) for c in COMPONENTS)]
+            if not rs:
+                continue
+            any_rows = True
+            body = [head + ["My short"]] if ct in ("ULS", "Seismic") else [head]
+            for r in rs:
+                d = loc.design_row(r)
+                row = [r.name] + [_f(getattr(d, c)) for c in COMPONENTS]
+                if ct in ("ULS", "Seismic"):
+                    row.append(_f(stage_split(f, loc, ct, r)["short"]))
+                body.append(row)
+            widths = cw if ct not in ("ULS", "Seismic") else [34 * mm] + [19.5 * mm] * 7
+            out += [Spacer(1, 2 * mm), Paragraph(f"{ct} combinations", BODY), _table(body, widths)]
+        if not any_rows:
+            out.append(Paragraph("No combination forces entered for this location yet.", SMALL))
+    return out
+
+
 def _references(p: Project, reports: list[SectionReport]) -> list:
     clauses = [rec.clause for rec in run_design_data(p.design, next(iter(p.sections.values())).top[0].b).records]
     clauses += [rec.clause for r in reports for rec in r.records]
-    clauses += [cite(*SECTION_REFS), cite(*CLASS_REFS), cite(*WEB_REFS)]
+    clauses += [cite(*SECTION_REFS), cite(*CLASS_REFS), cite(*WEB_REFS), cite(*FORCE_REFS)]
     rows = [["Code", "Clause", "Provision used"]]
     for ref in sorted(refs_in(clauses), key=lambda x: (x.code, x.clause)):
         rows.append([ref.code, Paragraph(ref.clause, BODY), Paragraph(ref.title, BODY)])
     t = _table(rows, [32 * mm, 48 * mm, 94 * mm])
     t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    return [PageBreak(), Paragraph("4. Code references", H1),
+    return [PageBreak(), Paragraph("5. Code references", H1),
             Paragraph("Clauses applied in this design note. IRC:22-2015 governs the steel-concrete composite girder; "
                       "IRC:24-2010 governs the steel girder alone during construction; IRC:SP:120-2018 is the "
                       "explanatory handbook to IRC:22 whose worked method is followed for the slender web.", BODY),
@@ -333,8 +403,8 @@ def _references(p: Project, reports: list[SectionReport]) -> list:
 
 def build_pdf(p: Project, reports: list[SectionReport], path: Path) -> None:
     _NumberedCanvas.header_text = (f"{p.info.project or 'Project'} - {p.info.structure or ''}  |  "
-                                   "; ".join(f"{m.name} v{m.version} ({m.status.value})" for m in (DD_MODULE, SP_MODULE)))
+                                   + "; ".join(f"{m.name} v{m.version} ({m.status.value})" for m in (DD_MODULE, SP_MODULE, FO_MODULE)))
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title="Design note", author=APP_NAME)
-    story = _cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports) + _references(p, reports)
+    story = _cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports) + _forces(p) + _references(p, reports)
     doc.build(story, canvasmaker=_NumberedCanvas)

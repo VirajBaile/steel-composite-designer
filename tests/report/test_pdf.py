@@ -55,3 +55,21 @@ def test_pdf_cites_codes_and_lists_them(tmp_path):
               "Ref.: IRC:22-2015 cl. 603.1"):
         assert s in text, s
     assert "603.2.2" not in text
+
+
+def test_pdf_design_forces_chapter(tmp_path):
+    from scd.modules.forces.model import ForceRow, default_forces
+    p = _project()
+    p.forces = default_forces(p.sections)
+    mid = p.forces.locations[3]
+    mid.perm_steel.My, mid.perm_long.My = 4000, 2000
+    mid.combos["ULS"][0] = ForceRow("ULS 1", Vz=-320, My=12345)
+    mid.combos["Rare"][0] = ForceRow("Rare 1", My=8765)
+    out = tmp_path / "note.pdf"
+    build_pdf(p, _reports(p), out)
+    text = "\n".join(pg.extract_text() for pg in PdfReader(out).pages)
+    for s in ("4. Design forces", "Moment-y", "Mid span: section Mid", "12,345.0", "8,765.0",
+              "4,245.0",            # 12345 - 1.35*4000 - 1.35*2000
+              "No combination forces entered", "5. Code references",
+              "PP83-PP84  |  Design Data v0.1.0 (Draft); Section Properties"):
+        assert s in text, s

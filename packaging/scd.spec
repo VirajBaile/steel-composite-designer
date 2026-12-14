@@ -8,7 +8,8 @@ root = Path(SPECPATH).parent
 a = Analysis(
     [str(root / "packaging" / "launch.py")],
     pathex=[str(root)],
-    datas=[(str(root / "scd" / "ui"), "scd/ui"), (str(root / "scd" / "examples"), "scd/examples")],
+    datas=[(str(root / "scd" / "ui"), "scd/ui"), (str(root / "scd" / "examples"), "scd/examples"),
+           (str(root / "scd" / "report" / "assets"), "scd/report/assets")],
     hiddenimports=["webview", "webview.platforms.edgechromium", "webview.platforms.winforms", "clr",
                    "matplotlib.backends.backend_agg"],
     excludes=["tkinter", "PyQt5", "PyQt6", "PySide6", "IPython", "pytest", "playwright"],

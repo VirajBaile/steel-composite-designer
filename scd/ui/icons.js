@@ -27,6 +27,11 @@ const ICONS = {
   classify: `<rect x="3" y="15" width="4" height="6" rx="1" fill="${C.gr}"/><rect x="8.5" y="11" width="4" height="10" rx="1" fill="${C.b}"/><rect x="14" y="7" width="4" height="14" rx="1" fill="${C.o}"/><path d="M19.5 3.5v17.5" stroke="${C.r}" stroke-width="1.5" stroke-dasharray="2 1.5"/>`,
   results: `<rect x="3" y="3" width="18" height="18" rx="3.5" fill="${C.gr}"/><path d="M7 12.5l3.5 3.5L17.5 8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   home: `<path d="M3 11L12 3.5 21 11v9.5a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="${C.b}"/><path d="M9 21.5v-6h6v6" fill="#fff"/>`,
+  forces: `<rect x="2" y="13" width="20" height="4" fill="${C.ll}" stroke="${C.g}"/><path d="M6 3v8M12 3v8M18 3v8" stroke="${C.o}" stroke-width="1.8"/><path d="M4 9l2 2 2-2M10 9l2 2 2-2M16 9l2 2 2-2" stroke="${C.o}" stroke-width="1.6" fill="none"/><path d="M4 21h16" stroke="${C.b}" stroke-width="1.6"/>`,
+  axes: `<path d="M5 19V5M5 19h14M5 19l-3 3" stroke="${C.b}" stroke-width="1.8" fill="none"/><path d="M3 7l2-2 2 2M17 17l2 2-2 2" stroke="${C.b}" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="3" stroke="${C.o}" stroke-width="1.6" fill="none"/>`,
+  excel: `<rect x="3" y="3" width="18" height="18" rx="2" fill="${C.ll}" stroke="${C.g}"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke="${C.g}" stroke-width="1"/><path d="M5 5l3 3M8 5l-3 3" stroke="#1d7044" stroke-width="1.6"/>`,
+  import: `<rect x="3" y="10" width="18" height="11" rx="2" fill="${C.ll}" stroke="${C.g}"/><path d="M12 2v12M8 10l4 4 4-4" stroke="${C.b}" stroke-width="1.8" fill="none"/>`,
+  location: `<path d="M2 18h20" stroke="${C.g}" stroke-width="1.6"/><path d="M12 3c-3 0-5 2-5 5 0 4 5 8 5 8s5-4 5-8c0-3-2-5-5-5z" fill="${C.ll}" stroke="${C.o}" stroke-width="1.6"/><circle cx="12" cy="8" r="1.8" fill="${C.o}"/>`,
   flexure: `<path d="M2 16h20" stroke="${C.g}" stroke-width="1.4"/><path d="M2 16c4 7 16 7 20 0" fill="${C.b}" opacity=".25" stroke="${C.b}" stroke-width="1.6"/><path d="M4 4c-2 2-2 5 0 7M20 4c2 2 2 5 0 7" stroke="${C.o}" stroke-width="1.6" fill="none"/><path d="M4 11l-1.5-.2M20 11l1.5-.2" stroke="${C.o}" stroke-width="1.6"/>`,
   shear: `<rect x="3" y="9" width="18" height="6" fill="${C.ll}" stroke="${C.g}"/><path d="M8 3v9M16 21v-9" stroke="${C.o}" stroke-width="1.8"/><path d="M5.5 9.5L8 12l2.5-2.5M13.5 14.5L16 12l2.5 2.5" stroke="${C.o}" stroke-width="1.8" fill="none"/>`,
   sls: `<path d="M3 17a9 9 0 0 1 18 0" fill="none" stroke="${C.l}" stroke-width="3"/><path d="M3 17a9 9 0 0 1 9-9" fill="none" stroke="${C.gr}" stroke-width="3"/><path d="M12 17l4-6" stroke="${C.g}" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="${C.g}"/>`,
@@ -39,7 +44,7 @@ const ICONS = {
   lock: `<rect x="5" y="10.5" width="14" height="10.5" rx="2" fill="${C.l}"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="${C.l}" stroke-width="2" fill="none"/>`,
   flange: `<path d="M3 6h18v4H3z" fill="${C.b}"/><path d="M10.5 10h3v10h-3z" fill="${C.b}" opacity=".55"/><path d="M3 4.5h7M14 4.5h7" stroke="${C.o}" stroke-width="1.6"/>`,
 };
-const MODULE_ICON = {design_data:'geometry', section_properties:'section', uls_flexure:'flexure', uls_shear:'shear', sls:'sls', fatigue:'fatigue', shear_studs:'shear_studs', details:'details', cross_girder:'cross'};
+const MODULE_ICON = {design_data:'geometry', section_properties:'section', forces:'forces', uls_flexure:'flexure', uls_shear:'shear', sls:'sls', fatigue:'fatigue', shear_studs:'shear_studs', details:'details', cross_girder:'cross'};
 function icon(name, size = 22) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }

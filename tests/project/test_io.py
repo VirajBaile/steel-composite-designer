@@ -26,7 +26,7 @@ def test_file_header(tmp_path):
     f = tmp_path / "a.sbd"
     save(_pp83(), f)
     d = json.loads(f.read_text())
-    assert d["schema"] == 2 and d["app"] == "Steel Composite Designer"
+    assert d["schema"] == 3 and d["app"] == "Steel Composite Designer"
 
 
 def test_unknown_keys_ignored_and_missing_info_defaulted(tmp_path):

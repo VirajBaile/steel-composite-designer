@@ -73,3 +73,49 @@ def test_example_and_outer_girder(page):
     pg.click("[data-cmd='girder:outer']")
     pg.wait_for_timeout(500)
     assert app.session.project.girder == "outer" and app.session.project.deck.b_eff == pytest.approx(2625)
+
+
+def test_forces_pages_render(page):
+    pg, app, _ = page
+    pg.click("[data-tab=forces]")
+    pg.wait_for_selector("text=Our sign convention")
+    assert "Moment-y" in pg.inner_text(".ftmap")
+    for i in range(4):
+        pg.evaluate(f"go('forces:{i}')")
+        pg.wait_for_selector(".ftbl")
+
+
+def test_typing_a_force_saves_it(page):
+    pg, app, _ = page
+    pg.evaluate("go('forces:3')")          # Mid span
+    pg.fill("[data-fc='ULS.0.My']", "12500")
+    pg.wait_for_timeout(800)
+    loc = app.session.project.forces.locations[3]
+    assert loc.name == "Mid span" and loc.combos["ULS"][0].My == 12500
+
+
+def test_paste_block_fills_rows_and_adds_more(page):
+    pg, app, _ = page
+    pg.evaluate("go('forces:3')")
+    pg.click("[data-fc='Rare.0.name']")
+    text = "R1\t0\t0\t310\t0\t8,250.5\t0\nR2\t0\t0\t300\t0\t8000\t0\nR3\t0\t0\t1\t0\t1\t0\nR4\t0\t0\t1\t0\t1\t0\nR5\t0\t0\t2\t0\t2\t0"
+    pg.evaluate("""(t) => { const el = document.querySelector("[data-fc='Rare.0.name']");
+        const dt = new DataTransfer(); dt.setData('text', t);
+        el.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); }""", text)
+    pg.wait_for_timeout(800)
+    rows = app.session.project.forces.locations[3].combos["Rare"]
+    assert len(rows) == 5 and rows[0].name == "R1" and rows[0].My == 8250.5 and rows[4].Vz == 2
+
+
+def test_flip_my_and_add_location(page):
+    pg, app, _ = page
+    pg.evaluate("go('forces:0')")
+    pg.click("label.tog")
+    pg.wait_for_timeout(500)
+    assert app.session.project.forces.locations[0].flip_my is True
+    pg.evaluate("go('forces')")
+    pg.click(".mtile.add")
+    pg.fill("#mIn", "Quarter span")
+    pg.click("#mOk")
+    pg.wait_for_selector("text=Forces at Quarter span")
+    assert [l.name for l in app.session.project.forces.locations][-1] == "Quarter span"
