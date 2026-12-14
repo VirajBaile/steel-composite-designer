@@ -11,3 +11,7 @@ Each item needs Viraj's confirmation. The app does not copy these Excel behaviou
    b = (bf - tw)/2 per IRC:24 cl. 503.7.3(b).
 4. **Deck sheet.** Excel ignores the 75 mm deck sheet in composite properties. App has a haunch input,
    default 0, to match.
+5. **End section, composite m = 7.5, revised.** Excel rows 606-608 position the slab and web as if the
+   girder were 2350 mm deep (the mid-span depth); its ybot + ytop = 2350 mm, but the end girder is
+   2325 mm deep. Excel I = 1.2983e11 mm4; app 1.2684e11 mm4 (Excel 2.4% higher, unconservative).
+   All other revised values in the summary (rows 724-731) match the app to better than 1e-9.
