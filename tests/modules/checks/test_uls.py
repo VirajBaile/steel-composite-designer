@@ -12,18 +12,26 @@ def rec(recs, key):
     return next(r for r in recs if r.key == key)
 
 
-def test_shear_end_matches_excel(end):
+def test_shear_formulas_match_excel_with_excel_depth(end):
+    # Excel 6A takes Av on the revised web depth 2193.378 mm; the formulas reproduce its numbers
+    d, tw, fyw = 2193.378, end.g.web_t, end.fy_web
+    assert F.shear_plastic(d, tw, fyw) / 1.1 / 1e3 == pytest.approx(7598.09, rel=1e-5)
+    pc = F.shear_post_critical(d, tw, fyw, end.inp.stiffener_spacing, end.Es, end.nu)
+    assert pc["Vcr"] / 1.1 / 1e3 == pytest.approx(4488.15, rel=1e-5)
+
+
+def test_shear_area_is_full_web_depth(end):
+    # IRC:24 cl. 509.4.1.1: Av = d tw for a welded I-section; IRC:SP:120 example 7.2(B) uses the full web
     s = uls.shear_strength(end)
-    assert s["d"] == pytest.approx(2193.378, rel=1e-5)
-    assert s["Vd_p"] / 1e3 == pytest.approx(7598.09, rel=1e-5)
-    assert s["Vd_cr"] / 1e3 == pytest.approx(4488.15, rel=1e-5)
-    assert s["Vd"] / 1e3 == pytest.approx(4488.15, rel=1e-5)
+    assert s["d"] == end.g.web_d == 2275
+    assert s["Vd_p"] == pytest.approx(F.shear_plastic(2275, end.g.web_t, end.fy_web) / 1.1)
+    assert s["Vd"] == pytest.approx(min(s["Vd_p"], s["Vd_cr"]))
 
 
 def test_shear_checks_end(end):
     recs = uls.run_shear(end)
     r = rec(recs, "shear_uls")
-    assert r.result == 2290 and r.limit == pytest.approx(4488.15, rel=1e-5) and r.verdict is Verdict.OK
+    assert r.result == 2290 and r.limit == pytest.approx(uls.shear_strength(end)["Vd"] / 1e3) and r.verdict is Verdict.OK
     c = rec(recs, "shear_construction")
     assert c.result == pytest.approx(1172.1, rel=1e-6)
 
@@ -72,10 +80,23 @@ def test_composite_mp_mid_matches_excel_with_fy330(mid):
     assert cs["Mp"] / 1e6 == pytest.approx(35988.4, rel=1e-5)
 
 
-def test_high_shear_reduces_md(end):
+def test_high_shear_semi_compact_uses_elastic_moment(end):
+    # IRC:22 cl. 603.3.3.3 (SP:120 C.3.3.3.3): Semi-Compact under high shear, Mdv = Ze fy / gm0
+    assert uls.composite_class(end).label == "Semi-Compact"
     end.loc.combos["ULS"][0].Vz = 4000.0
     r = rec(uls.run_flexure(end), "flex_uls")
-    assert r.limit < 27819.9 and "β" in r.note
+    Ze = min(end.short.Zbot, end.short.Ztop_girder)
+    assert r.limit == pytest.approx(Ze * end.fy_min / 1.1 / 1e6)
+    assert "Semi-Compact" in r.note and r.basis
+
+
+def test_high_shear_plastic_reduction_capped():
+    # Plastic/Compact: Mdv = Md - beta (Md - Mfd) <= 1.2 Ze fy / gm0
+    h = uls.high_shear(Md=30000, Mfd=20000, V=4000, Vd=4500, Ze_fy_g=20000, semi=False)
+    beta = (2 * 4000 / 4500 - 1) ** 2
+    assert h["beta"] == pytest.approx(beta)
+    assert h["Mdv"] == pytest.approx(min(30000 - beta * 10000, 24000))
+    assert uls.high_shear(30000, 20000, 2000, 4500, 20000, False)["Mdv"] == 30000   # V <= 0.6 Vd
 
 
 def test_hogging_is_a_warning(end):

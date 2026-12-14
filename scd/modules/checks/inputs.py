@@ -40,6 +40,7 @@ class CheckInputs:
     stud_dia: float = 20.0
     stud_height: float = 100.0
     studs_per_row: int = 3
+    stud_pitch_trans: float = 150.0         # c/c of studs across the flange, mm
     stud_spacing_end: float = 150.0         # provided, mm
     stud_spacing_mid: float = 300.0
     gamma_m_conn: float = 1.25              # on H1 = As fy / gamma (IRC:22 cl. 606.4.1.1)
@@ -51,6 +52,7 @@ class CheckInputs:
     # Stiffeners (IRC:24 cl. 509.7)
     int_stiff_b: float = 150.0              # outstand, mm (one each side of the web)
     int_stiff_t: float = 12.0
+    stiff_weld: float = 6.0                 # fillet leg, intermediate stiffener to web, mm (two sided)
     brg_stiff_b: float = 250.0
     brg_stiff_t: float = 25.0
     brg_stiff_pairs: int = 2
@@ -121,6 +123,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
     ("Shear connectors", [
         ("stud_dia", "Stud diameter", "mm", 1, 0), ("stud_height", "Stud height", "mm", 1, 0),
         ("studs_per_row", "Studs per row", "", 1, 0),
+        ("stud_pitch_trans", "Stud pitch across the flange (c/c)", "mm", 1, 0),
         ("stud_spacing_end", "Spacing provided, end and splice I", "mm", 1, 0),
         ("stud_spacing_mid", "Spacing provided, splice II and mid span", "mm", 1, 0),
         ("gamma_m_conn", "γm in H1 = As fy / γm", "", 1, 2),
@@ -129,6 +132,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("trans_bar_bot", "Transverse bar, bottom", "mm", 1, 0), ("trans_spacing_bot", "spacing", "mm", 1, 0)]),
     ("Stiffeners", [
         ("int_stiff_b", "Intermediate stiffener outstand", "mm", 1, 0), ("int_stiff_t", "thickness", "mm", 1, 0),
+        ("stiff_weld", "Fillet weld, intermediate stiffener to web", "mm", 1, 0),
         ("brg_stiff_b", "Bearing stiffener outstand", "mm", 1, 0), ("brg_stiff_t", "thickness", "mm", 1, 0),
         ("brg_stiff_pairs", "Bearing stiffener pairs", "", 1, 0),
         ("bearing_length", "Stiff bearing length b1", "mm", 1, 0),

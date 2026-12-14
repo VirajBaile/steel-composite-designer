@@ -85,3 +85,15 @@ def test_pdf_design_check_chapters(tmp_path):
               "Plastic moment of resistance, composite section", "IRC:22-2015 Annex I.1.1", "IRC:24-2010 cl. 509.7.2.4",
               "Spacing for full shear connection SL2", "γm0", "√", "NOT OK", "IRC:22-2015 cl. 606.10"):
         assert s in text, s
+
+
+def test_pdf_basis_of_design(tmp_path):
+    # every check carries its justification, and Annex A lists the assumptions with clauses
+    from tests.fixtures.pp83_84a_forces import example_project
+    p = example_project(_project())
+    out = tmp_path / "basis.pdf"
+    build_pdf(p, _reports(p), out)
+    text = "\n".join(pg.extract_text() for pg in PdfReader(out).pages)
+    for s in ("Annex A. Basis of design", "Points to confirm", "Basis", "IRC:112-2020 cl. 12.2.1",
+              "IRC:24-2010 cl. 509.7.9", "IRC:22-2015 cl. 606.6", "Design note"):
+        assert s in text, s

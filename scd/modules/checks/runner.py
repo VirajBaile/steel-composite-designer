@@ -10,7 +10,7 @@ from .connectors import is_end_zone, run_connectors
 from .context import build_ctx
 from .fatigue import run_fatigue
 from .sls import run_sls
-from .stiffeners import run_bearing, run_intermediate
+from .stiffeners import run_bearing, run_intermediate, run_web_thickness
 from .uls import run_flexure, run_shear, shear_strength
 from .welds import run_welds
 
@@ -72,7 +72,7 @@ def run_checks(project) -> ChecksResult:
             res.results["sls"][loc.name] = run_sls(ctx, deflection=loc is dfl)
             res.results["fatigue"][loc.name] = run_fatigue(ctx)
             res.results["shear_studs"][loc.name] = run_connectors(ctx)
-            st = run_intermediate(ctx, shear_strength(ctx))
+            st = run_web_thickness(ctx) + run_intermediate(ctx, shear_strength(ctx))
             if loc is sup:
                 st += run_bearing(ctx, reaction)
             res.results["stiffeners"][loc.name] = st

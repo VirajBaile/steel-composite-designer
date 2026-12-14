@@ -50,7 +50,9 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
 11. **Mid-span construction stage (design finding).** Excel 6A row 547 checks the mid-span steel girder with the
     END construction moment (11507.4 kNm). Its own Midas sheet gives 16841.2 kNm at MID (sheet 5 F178) and 16283.7 kNm
     at Splice II. The app checks each location with its own moment and finds the steel girder over-stressed at
-    Splice II (1.09) and Mid span (1.13) during construction, with LTB length 6 m. **Needs Viraj's review**: options are
+    Mid span during construction, with LTB length 6 m: 1.02 from v0.7.0 (Splice II 0.98), where λLT < 0.4 means no LTB
+    reduction (IRC:24 cl. 509.2.2(c)); it was 1.13 / 1.09 in v0.6.0. With K = 1.2 (second sentence of IRC:24
+    cl. 509.3.1) Mid span is 1.15 and Splice II 1.11. **Needs Viraj's review**: options are
     temporary bracing at closer centres (shorter LLT), propping, or a heavier top flange.
 12. **Steel-stage Md formula.** Excel H207 = MIN(βb Zp fy/γm0, βb Ze fy/γm0): βb is applied to Ze as well and the 1.2
     factor dropped. IRC:24 cl. 509.2.1.2 gives Md = βb Zp fy/γm0 ≤ 1.2 Ze fy/γm0. Excel also uses the gross End section
@@ -75,8 +77,31 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
     Aec = beff ds/15 in H2 and the bottom flange area in H1.
 22. **SL1 sections.** Excel 9A takes Y and I for the dead load from the steel-only section. The app uses the long-term
     composite section for permanent shear and the short-term section for live load (IRC:SP:120 Appendix IV).
-23. **Intermediate stiffener threshold.** IRC:24 cl. 509.7.2.4 is c/d ≥ √2 (the √ is lost in the PDF text); app, Excel and
-    SP:120 agree.
-24. **Bearing stiffener.** Fpsd = Aq fyq / (0.8 γm0) per IRC:24 cl. 509.7.5.2.
+23. **Intermediate stiffener threshold.** The IRC:24 PDF text of cl. 509.7.2.4 reads c/d ≥ 2; the app uses √2 as IS 800
+    cl. 8.7.2.4 and the IRC:SP:120 worked example 9(A). Excel agrees with the app.
+24. **Bearing stiffener.** Fpsd = Aq fyq / (0.8 γm0) per IRC:24 cl. 509.7.5.2, compared with the reaction less the web
+    capacity Fw (cl. 509.7.6, as the SP:120 worked example 9(B)); buckling uses the full reaction.
 25. **Deflection.** The app takes deflections from the analysis when entered (Check inputs); otherwise it estimates
     5 M L² / (48 E I) per stage (UDL shape, conservative for vehicle loads).
+
+## v0.7.0 codal alignment
+
+26. **Shear area.** Excel 6A takes Av on the revised web depth (2193 mm). IRC:24 cl. 509.4.1.1 gives Av = d tw for a
+    welded section and the IRC:SP:120 worked example 7.2(B) uses the full web (1700 mm, not the revised 1316 mm). The app
+    now uses the full web for shear, SLS shear stress and fatigue shear. Vd at End: 4421 kN (Excel 4488 kN): the deeper
+    panel buckles at a lower τb.
+27. **High shear, Semi-Compact.** IRC:22 cl. 603.3.3.3 (SP:120 C.3.3.3.3) gives Mdv = Ze fy/γm0 for a Semi-Compact
+    section and caps Plastic/Compact Mdv at 1.2 Ze fy/γm0. v0.6.0 applied the β reduction to every class. The PP83 forces
+    stay below 0.6 Vd, so no result changes.
+28. **Construction stage high shear.** IRC:24 cl. 509.2.1.3 / 510.2 now also reduce the steel girder's capacity when the
+    construction shear exceeds 0.6 Vd (not the case for PP83).
+29. **Checks added that the Excel note does not have:** web thickness (IRC:24 cl. 509.6.1), stiffener-to-web weld
+    (509.7.2.6), torsional restraint by the bearing stiffeners (509.7.9: Is 5.86e8 against 6.41e8 mm4 needed at End,
+    shown as a WARNING because the end cross girder can provide the restraint, cl. 509.3.1(c)), stud detailing (IRC:22
+    cl. 606.6), edge distance to the nearest stud (606.9(3)), minimum transverse reinforcement (606.11), frequent stress
+    range (604.3.1), quasi-permanent concrete stress (IRC:112 cl. 12.2.1(2)), fatigue shear range limit (605.4), μr on
+    the web, and the minimum fillet size (IRC:24 cl. 512.4.4.1).
+30. **Edge distance to studs.** With 3 studs at 150 mm across a 600 mm flange the clear edge distance is 140 mm, more than
+    min(9 tf ε, 50) = 50 mm of IRC:22 cl. 606.9(3), and the top flange alone is Semi-Compact, so the Class 1 assumption
+    for the composite flange is shown as a WARNING. A pitch of 240 mm satisfies it. The actual pitch is to be confirmed.
+31. **Concrete stress limit.** 0.48 fck is now cited to IRC:112-2020 cl. 12.2.1(1) (rare combination), where it is stated.

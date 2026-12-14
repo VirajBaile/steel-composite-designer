@@ -282,3 +282,8 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .mtile.add{border-style:dashed;cursor:pointer}
 .mtile[data-go]{cursor:pointer}
 .card > .note,.grid2 .note,.page .note{font-size:12.5px;line-height:1.55;color:var(--fg2);background:var(--surface2);border-radius:8px;padding:10px 12px}
+
+.rec .basis{margin-top:6px;padding:6px 10px;border-left:3px solid var(--acc,#4c8bf5);background:color-mix(in srgb,var(--acc,#4c8bf5) 7%,transparent);border-radius:4px;font-size:12px;line-height:1.5;color:var(--mut,#667)}
+.rec .basis b{color:var(--fg);margin-right:4px}
+.basis-t td{vertical-align:top;font-size:12.5px;line-height:1.45}
+.basis-t td:nth-child(1){width:26%} .basis-t td:nth-child(2){width:20%}

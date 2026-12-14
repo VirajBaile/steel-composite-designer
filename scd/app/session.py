@@ -16,6 +16,7 @@ from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.classification import classify_section
 from scd.modules.section_properties.runner import SectionReport, run_section_calcs
 from scd.modules.section_properties.stages import steel_props
+from scd.modules.checks.basis import BASIS, TO_CONFIRM
 from scd.modules.checks import MODULES as CHECK_MODULES
 from scd.modules.checks.inputs import GROUPS as CHECK_GROUPS, CheckInputs
 from scd.modules.checks.runner import run_checks
@@ -39,7 +40,7 @@ def _fin(x):
 def record_dict(r: CalcRecord) -> dict:
     return {"key": r.key, "title": r.title, "clause": r.clause, "formula": r.formula,
             "values": [[k, _fin(v), u] for k, (v, u) in r.values.items()], "result": _fin(r.result), "unit": r.unit,
-            "limit": _fin(r.limit), "verdict": r.verdict.value, "note": r.note,
+            "limit": _fin(r.limit), "verdict": r.verdict.value, "note": r.note, "basis": r.basis,
             "utilisation": _fin(r.utilisation)}
 
 
@@ -65,7 +66,9 @@ class Session:
                                                 for n, lab, u, f, dec in rows]} for t, rows in CHECK_GROUPS]
         groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
                                            "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]
+        basis = {"items": [dataclasses.asdict(b) for b in BASIS], "confirm": list(TO_CONFIRM)}
         return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups, "check_groups": check_groups,
+                "basis": basis,
                 "concrete_grades": concrete.GRADES, "steel_grades": list(is2062.GRADES)}
 
     def state(self) -> dict:

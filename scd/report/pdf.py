@@ -27,6 +27,7 @@ from scd.modules.forces import MODULE as FO_MODULE
 from scd.modules.forces.model import COMBO_TYPES, COMPONENTS, UNITS, stage_split
 from scd.modules.checks import MODULES as CHECK_MODULES
 from scd.modules.checks.runner import ChecksResult, run_checks
+from scd.modules.checks.basis import BASIS, TO_CONFIRM
 from scd.project.model import Project
 from scd.report.sketch import section_figure, web_revision_figure
 
@@ -141,7 +142,8 @@ def _contents(reports: list[SectionReport]) -> list:
     items = ["1. Design data", "2. Section properties"] + \
             [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Design forces",
                                                                                 "5. Summary of design checks"]
-    items += [f"{n}. {m.name}" for n, m in enumerate(CHECK_MODULES, 6)] + [f"{6 + len(CHECK_MODULES)}. Code references"]
+    items += [f"{n}. {m.name}" for n, m in enumerate(CHECK_MODULES, 6)] + [f"{6 + len(CHECK_MODULES)}. Code references",
+                                                                         "Annex A. Basis of design"]
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
@@ -324,6 +326,8 @@ def record_block(rec: CalcRecord) -> KeepTogether:
             [Paragraph("Result", SMALL), Paragraph(f"{res} &nbsp; <font color='{colour.hexval()}'><b>{verdict}</b></font>", BODY)]]
     if rec.note:
         rows.append([Paragraph("Note", SMALL), Paragraph(rec.note, BODY)])
+    if rec.basis:
+        rows.append([Paragraph("Basis", SMALL), Paragraph(rec.basis, SMALL)])
     t = Table(rows, colWidths=[30 * mm, 142 * mm])
     t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#C5CBD3")),
                            ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -413,24 +417,31 @@ CHECK_INTRO = {
                    "bending strength is βb Zp fy/γm0 (IRC:24-2010 cl. 509.2.1.2), reduced for lateral torsional buckling "
                    "between cross frames (cl. 509.2.2, Annex C). The composite section resists the ULS moment by its plastic "
                    "moment (IRC:22-2015 Annex I.1.1, Table I.1); the slender web is first reduced to its effective part "
-                   "(Annex I.2). Where V > 0.6 Vd the moment capacity is reduced (IRC:22-2015 cl. 603.3.3.3).",
+                   "(Annex I.2). Where V > 0.6 Vd the moment capacity is reduced to Mdv, and for a Semi-Compact section to "
+                   "Ze fy/γm0 (IRC:22-2015 cl. 603.3.3.3; IRC:24-2010 cl. 510.2).",
     "uls_shear": "The web carries the vertical shear. Its strength is the least of the plastic shear resistance, the simple "
                  "post-critical method and, when 1.0 ≤ c/d ≤ 3.0, the tension field method (IRC:22-2015 cl. 603.3.3.2; "
-                 "IRC:24-2010 cl. 509.4). The shear depth d excludes the ineffective web strip.",
+                 "IRC:24-2010 cl. 509.4). Av = d tw on the full web depth (IRC:24 cl. 509.4.1.1), as IRC:SP:120 "
+                 "worked example 7.2(B). Tension field strength is shown but not relied on.",
     "sls": "Stresses are worked out stage by stage with the section that carries each load (steel; long-term composite, "
            "m long; short-term composite, m short) and added (IRC:22-2015 cl. 604.3), together with differential shrinkage "
            "and any temperature stresses entered. Limits: fy/γm,ser in bending, fy/(√3 γm,ser) in shear, √(fb² + 3τb²) ≤ "
-           "fy/γm,ser, and 0.48 fck in the deck (cl. 604.3.1). Deflection: L/800 under live load, L/600 in total, or "
+           "fy/γm,ser, the frequent stress range ≤ 1.5 fy/γm,ser (cl. 604.3.1), and 0.48 fck in the deck under the rare "
+           "combination (IRC:112-2020 cl. 12.2.1). Deflection: L/800 under live load, L/600 in total, or "
            "precamber for the permanent loads (cl. 604.3.2).",
     "fatigue": "The fatigue stress range in the bottom flange and the shear stress range in the web are compared with the "
-               "fatigue strength of the detail category for the design number of cycles (IRC:22-2015 cl. 605).",
+               "fatigue strength of the detail category for the design number of cycles, with the stress range limits of "
+               "cl. 605.4 (IRC:22-2015 cl. 605.2 to 605.4).",
     "shear_studs": "Connector spacing is the least of SL1 (ultimate longitudinal shear), SL2 (full shear connection over the "
-                   "shear span) and SR (fatigue), with the spacing limits of cl. 606.9 and the transverse shear check of "
-                   "cl. 606.10 (IRC:22-2015 cl. 606; IRC:SP:120-2018 C.6).",
-    "stiffeners": "Intermediate transverse stiffeners are checked for outstand, minimum stiffness and buckling; bearing "
-                  "stiffeners at the support for web capacity, buckling and bearing (IRC:24-2010 cl. 509.7).",
+                   "shear span) and SR (fatigue), with the detailing rules of cl. 606.6, the spacing and edge limits of cl. 606.9, "
+                   "the transverse shear check of cl. 606.10 and the transverse reinforcement of cl. 606.11 "
+                   "(IRC:22-2015 cl. 606; IRC:SP:120-2018 C.6).",
+    "stiffeners": "The web thickness is checked for serviceability and flange buckling (IRC:24-2010 cl. 509.6.1). "
+                  "Intermediate transverse stiffeners are checked for outstand, minimum stiffness, buckling and their weld to "
+                  "the web; bearing stiffeners at the support for web capacity, buckling, bearing and torsional restraint "
+                  "(IRC:24-2010 cl. 509.7).",
     "welds": "The web-to-flange fillet welds carry the longitudinal shear flow q = V Ay/I, summed stage by stage "
-             "(IRC:24-2010 cl. 512.4.5).",
+             "(IRC:24-2010 cl. 512.4.5), and checked for the minimum fillet size (cl. 512.4.4.1).",
 }
 
 
@@ -442,7 +453,8 @@ def _checks_summary(ck: ChecksResult) -> list:
     out = [PageBreak(), Paragraph("5. Summary of design checks", H1),
            Paragraph("Worst utilisation (design effect / resistance) of each module at each force location. "
                      "NOT OK marks a check that fails; WARNING marks an action the code asks for (for example precamber), "
-                     "or missing input. Chapters 6 to 12 give the working clause by clause.", BODY), Spacer(1, 3 * mm)]
+                     "or missing input. Chapters 6 to 12 give the working clause by clause; under each check, 'Basis' says why "
+                     "the method or limit applies. Annex A lists every assumption with its clause.", BODY), Spacer(1, 3 * mm)]
     if ck.errors:
         out += [Paragraph("Not checked: " + "; ".join(ck.errors), BODY)]
     rows = [["Module"] + ck.locations]
@@ -495,6 +507,23 @@ def _references(p: Project, reports: list[SectionReport], ck: ChecksResult | Non
             Spacer(1, 3 * mm), t]
 
 
+def _basis() -> list:
+    out = [PageBreak(), Paragraph("Annex A. Basis of design", H1),
+           Paragraph("Each method and assumption used in this note, the clause behind it and why it applies. Source: "
+                     "<b>Code</b> = clause text checked in the code (IRC:22-2015 through IRC:SP:120-2018, which quotes "
+                     "it); <b>Design note</b> = taken from the PP83-PP84-A design note where the IRC:22 text is not "
+                     "available to check; <b>Assumption</b> = engineering choice to be confirmed.", BODY), Spacer(1, 3 * mm)]
+    rows = [["Topic", "Method or assumption", "Clause", "Justification", "Source"]]
+    for b in BASIS:
+        rows.append([Paragraph(b.topic, SMALL), Paragraph(b.item, SMALL), Paragraph(b.clause, SMALL),
+                     Paragraph(b.justification, SMALL), Paragraph(b.source, SMALL)])
+    t = _table(rows, [20 * mm, 40 * mm, 30 * mm, 66 * mm, 16 * mm])
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    out += [t, Spacer(1, 4 * mm), Paragraph("Points to confirm", H2)]
+    out += [Paragraph(f"{k}. {x}", BODY) for k, x in enumerate(TO_CONFIRM, 1)]
+    return out
+
+
 def build_pdf(p: Project, reports: list[SectionReport], path: Path, checks: ChecksResult | None = None) -> None:
     ck = checks or run_checks(p)
     _NumberedCanvas.header_text = (f"{p.info.project or 'Project'} - {p.info.structure or ''}  |  "
@@ -502,5 +531,5 @@ def build_pdf(p: Project, reports: list[SectionReport], path: Path, checks: Chec
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title="Design note", author=APP_NAME)
     story = (_cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports)
-             + _forces(p) + _checks_summary(ck) + _check_chapters(ck) + _references(p, reports, ck))
+             + _forces(p) + _checks_summary(ck) + _check_chapters(ck) + _references(p, reports, ck) + _basis())
     doc.build(story, canvasmaker=_NumberedCanvas)

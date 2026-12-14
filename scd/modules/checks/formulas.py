@@ -77,7 +77,8 @@ def ltb_strength(beta_b: float, Zp: float, fy: float, Mcr: float, welded: bool, 
     lam = math.sqrt(beta_b * Zp * fy / Mcr)
     a = 0.49 if welded else 0.21
     phi = 0.5 * (1 + a * (lam - 0.2) + lam ** 2)
-    chi = min(1 / (phi + math.sqrt(phi ** 2 - lam ** 2)), 1.0)
+    # IRC:24 cl. 509.2.2(c): LTB need not be checked when λLT < 0.4
+    chi = 1.0 if lam < 0.4 else min(1 / (phi + math.sqrt(phi ** 2 - lam ** 2)), 1.0)
     fbd = chi * fy / gamma_m0
     return {"lam_LT": lam, "alpha_LT": a, "phi_LT": phi, "chi_LT": chi, "fbd": fbd, "Md": beta_b * Zp * fbd}
 

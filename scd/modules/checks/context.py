@@ -48,8 +48,13 @@ class Ctx:
 
     @property
     def d_eff(self) -> float:
-        """Web depth with the ineffective strip removed (shear area depth)."""
+        """Web depth with the ineffective strip removed (for bending only)."""
         return self.g.web_d - (self.hole[1] if self.hole else 0.0)
+
+    @property
+    def d_shear(self) -> float:
+        """Web depth for shear: the full web (IRC:24 cl. 509.4.1; Av = d tw, IRC:SP:120 worked example 7.2(B))."""
+        return self.g.web_d
 
     def rows(self, ctype: str) -> list[ForceRow]:
         """Non-empty rows of a combination type, with the My sign convention applied."""

@@ -136,7 +136,18 @@ def test_design_checks_pages(page):
         assert pg.locator(".page").count() == 1
     pg.evaluate("go('chk:uls_flexure')")
     pg.click("[data-chkloc='Mid span']")
-    assert "Construction stage moment" in pg.inner_text(".page")
+    txt = pg.inner_text(".page")
+    assert "Construction stage moment" in txt
+    assert "Why" in txt and "IRC:24 cl. 509.2.1.3" in txt      # every check says why it applies
+
+
+def test_basis_of_design_page(page):
+    pg, app, _ = page
+    pg.evaluate("go('chk:basis')")
+    pg.wait_for_selector("text=Points to confirm")
+    txt = pg.inner_text(".page")
+    for s in ("Basis of design", "IRC:112-2020 cl. 12.2.1", "Design note", "Assumption", "LTB effective length"):
+        assert s in txt, s
 
 
 def test_check_input_saves(page):

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from scd.core.records import CalcRecord, Verdict
+from scd.core.references import cite
 from scd.modules.section_properties.classification import SectionClass, classify_section
 
 from . import formulas as F
@@ -14,7 +15,7 @@ from .context import Ctx, steel_rects_revised
 # ------------------------------------------------------------------ shear strength
 def shear_strength(ctx: Ctx, Nf_top: float = 0.0, Nf_bot: float = 0.0) -> dict:
     i = ctx.inp
-    d, tw, fyw, c = ctx.d_eff, ctx.g.web_t, ctx.fy_web, i.stiffener_spacing
+    d, tw, fyw, c = ctx.d_shear, ctx.g.web_t, ctx.fy_web, i.stiffener_spacing
     out = {"d": d, "tw": tw, "fyw": fyw, "c": c}
     out["Vp"] = F.shear_plastic(d, tw, fyw)
     out["Vd_p"] = out["Vp"] / i.gamma_m0
@@ -29,8 +30,8 @@ def shear_strength(ctx: Ctx, Nf_top: float = 0.0, Nf_bot: float = 0.0) -> dict:
         tf = F.tension_field(d, tw, fyw, c, pc["tau_b"], mc, mt)
         out.update({"Mfr_c": mc, "Mfr_t": mt, **{"tf_" + k: v for k, v in tf.items()}})
         out["Vd_tf"] = tf["Vtf"] / i.gamma_m0
-    candidates = [out["Vd_p"], out["Vd_cr"]] + ([out["Vd_tf"]] if out["tf_ok"] else [])
-    out["Vd"] = min(candidates)
+    # Vtf >= Vcr always, so the design value does not rely on tension field action (no cl. 509.5 anchorage needed)
+    out["Vd"] = min(out["Vd_p"], out["Vd_cr"])
     return out
 
 
@@ -47,37 +48,61 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
     gov_m = max(rows, key=lambda t: abs(t[1].My), default=None)
     Nf = _flange_forces(ctx, *gov_m) if gov_m else (0.0, 0.0)
     s = shear_strength(ctx, *Nf)
-    recs.append(info("shear_plastic", "Plastic shear resistance", ("vertical_shear", "shear_steel"),
+    recs.append(info("shear_plastic", "Plastic shear resistance", ("vertical_shear", "shear_steel", "shear_area"),
                      "Vd = Av fyw / (√3 γm0), Av = d tw",
                      {"d": (s["d"], "mm"), "tw": (s["tw"], "mm"), "fyw": (s["fyw"], "MPa"), "γm0": (i.gamma_m0, "")},
                      s["Vd_p"] / 1e3, "kN",
-                     note="d is the web depth with the ineffective strip removed." if ctx.hole else ""))
+                     basis="IRC:22 cl. 603.3.3.2 takes Vn as the plastic shear resistance or the shear buckling resistance, "
+                           "Vd = Vn/γm0. For a welded I-section the shear area is Av = d tw with d the full web depth "
+                           "(IRC:24 cl. 509.4.1.1; IRC:SP:120 worked example 7.2(B) uses the full 1700 mm web). "
+                           "The ineffective web strip of cl. 603.1.3(4) concerns compression from bending only."))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
                      "Kv; τcr,e = Kv π² E / [12(1-μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
                       "λw": (s["lam_w"], ""), "τb": (s["tau_b"], "MPa")},
                      s["Vd_cr"] / 1e3, "kN",
-                     note="No intermediate stiffeners: Kv = 5.35." if s["c"] <= 0 else ""))
+                     note="No intermediate stiffeners: Kv = 5.35." if s["c"] <= 0 else "",
+                     basis="Simple post-critical method of IRC:24 cl. 509.4.2.2(a), allowed for webs with or without "
+                           "intermediate stiffeners provided there are stiffeners at the supports (IRC:SP:120 C.3.3.3.2). "
+                           "Kv = 4 + 5.35/(c/d)² for c/d < 1 and 5.35 + 4/(c/d)² for c/d ≥ 1; E = 200 000 MPa, μ = 0.3."))
     if s["tf_ok"]:
         recs.append(info("shear_tension_field", "Shear buckling, tension field method", ("vertical_shear", "shear_steel"),
                          "φ = tan⁻¹(d/c)/1.5; fv = √(fyw² − 3τb² + ψ²) − ψ; Vtf = Av τb + 0.9 wtf tw fv sinφ ≤ Vp",
                          {"φ": (s["tf_phi_deg"], "°"), "Mfr,c": (s["Mfr_c"] / 1e6, "kNm"), "Mfr,t": (s["Mfr_t"] / 1e6, "kNm"),
                           "sc": (s["tf_sc"], "mm"), "st": (s["tf_st"], "mm"), "wtf": (s["tf_wtf"], "mm"),
                           "fv": (s["tf_fv"], "MPa")},
-                         s["Vd_tf"] / 1e3, "kN", note="Flange forces Nf from the governing ULS moment."))
+                         s["Vd_tf"] / 1e3, "kN", note="Flange forces Nf from the governing ULS moment. Shown for information.",
+                         basis="IRC:24 cl. 509.4.2.2(b), usable only when 1.0 ≤ c/d ≤ 3.0 (IRC:SP:120 C.3.3.3.2). Vtf is "
+                               "never less than Vcr, so the design value Vd = min(Vp, Vcr)/γm0 below does not rely on "
+                               "tension field action and the end panel anchorage of IRC:24 cl. 509.5 is not needed."))
     elif s["c"] > 0:
         recs.append(info("shear_tension_field", "Tension field method not used", ("vertical_shear",), "1.0 ≤ c/d ≤ 3.0",
                          {"c/d": (s["c"] / s["d"], "")}, s["c"] / s["d"], "",
-                         note="IRC:SP:120 C.3.3.3.2: use only when 1.0 ≤ c/d ≤ 3.0."))
-    recs.append(info("shear_vd", "Design shear strength Vd (least of the methods)", ("vertical_shear",),
-                     "Vd = min(Vd plastic, Vd post-critical, Vd tension field)", {}, s["Vd"] / 1e3, "kN"))
+                         note="IRC:SP:120 C.3.3.3.2: use only when 1.0 ≤ c/d ≤ 3.0.",
+                         basis="Tension field action is not recommended outside 1.0 ≤ c/d ≤ 3.0 (IRC:SP:120 C.3.3.3.2)."))
+    recs.append(info("shear_vd", "Design shear strength Vd", ("vertical_shear",),
+                     "Vd = min(Vp, Vcr) / γm0", {"Vp/γm0": (s["Vd_p"] / 1e3, "kN"), "Vcr/γm0": (s["Vd_cr"] / 1e3, "kN")},
+                     s["Vd"] / 1e3, "kN",
+                     basis="Vn is governed by the smaller of web yielding and web buckling (IRC:22 cl. 603.3.3.2). "
+                           "Tension field strength is not relied on, so no end-post anchorage is required (IRC:24 cl. 509.5)."))
+    if s["c"] > 0:
+        recs.append(info("shear_end_panel", "End panel anchorage", ("end_panel",),
+                         "Required only if a panel relies on tension field action", {}, 0.0, "",
+                         note="Not required: the shear design uses the simple post-critical method.",
+                         basis="IRC:24 cl. 509.5.1 and 509.5.2 apply to girders whose panels are designed using tension "
+                               "field action. Vd here is min(Vp, Vcr)/γm0, so no anchor forces Rtf, Mtf arise."))
     for ctype in ("ULS", "Seismic", "Construction"):
         r = governing(ctx.rows(ctype), "Vz")
         if r is None:
             continue
         recs.append(chk(f"shear_{ctype.lower()}", f"Vertical shear, {ctype} ({r.name})", ("vertical_shear",),
                         "V ≤ Vd", {"V": (abs(r.Vz), "kN"), "Vd": (s["Vd"] / 1e3, "kN")},
-                        abs(r.Vz), "kN", s["Vd"] / 1e3))
+                        abs(r.Vz), "kN", s["Vd"] / 1e3,
+                        basis={"ULS": "Basic ULS combination (IRC:6 Table B.3) taken from the analysis; V ≤ Vd per "
+                                      "IRC:22 cl. 603.3.3.2.",
+                               "Seismic": "Seismic ULS combination (IRC:6 Table B.3) checked like the basic combination.",
+                               "Construction": "The steel girder alone carries the construction loads; the web is the "
+                                               "same, so the same Vd applies (IRC:22 cl. 603.3.3.1)."}[ctype]))
     ctx_cache = getattr(ctx, "_cache", {})
     ctx_cache["shear"] = s
     ctx._cache = ctx_cache
@@ -123,45 +148,101 @@ def composite_strength(ctx: Ctx) -> dict:
     return r
 
 
+def composite_class(ctx: Ctx) -> SectionClass:
+    """Class of the composite section in sagging: flange restrained by the deck (Plastic); web as classified.
+
+    A slender web is revised by removing its ineffective part and the section is then Semi-Compact
+    (IRC:22 cl. 603.1.3(4)); IRC:SP:120 worked example 7.1 does the same.
+    """
+    cls, _ = classify_section(ctx.g, composite=True)
+    return SectionClass.SEMI_COMPACT if cls is SectionClass.SLENDER else cls
+
+
+def high_shear(Md: float, Mfd: float, V: float, Vd: float, Ze_fy_g: float, semi: bool) -> dict:
+    """Moment capacity under high shear, IRC:22 cl. 603.3.3.3 / IRC:24 cl. 510.2 (kNm, kN)."""
+    if V <= 0.6 * Vd:
+        return {"high": False, "beta": 0.0, "Mdv": Md}
+    if semi:
+        return {"high": True, "beta": None, "Mdv": Ze_fy_g}
+    beta = (2 * V / Vd - 1) ** 2
+    return {"high": True, "beta": beta, "Mdv": min(Md - beta * (Md - Mfd), 1.2 * Ze_fy_g)}
+
+
 def run_flexure(ctx: Ctx) -> list[CalcRecord]:
     i, recs = ctx.inp, []
     sb = steel_bending(ctx)
     shear = getattr(ctx, "_cache", {}).get("shear") or shear_strength(ctx)
     Vd = shear["Vd"] / 1e3
+    semi_steel = sb["cls"] in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER)
     recs.append(info("steel_md", "Design bending strength, steel section (construction)", ("bending_steel",),
-                     "Md = βb Zp fy / γm0 ≤ 1.2 Ze fy / γm0; βb = Ze/Zp for Semi-Compact",
-                     {"Zp": (sb["Zp"], "mm3"), "Ze": (sb["Ze"], "mm3"), "βb": (sb["beta"], ""), "fy": (sb["fy"], "MPa")},
+                     "Md = βb Zp fy / γm0 ≤ 1.2 Ze fy / γm0; βb = 1 (Plastic, Compact), Ze/Zp (Semi-Compact)",
+                     {"Zp": (sb["Zp"], "mm3"), "Ze": (sb["Ze"], "mm3"), "βb": (sb["beta"], ""), "fy": (sb["fy"], "MPa"),
+                      "γm0": (i.gamma_m0, "")},
                      sb["Md"] / 1e6, "kNm",
                      note=f"Steel-stage class {sb['cls'].label}; revised section (ineffective web removed)."
-                     if ctx.hole else f"Steel-stage class {sb['cls'].label}."))
+                     if ctx.hole else f"Steel-stage class {sb['cls'].label}.",
+                     basis="Before the deck hardens the steel girder alone resists the wet concrete and its own weight "
+                           "(IRC:22 cl. 603.3.3.1, IRC:SP:120 C.3.3.3.1). Its strength follows IRC:24 cl. 509.2.1.2; the "
+                           "1.2 Ze fy/γm0 cap avoids irreversible deformation of a simply supported girder. A slender web is "
+                           "first revised by removing its ineffective part, and the revised section is treated as "
+                           "Semi-Compact (IRC:22 cl. 603.1.3(4)). fy is the least of the plates (IS 2062 Table 2, by thickness)."))
     p = sb["ltb"]
-    recs.append(info("ltb_mcr", "Elastic critical moment Mcr", ("ltb_mcr",),
+    recs.append(info("ltb_mcr", "Elastic critical moment Mcr", ("ltb_mcr", "ltb_length"),
                      "Mcr = c1 π²EIy/(KL)² {[(K/Kw)² Iw/Iy + G It (KL)²/(π²EIy) + (c2yg − c3yj)²]^0.5 − (c2yg − c3yj)}",
                      {"LLT": (i.L_LT, "mm"), "K": (i.K_LT, ""), "c1": (i.c1, ""), "c2": (i.c2, ""), "c3": (i.c3, ""),
                       "Iy": (p["Iy"], "mm4"), "Iw": (p["Iw"], "mm6"), "It": (p["It"], "mm4"),
                       "yg": (p["yg"], "mm"), "yj": (p["yj"], "mm"), "βf": (p["beta_f"], "")},
-                     sb["Mcr"] / 1e6, "kNm"))
+                     sb["Mcr"] / 1e6, "kNm",
+                     basis="General expression for a mono-symmetric I-section, IRC:24 Annex C cl. C1.2. c1, c2, c3 from "
+                           "Table C.1 for the loading and K (defaults: UDL, K = 1.0: 1.132, 0.459, 0.525). LLT is the "
+                           "distance between the cross frames that restrain the compression flange (IRC:24 cl. 509.3.1). "
+                           "yg is the load level (wet concrete on the top flange) to the shear centre; yj as IRC:24 Annex C."))
     recs.append(info("ltb_md", "Bending strength with lateral torsional buckling", ("ltb_strength", "lateral_buckling"),
                      "λLT = √(βb Zp fy / Mcr); φLT = 0.5[1 + αLT(λLT − 0.2) + λLT²]; χLT = 1/[φLT + √(φLT² − λLT²)] ≤ 1; "
                      "Md = βb Zp χLT fy / γm0",
                      {"λLT": (sb["lam_LT"], ""), "αLT": (sb["alpha_LT"], ""), "φLT": (sb["phi_LT"], ""),
                       "χLT": (sb["chi_LT"], ""), "fbd": (sb["fbd"], "MPa")},
-                     sb["Md_LT"] / 1e6, "kNm"))
+                     sb["Md_LT"] / 1e6, "kNm",
+                     note="λLT < 0.4: lateral torsional buckling need not be checked (IRC:24 cl. 509.2.2(c))."
+                     if sb["lam_LT"] < 0.4 else "",
+                     basis="IRC:24 cl. 509.2.2: αLT = 0.49 for welded sections (0.21 rolled). The top flange is laterally "
+                           "unsupported until the concrete hardens (IRC:SP:120 C.3.3.3.1), so the construction moment is "
+                           "checked against the smaller of Md and the LTB strength."))
     rows = ctx.rows("Construction")
     if rows:
         r = governing(rows, "My")
-        M = r.My
+        M, Vc = r.My, abs(r.Vz)
         src = f"Construction ({r.name})"
     else:
         uls = ctx.rows("ULS")
-        M = max((ctx.split("ULS", r)["steel"] for r in uls), default=0.0, key=abs)
+        r = max(uls, key=lambda x: abs(ctx.split("ULS", x)["steel"]), default=None)
+        M = ctx.split("ULS", r)["steel"] if r else 0.0
+        g1 = ctx.forces.factors.get("ULS", [1.0, 1.0])[0]
+        Vc = abs(g1 * ctx.loc.design_row(ctx.loc.perm_steel).Vz)
         src = "steel stage of the ULS combinations"
     if M:
-        recs.append(chk("flex_construction", f"Construction stage moment, {src}", ("bending_steel", "ltb_strength"),
-                        "M ≤ Md,LT", {"M": (abs(M), "kNm"), "Md,LT": (sb["Md_LT"] / 1e6, "kNm")},
-                        abs(M), "kNm", sb["Md_LT"] / 1e6,
-                        note="" if rows else "No Construction combination entered: γ x (steel girder + wet concrete) is used."))
+        Ze_fy = sb["Ze"] * sb["fy"] / i.gamma_m0 / 1e6
+        # Mfd of the steel section: flanges only (shear area d tw removed)
+        rects = [x for x in steel_rects_revised(ctx) if x.b > ctx.g.web_t + 1e-6]
+        Mfd = F.plastic_modulus(rects) * sb["fy"] / i.gamma_m0 / 1e6 if rects else 0.0
+        hs = high_shear(sb["Md_LT"] / 1e6, Mfd, Vc, Vd, Ze_fy, semi_steel)
+        if hs["high"]:
+            nt = (f"High shear V = {Vc:.0f} kN > 0.6 Vd: " + ("Semi-Compact, Mdv = Ze fy/γm0." if semi_steel else
+                  f"Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0, β = {hs['beta']:.3f}."))
+        else:
+            nt = "V ≤ 0.6 Vd: no reduction for shear (IRC:24 cl. 509.2.1.2)."
+        if not rows:
+            nt += " No Construction combination entered: γ × (steel girder + wet concrete) is used."
+        recs.append(chk("flex_construction", f"Construction stage moment, {src}",
+                        ("bending_steel", "ltb_strength", "high_shear_steel"),
+                        "M ≤ Md,LT (reduced to Mdv if V > 0.6 Vd)",
+                        {"M": (abs(M), "kNm"), "V": (Vc, "kN"), "0.6 Vd": (0.6 * Vd, "kN"), "Md,LT": (sb["Md_LT"] / 1e6, "kNm")},
+                        abs(M), "kNm", min(hs["Mdv"], sb["Md_LT"] / 1e6), note=nt,
+                        basis="Construction combination of IRC:6 Table B.3 on the steel section alone. Where V > 0.6 Vd "
+                              "the moment capacity is reduced as IRC:24 cl. 509.2.1.3 and 510.2."))
     cs = composite_strength(ctx)
+    ccls = composite_class(ctx)
+    semi = ccls is SectionClass.SEMI_COMPACT
     cname = {1: "within the slab", 2: "within the top flange", 3: "within the web"}[cs["case"]]
     recs.append(info("plastic_mp", "Plastic moment of resistance, composite section", ("plastic_moment", "semi_compact_mp", "partial_factors"),
                      ["Mp = As fy (dc + 0.5ds − λxu/2)/γm",
@@ -171,26 +252,44 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                       "dc": (cs["dc"], "mm"), "fy": (ctx.fy_min, "MPa"), "fck": (ctx.fck, "MPa"), "a": (cs["a"], ""),
                       "xu": (cs["xu"], "mm")},
                      cs["Mp"] / 1e6, "kNm",
-                     note=f"Plastic neutral axis {cname} (Table I.1 case {cs['case']}). "
-                          + ("Semi-Compact steel section: As is the revised area with the ineffective web removed (Annex I.2)." if ctx.hole else "")))
+                     note=f"Plastic neutral axis {cname} (Table I.1 case {cs['case']}). Composite class {ccls.label}. "
+                          + ("As is the revised area with the ineffective web removed (Annex I.2)." if ctx.hole else ""),
+                     basis="Sagging strength with full shear connection, IRC:22 Annex I.1.1 Table I.1 (IRC:SP:120 worked "
+                           "example 7.2(C)). The top flange is restrained by the deck through connectors spaced to cl. 606.9, "
+                           "so it is Class 1 (cl. 603.1.3(1)). For a Semi-Compact steel section, Annex I.2 uses the same "
+                           "plastic method on the effective (revised) section. Concrete: 0.36 fck design block via "
+                           "αcc/γc, λ = 0.8, η = 1.0 (fck < 60 MPa); steel fy/γm0."))
+    Ze_c = min(ctx.short.Zbot, ctx.short.Ztop_girder)
+    Ze_fy_c = Ze_c * ctx.fy_min / i.gamma_m0 / 1e6
     for ctype in ("ULS", "Seismic"):
         rws = ctx.rows(ctype)
         r = governing(rws, "My")
         if r is None:
             continue
         if r.My < 0:
-            recs.append(CalcRecord(key=f"flex_{ctype.lower()}", title=f"Hogging moment, {ctype} ({r.name})", clause="",
+            recs.append(CalcRecord(key=f"flex_{ctype.lower()}", title=f"Hogging moment, {ctype} ({r.name})", clause=cite("hogging"),
                                    formula="", values={"M": (r.My, "kNm")}, result=r.My, unit="kNm", verdict=Verdict.WARN,
-                                   note="The governing moment is hogging. This version checks sagging of simply supported girders only; check the sign of My."))
+                                   note="The governing moment is hogging. This version checks sagging of simply supported girders only; check the sign of My.",
+                                   basis="Hogging strength (IRC:22 Annex I.3) needs the deck reinforcement and is planned with "
+                                         "continuous girders. A simply supported girder has no hogging, so the sign is flagged."))
             continue
         Md = cs["Mp"] / 1e6
         V = abs(r.Vz)
-        note = ""
-        if V > 0.6 * Vd:
-            beta = (2 * V / Vd - 1) ** 2
-            Md = Md - beta * (Md - cs["Mfd"] / 1e6)
-            note = f"High shear V = {V:.0f} kN > 0.6 Vd: Mdv = Md − β(Md − Mfd), β = {beta:.3f}."
+        hs = high_shear(Md, cs["Mfd"] / 1e6, V, Vd, Ze_fy_c, semi)
+        if not hs["high"]:
+            note = "V ≤ 0.6 Vd: no reduction for shear."
+        elif semi:
+            note = f"High shear V = {V:.0f} kN > 0.6 Vd and the section is Semi-Compact: Mdv = Ze fy/γm0."
+        else:
+            note = f"High shear V = {V:.0f} kN > 0.6 Vd: Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0, β = {hs['beta']:.3f}."
+        vals = {"M": (r.My, "kNm"), "Md": (Md, "kNm"), "V": (V, "kN"), "0.6 Vd": (0.6 * Vd, "kN")}
+        if hs["high"]:
+            vals.update({"Mfd": (cs["Mfd"] / 1e6, "kNm"), "Ze": (Ze_c, "mm3"), "Mdv": (hs["Mdv"], "kNm")})
         recs.append(chk(f"flex_{ctype.lower()}", f"Sagging moment, {ctype} ({r.name})", ("plastic_moment", "shear_bending"),
-                        "M ≤ Md" + (" (reduced for shear)" if note else ""), {"M": (r.My, "kNm"), "Md": (Md, "kNm"), "V": (V, "kN")},
-                        r.My, "kNm", Md, note=note or "V ≤ 0.6 Vd: no reduction for shear."))
+                        "M ≤ Md" + (" (Mdv under high shear)" if hs["high"] else ""), vals,
+                        r.My, "kNm", hs["Mdv"], note=note,
+                        basis="IRC:22 cl. 603.3.3.3 (IRC:SP:120 C.3.3.3.3): no reduction while V ≤ 0.6 Vd. Above it, "
+                              "Plastic/Compact: Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0 with β = (2V/Vd − 1)² and Mfd the "
+                              "plastic strength without the shear area (web); Semi-Compact: Mdv = Ze fy/γm0, with Ze the "
+                              "elastic modulus of the whole (short-term composite) section at the steel fibre."))
     return recs

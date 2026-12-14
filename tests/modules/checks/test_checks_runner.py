@@ -18,8 +18,7 @@ def test_every_check_cites_a_registered_clause():
     for mk in ORDER:
         for recs in r.results[mk].values():
             for x in recs:
-                if x.verdict in (Verdict.OK, Verdict.NOT_OK) or x.clause:
-                    assert x.clause and (is_cited(x.clause) or x.clause.startswith(("IRC:22-2015", "IRC:24-2010"))), x.key
+                assert is_cited(x.clause), (x.key, x.clause)
 
 
 def test_pp83_findings():
@@ -27,7 +26,7 @@ def test_pp83_findings():
 
     Excel 6A row 547 checks the mid-span steel girder with the END construction moment (11507 kNm);
     its own Midas sheet gives 16841 kNm at MID (sheet 5 F178), which exceeds the revised steel
-    section's LTB strength (known difference)."""
+    section's strength: 1.02 with lambda_LT < 0.4 (IRC:24 cl. 509.2.2(c)) (known difference 11)."""
     r = run_checks(project())
     bad = [(s["module"], s["location"]) for s in r.summary() if s["verdict"] == "NOT OK"]
     assert bad == [("uls_flexure", "Mid span")]

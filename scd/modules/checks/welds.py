@@ -5,7 +5,7 @@ import math
 
 from scd.core.records import CalcRecord
 
-from .common import chk
+from .common import chk, info
 from .connectors import split_v
 from .context import Ctx
 
@@ -41,11 +41,25 @@ def run_welds(ctx: Ctx) -> list[CalcRecord]:
         q = sum(abs(sv[k]) * 1e3 * qs[k][side] / qs[k]["I"] for k in ("steel", "long", "short"))
         cap = 2 * 0.7 * s * fwd
         label = "top" if side == "top" else "bottom"
-        recs.append(chk(f"weld_{side}", f"Fillet weld, web to {label} flange, {ct} ({r.name})", ("weld_shear_flow", "fillet_weld"),
+        recs.append(chk(f"weld_{side}", f"Fillet weld, web to {label} flange, {ct} ({r.name})", ("weld_shear_flow", "fillet_weld", "weld_strength"),
                         "q = Σ V Ay / I per stage ≤ 2 × 0.7 s fwd; fwd = fu / (√3 γmw)",
                         {"V": (abs(r.Vz), "kN"), "s": (s, "mm"), "fu": (fu, "MPa"), "γmw": (ctx.gamma_mw, ""),
                          "fwd": (fwd, "MPa")}, q, "N/mm", cap,
-                        note="Two-sided fillet weld; throat 0.7 s; fu is the smaller of weld and parent metal."))
-        if s < 5 or s < (6 if max(ctx.g.web_t, ctx.g.t_top if side == "top" else ctx.g.t_bottom) > 20 else 5):
-            recs[-1].note += " Check the minimum weld size for the plate thickness (IRC:24 Table 12)."
+                        note="Two-sided fillet weld; throat 0.7 s; fu is the smaller of weld and parent metal.",
+                        basis="Horizontal shear flow at the web-flange junction q = V A ȳ/I, summed stage by stage with "
+                              "the section that carries each stage (IRC:22 cl. 604.3 load history). Fillet strength "
+                              "fwd = fu/(√3 γmw) on the effective throat 0.7 s (IRC:24 cl. 512.4.3.2, 512.4.5.1.1); γmw "
+                              "from IRC:22 Table 1 (shop weld)."))
+        t_thick = max(ctx.g.web_t, ctx.g.t_top if side == "top" else (ctx.g.bottom[0].t))
+        smin = min_fillet(t_thick)
+        recs.append(chk(f"weld_{side}_min", f"Minimum fillet size, web to {label} flange", ("weld_size",),
+                        "s ≥ smin (thicker part joined)", {"s": (s, "mm"), "thicker part": (t_thick, "mm")},
+                        smin, "mm", s,
+                        basis="IRC:24 cl. 512.4.4.1 sets the minimum leg length by IS 9595: 3, 5, 6 and 10 mm for a "
+                              "thicker part up to 10, 20, 32 and 50 mm (same values as IS 800:2007 Table 21)."))
     return recs
+
+
+def min_fillet(t: float) -> float:
+    """Minimum fillet leg (mm) for the thicker part joined, IS 9595 (IS 800:2007 Table 21)."""
+    return 3.0 if t <= 10 else 5.0 if t <= 20 else 6.0 if t <= 32 else 10.0

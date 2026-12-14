@@ -157,6 +157,7 @@ function ribbon() {
     const cm = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
     p = grp('Inputs', tb('go:chk:inputs', 'check', 'Check inputs', 'Partial factors, stiffeners, studs, fatigue and SLS inputs', S.page === 'chk:inputs'))
       + grp('Calculate', tb('run', 'run', st.results ? 'Run again' : 'Run', 'Run all modules (F5)') + tb('go:chk:summary', 'results', 'Summary', 'Utilisation of every check at every location', S.page === 'chk:summary'))
+      + grp('Codes', tb('go:chk:basis', 'classify', 'Basis of design', 'Every method and assumption with its clause and justification', S.page === 'chk:basis'))
       + grp('Modules', cm.map((m) => tb('go:chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} ${m.name}`, m.codes.join('; '), S.page === 'chk:' + m.key)).join(''))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'results') {
@@ -196,7 +197,7 @@ function nav() {
     const mx = Math.max(...rows.map((x) => x.utilisation || 0));
     return `<span class="pill ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'NOT OK' : (mx ? mx.toFixed(2) : 'OK')}</span>`;
   };
-  h += `<div class="ptitle">4–10 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}`
+  h += `<div class="ptitle">4–10 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}`
     + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
   h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
   h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
@@ -223,6 +224,7 @@ function page() {
   else if (p.startsWith('forces:')) h = pForcesLoc(+p.slice(7));
   else if (p === 'chk:inputs') h = pCheckInputs();
   else if (p === 'chk:summary') h = pCheckSummary();
+  else if (p === 'chk:basis') h = pBasis();
   else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
@@ -422,7 +424,8 @@ function recHtml(rec) {
     <div class="fm">${esc(rec.formula)}</div><div class="vals">${vals}</div>
     <div class="vals" style="margin-top:4px">Result <b style="color:var(--fg)">${fnum(rec.result)} ${esc(u(rec.unit))}</b>${rec.limit != null ? ` &nbsp; limit ${fnum(rec.limit)}` : ''}</div>
     ${util != null ? `<div class="bar"><i class="${rec.verdict === 'INFO' ? 'info' : rec.verdict === 'WARNING' ? 'warn' : util > 1 ? 'over' : ''}" style="width:${Math.min(util, 1) * 100}%"></i></div>` : ''}
-    ${rec.note ? `<div class="note${rec.verdict === 'WARNING' ? ' warn' : ''}">${rec.verdict === 'WARNING' ? icon('warn', 14) + ' ' : ''}${esc(rec.note)}</div>` : ''}</div>`;
+    ${rec.note ? `<div class="note${rec.verdict === 'WARNING' ? ' warn' : ''}">${rec.verdict === 'WARNING' ? icon('warn', 14) + ' ' : ''}${esc(rec.note)}</div>` : ''}
+    ${rec.basis ? `<div class="basis"><b>Why</b> ${esc(rec.basis)}</div>` : ''}</div>`;
 }
 function pReport() {
   const i = S.st.project.info;
@@ -438,12 +441,12 @@ function pReport() {
 const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds'];
 const CHK_SUB = {
   uls_flexure: 'Steel girder in construction (IRC:24 cl. 509.2) and composite plastic moment (IRC:22 Annex I), with the high-shear reduction',
-  uls_shear: 'Plastic, simple post-critical and tension field shear strength (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
-  sls: 'Stage-by-stage elastic stresses, shrinkage and deflection (IRC:22 cl. 604.3)',
+  uls_shear: 'Plastic and simple post-critical shear strength on the full web; tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
+  sls: 'Stage-by-stage elastic stresses, shrinkage, frequent stress range, deck compression and deflection (IRC:22 cl. 604.3, IRC:112 cl. 12.2.1)',
   fatigue: 'Stress ranges against the detail category strength (IRC:22 cl. 605)',
-  shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, and transverse shear (IRC:22 cl. 606)',
-  stiffeners: 'Intermediate and bearing stiffeners (IRC:24 cl. 509.7)',
-  welds: 'Web-to-flange fillet welds for the shear flow (IRC:24 cl. 512.4.5)',
+  shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, detailing, transverse shear and reinforcement (IRC:22 cl. 606)',
+  stiffeners: 'Web thickness, intermediate and bearing stiffeners, torsional restraint (IRC:24 cl. 509.6, 509.7)',
+  welds: 'Web-to-flange fillet welds for the shear flow and minimum size (IRC:24 cl. 512.4)',
 };
 let tChecks = null;
 const CK = () => S.ck || (S.ck = JSON.parse(JSON.stringify(S.st.project.checks)));
@@ -488,6 +491,15 @@ function pCheckSummary() {
     + `<div class="card"><h2>${icon('results', 18)} Utilisation by module and location</h2>${tbl}<div class="note" style="margin-top:8px">Utilisation = design effect / resistance. A WARNING asks for an action (for example precamber or entering missing forces); it is not a failure.</div></div>`
     + (bad.length ? `<div class="card"><h2>${icon('warn', 18)} Not OK</h2><div class="insp">${list(bad, 'bad')}</div></div>` : '')
     + (warn.length ? `<div class="card"><h2>${icon('warn', 18)} Warnings</h2><div class="insp">${list(warn, 'warn')}</div></div>` : '');
+}
+function pBasis() {
+  const b = S.meta.basis, topics = [...new Set(b.items.map((x) => x.topic))];
+  const src = (x) => `<span class="pill ${x === 'Code' ? 'ok' : x === 'Design note' ? 'info' : 'warn'}">${esc(x)}</span>`;
+  const cards = topics.map((t) => `<div class="card"><h2>${icon('classify', 18)} ${esc(t)}</h2><table class="tbl basis-t"><thead><tr><th>Method or assumption</th><th>Clause</th><th>Justification</th><th class="c">Source</th></tr></thead><tbody>`
+    + b.items.filter((x) => x.topic === t).map((x) => `<tr><td>${esc(x.item)}</td><td class="mut">${esc(x.clause)}</td><td>${esc(x.justification)}</td><td class="c">${src(x.source)}</td></tr>`).join('') + '</tbody></table></div>').join('');
+  return head('classify', 'Basis of design', 'Each method the checks use, the clause behind it and why it applies. Printed as Annex A of the design note.')
+    + `<div class="card"><h2>${icon('warn', 18)} Points to confirm</h2><ol style="margin:0;padding-left:20px;line-height:1.7">${b.confirm.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="note" style="margin-top:8px"><b>Code</b>: clause text checked (IRC:22-2015 through IRC:SP:120-2018). <b>Design note</b>: from PP83-PP84-A where the IRC:22 text is not in the book bank. <b>Assumption</b>: engineering choice to confirm.</div></div>` + cards;
 }
 function pCheckModule(mk) {
   const m = S.meta.modules.find((x) => x.key === mk) || {number: '', name: mk, codes: []};
