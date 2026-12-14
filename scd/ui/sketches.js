@@ -239,5 +239,45 @@ const SK = (() => {
     return `<svg class="art" width="160" height="96" viewBox="0 0 160 96"><rect x="10" y="30" width="140" height="10" rx="2" fill="#ebe7e0" stroke="#a8a196"/><rect x="10" y="40" width="140" height="16" fill="#0a84ff" opacity=".85"/><path d="M30 56l-8 14h16zM130 56l-8 14h16z" fill="#ff7a1a"/><circle cx="128" cy="22" r="14" fill="#34c759"/><path d="M121 22l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
   }
 
-  return {deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
+  /* Revised web width: girder with the non-effective zone and the stress diagram (as design note sheet 3A). */
+  function webRevision(g, r, W = 590, H = 430) {
+    const tTop = g.top.reduce((a, p) => a + p.t, 0), tBot = g.bottom.reduce((a, p) => a + p.t, 0);
+    const gd = tTop + g.web_d + tBot, s = (H - 70) / gd, y0 = 28;
+    const yW = y0 + tTop * s, yN = yW + r.comp_web * s, yB = yW + g.web_d * s;
+    const xc = 96, bw = 16;
+    const fw = (b) => Math.min(170, 50 + b * 0.16);
+    let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}`;
+    // girder (schematic widths, true vertical scale)
+    let yy = y0;
+    for (const p of g.top.slice().reverse()) { out += `<rect x="${xc - fw(p.b) / 2}" y="${yy}" width="${fw(p.b)}" height="${Math.max(p.t * s, 5)}" rx="1" fill="url(#stl)" stroke="${STEEL_D}" stroke-width=".8"/>`; yy += Math.max(p.t * s, 5); }
+    out += `<rect x="${xc - bw / 2}" y="${yW}" width="${bw}" height="${g.web_d * s}" fill="url(#stl)" stroke="${STEEL_D}" stroke-width=".8"/>`;
+    yy = yB;
+    for (const p of g.bottom) { out += `<rect x="${xc - fw(p.b) / 2}" y="${yy}" width="${fw(p.b)}" height="${Math.max(p.t * s, 5)}" rx="1" fill="url(#stl)" stroke="${STEEL_D}" stroke-width=".8"/>`; yy += Math.max(p.t * s, 5); }
+    const yS = yW + r.start * s, yE = yW + r.end * s;
+    out += `<rect x="${xc - bw / 2 - 3}" y="${yS}" width="${bw + 6}" height="${Math.max(yE - yS, 3)}" fill="url(#hatch)" stroke="${RED}" stroke-width="1" stroke-dasharray="3 2"/>`;
+    out += `<path d="M${xc + bw / 2 + 4} ${(yS + yE) / 2}H${xc + 42}" stroke="${RED}" stroke-width=".8"/>` + T(xc + 46, (yS + yE) / 2 + 4, 'non-effective', {anchor: 'start', fill: RED, size: 11, weight: 600});
+    // neutral axis
+    out += `<path d="M14 ${yN}H${W - 14}" stroke="${GRN}" stroke-width="1" stroke-dasharray="10 3 2 3"/>` + T(16, yN - 5, 'elastic NA (gross steel)', {anchor: 'start', fill: GRN, italic: true, size: 10.5});
+    // stress diagram
+    const xa = 390, cw = 105, tw = cw * r.below_na / r.comp_web;
+    const xAt = (y) => xa - cw * (yN - y) / (yN - yW);
+    out += `<path d="M${xa} ${yW - 14}V${yB + 14}" stroke="#1d1d1f" stroke-width="1.2"/>`;
+    out += `<path d="M${xa} ${yW}H${xa - cw}L${xa} ${yN}Z" fill="rgba(10,132,255,.13)" stroke="${STEEL}" stroke-width="1.2"/>`;
+    out += `<path d="M${xa} ${yN}L${xa + tw} ${yB}H${xa}Z" fill="rgba(255,122,26,.12)" stroke="${OR}" stroke-width="1.2"/>`;
+    out += `<path d="M${xa} ${yS}H${xAt(yS)}L${xAt(yE)} ${yE}H${xa}Z" fill="url(#hatch)" stroke="${RED}" stroke-width=".8"/>`;
+    out += `<path d="M${xc + bw / 2} ${yW}H${xa}M${xc + bw / 2} ${yB}H${xa}" stroke="${DIM}" stroke-width=".6" stroke-dasharray="2 3"/>`;
+    out += T(xa - cw / 2, yW - 18, 'compression', {fill: STEEL_D, size: 10.5}) + T(xa + tw / 2 + 6, yB + 16, 'tension', {fill: '#b4530a', size: 10.5});
+    // dimensions: effective / ineffective parts on the left of the axis
+    const xl = xa - cw - 22;
+    out += vdim(xl, yW, yS, `0.4 d<tspan font-size="8" dy="2">c</tspan><tspan dy="-2"> = ${f0(r.start)}</tspan>`, {left: true});
+    out += vdim(xl, yS, yE, `${f0(r.excess)}`, {left: true, col: RED});
+    out += vdim(xl, yE, yN, `0.6 d<tspan font-size="8" dy="2">c</tspan><tspan dy="-2"> = ${f0(r.lower_eff)}</tspan>`, {left: true});
+    // web in compression / tension on the right
+    const xr = xa + Math.max(tw, 30) + 18;
+    out += vdim(xr, yW, yN, `${f0(r.comp_web)}`);
+    out += vdim(xr, yN, yB, `${f0(r.below_na)}`);
+    return out + '</svg>';
+  }
+
+  return {webRevision, deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
 })();

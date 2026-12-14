@@ -211,3 +211,20 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-variant-nume
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation-duration:.01ms!important}}
 @media (max-width:1250px){#main{grid-template-columns:210px 1fr 280px}.grid2{grid-template-columns:1fr}}
+/* Excel-style tables of Module 2 */
+.tbl th.c,.tbl td.c{text-align:center}
+.ctbl td{white-space:normal}
+.ctbl td.el{font-weight:600;vertical-align:middle;background:#fbfbfd !important;border-right:1px solid var(--line2)}
+.ctbl td.pt{color:var(--mut);vertical-align:middle;text-align:left;border-right:1px solid var(--line2);max-width:150px}
+.ctbl td:nth-child(n){text-align:right}
+.ctbl td.el,.ctbl td.pt{text-align:left}
+.ctbl tr td:nth-last-child(4),.ctbl tr.gov td{color:var(--fg)}
+.ctbl tr.ref td{color:var(--cap)}
+.ctbl tr.ref td.el,.ctbl tr.ref td.pt{color:inherit}
+.ctbl tr.gov td{font-weight:500}
+.ctbl td.na{text-align:center !important;font-style:italic}
+.ctbl tbody tr:nth-child(even) td{background:transparent}
+.tbl tr.tot td{font-weight:600;border-top:1.5px solid var(--line);background:#f5f7fb !important}
+.tbl tr.hl td{background:#fff3f2 !important}
+.wtbl td{white-space:normal;vertical-align:top}
+.wtbl td.fm2{color:var(--mut);font-size:12px;text-align:left}

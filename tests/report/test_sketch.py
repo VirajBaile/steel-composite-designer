@@ -26,3 +26,13 @@ def test_hole_drawn_and_png_renders():
 
 def test_steel_only_sketch():
     assert len(section_figure(MID).axes[0].patches) == 4
+
+
+def test_web_revision_figure_draws():
+    from scd.modules.section_properties.effective_web import web_revision
+    from scd.modules.section_properties.stages import steel_props
+    from scd.report.sketch import web_revision_figure
+    from tests.fixtures.pp83_84a import END
+    fig = web_revision_figure(END, web_revision(END, steel_props(END).ytop_girder))
+    texts = [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert any("451" in t for t in texts) and any("1,066" in t for t in texts)

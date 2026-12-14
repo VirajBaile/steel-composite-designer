@@ -6,17 +6,18 @@ from dataclasses import dataclass, field
 from scd.core.records import CalcRecord, Verdict
 from scd.materials.is2062 import epsilon, fy as fy_of
 
-from .classification import SectionClass, classify_section
-from .effective_web import effective_web_hole
+from .classification import ClassTable, SectionClass, classification_table, classify_section
+from .effective_web import WebRevision, effective_web_hole, web_revision
 from .geometry import Deck, IGirder
-from .properties import SectionProps
-from .stages import composite_props, steel_props
+from .properties import ComponentRow, SectionProps, component_rows
+from .stages import composite_props, composite_rects, steel_props, steel_rects
 
 
 @dataclass
 class StageProps:
     name: str
     props: SectionProps
+    components: list[ComponentRow] = field(default_factory=list)
 
 
 @dataclass
@@ -30,13 +31,17 @@ class SectionReport:
     original: list[StageProps]
     revised: list[StageProps]
     records: list[CalcRecord] = field(default_factory=list)
+    web_rev: WebRevision | None = None
+    class_table: ClassTable | None = None
 
 
 def _stages(g: IGirder, deck: Deck, m_short: float, m_long: float, hole) -> list[StageProps]:
+    def stage(name, props, rects):
+        return StageProps(name, props, component_rows(rects, props.yna))
     return [
-        StageProps("Steel only", steel_props(g, hole)),
-        StageProps(f"Composite m={m_short:g}", composite_props(g, deck, m_short, hole)),
-        StageProps(f"Composite m={m_long:g}", composite_props(g, deck, m_long, hole)),
+        stage("Steel only", steel_props(g, hole), steel_rects(g, hole)),
+        stage(f"Composite m={m_short:g}", composite_props(g, deck, m_short, hole), composite_rects(g, deck, m_short, hole)),
+        stage(f"Composite m={m_long:g}", composite_props(g, deck, m_long, hole), composite_rects(g, deck, m_long, hole)),
     ]
 
 
@@ -77,4 +82,5 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
         cls = max(SectionClass.SEMI_COMPACT, tf_class or SectionClass.SEMI_COMPACT)
     revised = _stages(g, deck, m_short, m_long, hole) if hole else original
     return SectionReport(label=label, girder=g, deck=deck, cls_original=cls0, cls=cls,
-                         hole=hole, original=original, revised=revised, records=records)
+                         hole=hole, original=original, revised=revised, records=records,
+                         web_rev=web_revision(g, ytop), class_table=classification_table(g))

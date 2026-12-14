@@ -1,6 +1,7 @@
 """Cross-section classification, IRC:24-2010 cl. 503.7 and Table 2."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import IntEnum
 
 from scd.core.records import CalcRecord, Verdict
@@ -90,3 +91,68 @@ def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[Ca
     r_bf.note = "Tension flange: classification not governing. " + r_bf.note
 
     return max(c_tf, c_w), [r_tf, r_w, r_bf]
+
+
+# ---- Table layout as in the design note (sheet 3A "Section Classification") ----
+
+INTERNAL_BENDING = (29.3, 33.5, 42.0)  # IRC:24 Table 2, internal element of compression flange
+
+
+@dataclass
+class ClassRow:
+    element: str          # "Top flange", "Bottom flange", "Web"
+    part: str             # "Outstanding element", "Internal element", "Web"
+    case: str
+    ratio: str            # "b/tf" or "d/tw"
+    limits: tuple[float, float, float] | None   # plastic, compact, semi-compact; None = not applicable
+    applies: bool         # True when this row governs the I-girder
+
+
+@dataclass
+class SummaryRow:
+    element: str
+    t: float
+    fy: float
+    eps: float
+    b: float
+    ratio: float
+    steel: str            # class in the steel (construction) stage, "-" when in tension
+    composite: str        # class in the composite stage
+
+
+@dataclass
+class ClassTable:
+    rows: list[ClassRow]
+    summary: list[SummaryRow]
+    overall: tuple[str, str]   # (steel stage, composite stage)
+
+
+def _flange_rows(element: str, eps: float, flange_type: str) -> list[ClassRow]:
+    out = [ClassRow(element, "Outstanding element", f"{k.capitalize()} section", "b/tf",
+                    tuple(x * eps for x in OUTSTAND_LIMITS[k]), flange_type == k)
+           for k in ("rolled", "welded")]
+    out.append(ClassRow(element, "Internal element", "Internal element, bending", "b/tf",
+                        tuple(x * eps for x in INTERNAL_BENDING), False))
+    out.append(ClassRow(element, "Internal element", "Internal element, axial", "b/tf", None, False))
+    return out
+
+
+def classification_table(g: IGirder) -> ClassTable:
+    """Limits of every compression element, plus the per-element summary (sagging: top flange in compression)."""
+    fy_tf, fy_bf, fy_w = fy_of(g.grade, g.t_top), fy_of(g.grade, g.t_bottom), fy_of(g.grade, g.web_t)
+    e_tf, e_bf, e_w = epsilon(fy_tf), epsilon(fy_bf), epsilon(fy_w)
+    rows = _flange_rows("Top flange", e_tf, g.flange_type) + _flange_rows("Bottom flange", e_bf, g.flange_type)
+    rows.append(ClassRow("Web", "Web", "Neutral axis at mid-depth", "d/tw",
+                         tuple(x * e_w for x in WEB_LIMITS), True))
+
+    b_tf = (g.top[0].b - g.web_t) / 2
+    b_bf = (g.bottom[0].b - g.web_t) / 2
+    c_tf = _classify(b_tf / g.t_top, tuple(x * e_tf for x in OUTSTAND_LIMITS[g.flange_type]))
+    c_w = _classify(g.web_d / g.web_t, tuple(x * e_w for x in WEB_LIMITS))
+    summary = [
+        SummaryRow("Top flange", g.t_top, fy_tf, e_tf, b_tf, b_tf / g.t_top, c_tf.label, SectionClass.PLASTIC.label),
+        SummaryRow("Web", g.web_t, fy_w, e_w, g.web_d, g.web_d / g.web_t, c_w.label, c_w.label),
+        SummaryRow("Bottom flange", g.t_bottom, fy_bf, e_bf, b_bf, b_bf / g.t_bottom, "-", "-"),
+    ]
+    overall = (max(c_tf, c_w).label, max(SectionClass.PLASTIC, c_w).label)
+    return ClassTable(rows, summary, overall)

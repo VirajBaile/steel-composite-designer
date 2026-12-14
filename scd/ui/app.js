@@ -12,7 +12,7 @@ function fnum(v, unit) {
 const UNIT = {mm2: 'mm²', mm3: 'mm³', mm4: 'mm⁴', '-': ''};
 const u = (x) => UNIT[x] ?? x ?? '';
 
-const S = {meta: null, st: null, page: 'welcome', tab: 'home', resSec: null, resView: 'revised', errors: {}};
+const S = {meta: null, st: null, page: 'welcome', tab: 'home', resSec: null, resView: 'revised', resStage: 0, errors: {}};
 
 async function api(name, body) {
   const opt = body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
@@ -312,8 +312,68 @@ function pResults() {
           <div class="ladder">${LADDER.map((l) => `<span class="${l === r.class ? 'on' : ''}">${l}</span>`).join('')}</div>
           ${r.hole ? `<div class="banner" style="margin:12px 0 0">${icon('warn', 18)}<div><b>Slender web made effective</b>${f0(r.hole[1])} mm of web, starting ${f0(r.hole[0])} mm below the top of the web, is left out of the revised properties.</div></div>` : ''}</div>
         <div class="card"><h2>${icon('props', 18)} Section properties <span class="hint">${S.resView === 'revised' ? 'revised (ineffective web removed)' : 'original (gross)'}</span>
-          <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div></div></div>
-    <div class="card"><h2>${icon('classify', 18)} Checks, clause by clause</h2>${recs}</div>`;
+          <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div></div></div>`
+    + classCard(r) + webCard(r) + compCard(r, stages)
+    + `<div class="card"><h2>${icon('classify', 18)} Checks, clause by clause</h2>${recs}</div>`;
+}
+const f1 = (v) => v == null ? '–' : Number(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const f2 = (v) => Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const f4 = (v) => Number(v).toFixed(4);
+const clsPill = (c) => c === '-' ? '<span class="mut">–</span>' : `<span class="pill ${c === 'Slender' ? 'bad' : c === 'Semi-Compact' ? 'info' : 'ok'}">${c}</span>`;
+function classCard(r) {
+  const t = r.class_table, groups = ['Top flange', 'Bottom flange', 'Web'];
+  let body = '';
+  for (const el of groups) {
+    const rows = t.rows.filter((x) => x.element === el);
+    rows.forEach((x, i) => {
+      const lim = x.limits ? x.limits.map((v) => `<td>${f1(v)}</td>`).join('') : '<td colspan="3" class="na">Not applicable</td>';
+      const partSpan = rows.filter((y) => y.part === x.part).length, firstOfPart = rows.findIndex((y) => y.part === x.part) === i;
+      body += `<tr class="${x.applies ? 'gov' : 'ref'}">${i === 0 ? `<td rowspan="${rows.length}" class="el">${el}</td>` : ''}${firstOfPart ? `<td rowspan="${partSpan}" class="pt">${x.part}</td>` : ''}<td>${x.case}${x.applies ? ' <span class="pill ok" style="margin-left:4px">used</span>' : ''}</td><td class="c">${x.ratio}</td>${lim}</tr>`;
+    });
+  }
+  const tbl = `<table class="tbl ctbl"><thead><tr><th rowspan="2">Element</th><th rowspan="2" colspan="2" class="c">Compression element</th><th rowspan="2" class="c">Ratio</th><th colspan="3" class="c">Limit for class (IRC:24 Table 2)</th></tr>
+    <tr><th>1 · Plastic</th><th>2 · Compact</th><th>3 · Semi-Compact</th></tr></thead><tbody>${body}</tbody></table>`;
+  const sum = `<table class="tbl" style="margin-top:14px"><thead><tr><th>Element</th><th>t <span class="u">mm</span></th><th>f<sub>y</sub> <span class="u">MPa</span></th><th>ε</th><th>b or d <span class="u">mm</span></th><th>b/t</th><th class="c">Steel stage</th><th class="c">Composite stage</th></tr></thead><tbody>`
+    + t.summary.map((x) => `<tr><td>${x.element}</td><td>${f0(x.t)}</td><td>${f0(x.fy)}</td><td>${f4(x.eps)}</td><td>${f1(x.b)}</td><td>${f2(x.ratio)}</td><td class="c">${clsPill(x.steel)}</td><td class="c">${clsPill(x.composite)}${x.element === 'Top flange' ? ' *' : ''}</td></tr>`).join('')
+    + `<tr class="tot"><td colspan="6">Section classification</td><td class="c">${clsPill(t.overall[0])}</td><td class="c">${clsPill(t.overall[1])}</td></tr></tbody></table>`;
+  return `<div class="card"><h2>${icon('classify', 18)} Section classification <span class="hint">${esc(r.label)} section · ${r.girder.flange_type} flanges</span></h2>${tbl}${sum}
+    <div class="note" style="margin-top:10px">* IRC:22-2015 cl. 603.1.3: a compression flange restrained by the concrete deck through shear connectors spaced as cl. 606.9 may be taken as Class 1, so the top flange is Plastic in the composite stage. The bottom flange is in tension under sagging and is not classified.</div></div>`;
+}
+function webCard(r) {
+  const w = r.web_rev;
+  if (!w) return '';
+  const L = (lab, f, v, un = 'mm', cls = '') => `<tr class="${cls}"><td>${lab}</td><td class="fm2">${f}</td><td><b>${v}</b> <span class="u">${un}</span></td></tr>`;
+  const steps = `<table class="tbl wtbl"><tbody>
+    ${L('Limit for Semi-Compact web', `126 ε = 126 × (250/${f0(r.class_table.summary[1].fy)})<sup>0.5</sup>`, f2(w.limit_ratio), '')}
+    ${L('Web depth limit for Semi-Compact', `126 ε t<sub>w</sub> = ${f2(w.limit_ratio)} × ${f0(w.tw)}`, f1(w.limit_depth))}
+    ${L('Ineffective excess width of web', `d − 126 ε t<sub>w</sub> = ${f1(w.d)} − ${f1(w.limit_depth)}`, f1(w.excess), 'mm', 'hl')}
+    ${L('Effective web in compression d<sub>c</sub>', `y<sub>t</sub> − excess − t<sub>f</sub> = ${f1(w.yt)} − ${f1(w.excess)} − ${f0(w.tf)}`, f1(w.dc))}
+    ${L('Start of ineffective web from top of web', `0.4 d<sub>c</sub> = 0.4 × ${f1(w.dc)}`, f1(w.start))}
+    ${L('End of ineffective web from top of web', `${f1(w.start)} + ${f1(w.excess)}`, f1(w.end))}
+    ${L('Effective web just above the NA', `0.6 d<sub>c</sub>`, f1(w.lower_eff))}
+    </tbody></table>`;
+  const dc = (r.deck.t || 0) + (r.deck.haunch || 0);
+  const depths = `<table class="tbl" style="margin-top:12px"><tbody>
+    <tr><td>Total depth of section, steel only</td><td><b>${f0(w.depth_steel)}</b> <span class="u">mm</span></td></tr>
+    <tr><td>Total depth of section, composite</td><td><b>${f0(w.depth_steel + dc)}</b> <span class="u">mm</span></td></tr>
+    <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
+    <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
+  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">IRC:SP:120-2018 Annexure 2 · effective web as IRC:22-2015 Fig. 4b</span></h2>
+    <p class="mut" style="margin:0 0 12px">The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.</p>
+    <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
+}
+function compCard(r, stages) {
+  const i = Math.min(S.resStage, stages.length - 1), st = stages[i], p = st.props;
+  const tabs = `<span class="seg" style="margin-left:10px">${stages.map((x, k) => `<button data-cmd="stage:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`;
+  const sumA = st.components.reduce((a, c) => a + c.A, 0), sumAy = st.components.reduce((a, c) => a + c.Ay, 0), sumI = st.components.reduce((a, c) => a + c.I_total, 0);
+  const rows = st.components.map((c) => `<tr><td>${esc(c.name)}</td><td>${f1(c.b)} × ${f1(c.h)}</td><td>${fnum(c.A)}</td><td>${f1(c.y)}</td><td>${fnum(c.Ay, 'mm3')}</td><td>${f1(c.lever)}</td><td>${fnum(c.Ah2, 'mm4')}</td><td>${fnum(c.I0, 'mm4')}</td><td>${fnum(c.I_total, 'mm4')}</td></tr>`).join('');
+  const tbl = `<table class="tbl"><thead><tr><th>Component</th><th>b × h <span class="u">mm</span></th><th>A <span class="u">mm²</span></th><th>y <span class="u">mm</span></th><th>A·y <span class="u">mm³</span></th><th>h = y − ȳ <span class="u">mm</span></th><th>A·h² <span class="u">mm⁴</span></th><th>I<sub>0</sub> <span class="u">mm⁴</span></th><th>I<sub>0</sub> + A·h² <span class="u">mm⁴</span></th></tr></thead>
+    <tbody>${rows}<tr class="tot"><td>Total</td><td></td><td>${fnum(sumA)}</td><td></td><td>${fnum(sumAy, 'mm3')}</td><td></td><td></td><td></td><td>${fnum(sumI, 'mm4')}</td></tr></tbody></table>`;
+  const res = `<div class="kpis" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="kpi"><div class="k">ȳ = ΣA·y / ΣA</div><div class="v">${f1(p.yna)}<small>mm</small></div></div><div class="kpi"><div class="k">y top of girder</div><div class="v">${f1(p.ytop_girder)}<small>mm</small></div></div>
+    <div class="kpi"><div class="k">Z bottom</div><div class="v">${fnum(p.Zbot, 'mm3')}<small>mm³</small></div></div><div class="kpi"><div class="k">Z top of girder</div><div class="v">${fnum(p.Ztop_girder, 'mm3')}<small>mm³</small></div></div>
+    ${p.Ztop_deck ? `<div class="kpi"><div class="k">Z top of deck</div><div class="v">${fnum(p.Ztop_deck, 'mm3')}<small>mm³</small></div></div>` : ''}</div>`;
+  return `<div class="card"><h2>${icon('props', 18)} ${S.resView === 'revised' ? 'Revised section' : 'Section'} properties, part by part ${tabs}<span class="grow"></span><span class="hint">y from the bottom of steel${st.name.startsWith('Composite') ? '; slab width divided by m' : ''}</span></h2>${tbl}${res}</div>`;
 }
 function recHtml(rec) {
   const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : '<span class="pill info">INFO</span>';
@@ -460,6 +520,7 @@ document.addEventListener('click', async (e) => {
     if (c.startsWith('girder:')) { await pushDesign(c.slice(7)); return go(S.page.startsWith('dd:') ? S.page : 'dd:geometry'); }
     if (c.startsWith('res:')) { S.resSec = c.slice(4); return go('results'); }
     if (c.startsWith('view:')) { S.resView = c.slice(5); return go('results'); }
+    if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go('results'); }
     if (c === 'dupSection') return CMD.addSection(curSection());
     if (c === 'addSection') return CMD.addSection(null);
     if (CMD[c]) return CMD[c]();

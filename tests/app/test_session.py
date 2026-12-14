@@ -133,3 +133,14 @@ def test_set_info():
     s = Session()
     s.set_info({"client": "X", "project": "P", "unknown": 1})
     assert s.project.info.client == "X"
+
+
+def test_run_carries_excel_style_layout():
+    s = Session()
+    s.open_example()
+    mid = next(x for x in _js(s.run())["sections"] if x["label"] == "Mid")
+    assert round(mid["web_rev"]["start"], 1) == 534.3
+    assert mid["class_table"]["overall"] == ["Slender", "Slender"]
+    assert any(r["case"] == "Welded section" for r in mid["class_table"]["rows"])
+    comp = mid["revised"][0]["components"]
+    assert comp[1]["name"] == "Web above hole" and round(comp[1]["h"], 1) == 534.3

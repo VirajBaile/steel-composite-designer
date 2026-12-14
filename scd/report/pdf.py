@@ -23,7 +23,7 @@ from scd.modules.design_data.calcs import run_design_data
 from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.runner import SectionReport
 from scd.project.model import Project
-from scd.report.sketch import section_figure
+from scd.report.sketch import section_figure, web_revision_figure
 
 GREEN, RED, GREY = colors.HexColor("#1E7B34"), colors.HexColor("#B3261E"), colors.HexColor("#6B7280")
 HEAD_BG = colors.HexColor("#E8ECF1")
@@ -143,14 +143,14 @@ def _design_data(p: Project) -> list:
     n = len(GROUPS) + 1
     out += [PageBreak(), Paragraph(f"1.{n} Derived values", H2)]
     out += [record_block(r) for r in rep.records]
-    out += [Paragraph(f"1.{n + 1} Structural steel by element (IS 2062:2011)", H2)]
+    steel_head = Paragraph(f"1.{n + 1} Structural steel by element (IS 2062:2011)", H2)
     rows = [["Section", "Element", "Plates", "t total (mm)", "Grade", "fy (MPa)", "fu (MPa)"]]
     for name, g in p.sections.items():
         for el, plates, t in (("Top flange", " + ".join(f"{q.b:g}x{q.t:g}" for q in g.top), g.t_top),
                               ("Web", f"{g.web_d:g}x{g.web_t:g}", g.web_t),
                               ("Bottom flange", " + ".join(f"{q.b:g}x{q.t:g}" for q in g.bottom), g.t_bottom)):
             rows.append([name, el, plates, f"{t:g}", g.grade, f"{fy(g.grade, t):g}", f"{fu(g.grade):g}"])
-    out += [_table(rows, [18 * mm, 26 * mm, 42 * mm, 22 * mm, 16 * mm, 18 * mm, 18 * mm]),
+    out += [KeepTogether([steel_head, _table(rows, [18 * mm, 26 * mm, 42 * mm, 22 * mm, 16 * mm, 18 * mm, 18 * mm])]),
             Paragraph("Yield stress by total element thickness: t &lt; 20, 20 &le; t &le; 40, t &gt; 40 mm. "
                       f"Flange type: {', '.join(sorted({g.flange_type for g in p.sections.values()}))}.", SMALL),
             PageBreak()]
@@ -170,17 +170,105 @@ def _props_table(stages) -> Table:
     return _table(rows, [44 * mm, 14 * mm, 38 * mm, 38 * mm, 38 * mm])
 
 
+def _class_tables(r: SectionReport) -> list:
+    t = r.class_table
+    P = lambda x, st=BODY: Paragraph(x, st)  # noqa: E731
+    rows = [["Element", "Compression element", "", "Ratio", "Class 1\nPlastic", "Class 2\nCompact", "Class 3\nSemi-Compact"]]
+    style = []
+    for el in ("Top flange", "Bottom flange", "Web"):
+        grp = [x for x in t.rows if x.element == el]
+        r0 = len(rows)
+        for x in grp:
+            lim = [f"{v:.1f}" for v in x.limits] if x.limits else ["Not applicable", "", ""]
+            case = x.case + ("  (used)" if x.applies else "")
+            rows.append([el if x is grp[0] else "", x.part, case, x.ratio] + lim)
+            if not x.limits:
+                style.append(("SPAN", (4, len(rows) - 1), (6, len(rows) - 1)))
+                style.append(("ALIGN", (4, len(rows) - 1), (6, len(rows) - 1), "CENTER"))
+            if not x.applies:
+                style.append(("TEXTCOLOR", (2, len(rows) - 1), (-1, len(rows) - 1), GREY))
+        style.append(("SPAN", (0, r0), (0, len(rows) - 1)))
+        k = r0
+        while k < len(rows):
+            n = sum(1 for x in grp if x.part == rows[k][1])
+            style.append(("SPAN", (1, k), (1, k + n - 1)))
+            k += n
+    tb = _table(rows, [23 * mm, 31 * mm, 46 * mm, 11 * mm, 18 * mm, 18 * mm, 25 * mm])
+    tb.setStyle(TableStyle(style + [("SPAN", (1, 0), (2, 0)), ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+                                    ("ALIGN", (1, 1), (2, -1), "LEFT")]))
+    srows = [["Element", "t (mm)", "fy (MPa)", "e", "b or d (mm)", "b/t", "Steel stage", "Composite stage"]]
+    for x in t.summary:
+        srows.append([x.element, f"{x.t:g}", f"{x.fy:g}", f"{x.eps:.4f}", f"{x.b:,.1f}", f"{x.ratio:.2f}", x.steel,
+                      x.composite + (" *" if x.element == "Top flange" else "")])
+    srows.append(["Section classification", "", "", "", "", "", t.overall[0], t.overall[1]])
+    st = _table(srows, [30 * mm, 14 * mm, 16 * mm, 16 * mm, 22 * mm, 16 * mm, 28 * mm, 30 * mm])
+    st.setStyle(TableStyle([("SPAN", (0, -1), (5, -1)), ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 8.5),
+                            ("ALIGN", (6, 0), (-1, -1), "CENTER")]))
+    return [Paragraph(f"Section classification for {r.label} section", H2), tb, Spacer(1, 3 * mm), st,
+            P("* IRC:22-2015 cl. 603.1.3: a steel compression flange restrained against buckling by effective "
+              "attachment to a concrete flange by shear connectors may be taken as Class 1 if the connector "
+              "spacing is per cl. 606.9. Thus the top flange is Plastic in the composite stage. The bottom flange "
+              "is in tension under sagging and is not classified.", SMALL)]
+
+
+def _web_revision(r: SectionReport) -> list:
+    w = r.web_rev
+    if w is None:
+        return []
+    fyw = r.class_table.summary[1].fy
+    rows = [["Item", "Working", "Value"],
+            ["Limit for Semi-Compact web", f"126 e = 126 x (250/{fyw:g})^0.5", f"{w.limit_ratio:.2f}"],
+            ["Web depth limit for Semi-Compact", f"126 e tw = {w.limit_ratio:.2f} x {w.tw:g}", f"{w.limit_depth:,.1f} mm"],
+            ["Ineffective excess width of web", f"d - 126 e tw = {w.d:,.1f} - {w.limit_depth:,.1f}", f"{w.excess:,.1f} mm"],
+            ["Effective web in compression dc", f"yt - excess - tf = {w.yt:,.1f} - {w.excess:,.1f} - {w.tf:g}", f"{w.dc:,.1f} mm"],
+            ["Start of ineffective web from top of web", f"0.4 dc = 0.4 x {w.dc:,.1f}", f"{w.start:,.1f} mm"],
+            ["End of ineffective web from top of web", f"{w.start:,.1f} + {w.excess:,.1f}", f"{w.end:,.1f} mm"],
+            ["Effective web just above the NA", "0.6 dc", f"{w.lower_eff:,.1f} mm"],
+            ["Total depth of section, steel only", "", f"{w.depth_steel:,.0f} mm"],
+            ["Total depth of section, composite", "", f"{w.depth_steel + r.deck.t + r.deck.haunch:,.0f} mm"],
+            ["Actual depth of web", "", f"{w.d:,.1f} mm"],
+            ["Revised depth of web", f"{w.d:,.1f} - {w.excess:,.1f}", f"{w.d_revised:,.1f} mm"]]
+    tb = _table(rows, [62 * mm, 78 * mm, 30 * mm])
+    tb.setStyle(TableStyle([("ALIGN", (1, 1), (1, -1), "LEFT")]))
+    return [KeepTogether([
+        Paragraph("Revised web width", H2),
+        Paragraph("The web is Slender, so the section is revised to Semi-Compact (IRC:SP:120-2018 Annexure 2): the "
+                  "effective web is limited to the Semi-Compact depth 126 e tw. The effective width is split as in "
+                  "IRC:22-2015 Fig. 4b into 0.4 dc from the top of the web and 0.6 dc above the elastic neutral axis; "
+                  "the web between them is ineffective.", BODY),
+        tb, _fig_image(web_revision_figure(r.girder, w), 150)])]
+
+
+def _components_table(stage) -> Table:
+    rows = [["Component", "b x h (mm)", "A (mm2)", "y (mm)", "A.y (mm3)", "h (mm)", "A.h2 (mm4)", "I0 (mm4)", "I0+A.h2 (mm4)"]]
+    for c in stage.components:
+        rows.append([c.name, f"{c.b:,.1f} x {c.h:,.1f}", f"{c.A:,.0f}", f"{c.y:,.1f}", f"{c.Ay:.3E}",
+                     f"{c.lever:,.1f}", f"{c.Ah2:.3E}", f"{c.I0:.3E}", f"{c.I_total:.3E}"])
+    rows.append(["Total", "", f"{sum(c.A for c in stage.components):,.0f}", "",
+                 f"{sum(c.Ay for c in stage.components):.3E}", "", "", "", f"{sum(c.I_total for c in stage.components):.3E}"])
+    t = _table(rows, [25 * mm, 24 * mm, 15 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 19 * mm, 24 * mm])
+    t.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), "Helvetica", 7.5), ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 7.5),
+                           ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 7.5)]))
+    return t
+
+
 def _section_props(reports: list[SectionReport]) -> list:
     out = [Paragraph("2. Section properties", H1),
            Paragraph("Elastic properties of the steel girder and of the composite section transformed with "
-                     "the modular ratio. Distances are from the elastic neutral axis; moduli are in steel units.", BODY)]
+                     "the modular ratio. y is measured from the bottom of steel; h = y - (neutral axis). "
+                     "Moduli are in steel units.", BODY)]
     for k, r in enumerate(reports, 1):
         out += [Paragraph(f"2.{k}. {r.label} section", H2),
-                _fig_image(section_figure(r.girder, r.deck, r.hole, size=(5.5, 4.2)), 110),
-                Paragraph("Original section", H2), _props_table(r.original)]
+                _fig_image(section_figure(r.girder, r.deck, r.hole, size=(5.5, 4.2)), 110)]
+        out += _class_tables(r)
+        out += _web_revision(r)
+        out += [Paragraph("Original section", H2), _props_table(r.original)]
+        title = "Revised section properties" if r.hole else "Section properties"
+        for st in (r.revised if r.hole else r.original):
+            out += [KeepTogether([Paragraph(f"{title}, {st.name}", H2), _components_table(st)])]
         if r.hole:
             s, L = r.hole
-            out += [Paragraph(f"Revised section (ineffective web {L:.1f} mm, starting {s:.1f} mm below "
+            out += [Paragraph(f"Revised section summary (ineffective web {L:.1f} mm, starting {s:.1f} mm below "
                               "top of web, IRC:22 Fig. 4b)", H2), _props_table(r.revised)]
         out += [Paragraph(f"Section class after revision: <b>{r.cls.label}</b>", BODY), PageBreak()]
     return out

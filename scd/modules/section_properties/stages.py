@@ -21,20 +21,20 @@ def steel_rects(g: IGirder, web_hole: tuple[float, float] | None = None) -> list
     y_web_top = g.t_bottom + g.web_d
     y = y_web_top
     for i, p in enumerate(g.top, 1):
-        rects.append(Rect(f"tf{i}", p.b, p.t, y + p.t / 2))
+        rects.append(Rect(f"Top flange {i}", p.b, p.t, y + p.t / 2))
         y += p.t
     if web_hole is None:
-        rects.append(Rect("web", g.web_t, g.web_d, g.t_bottom + g.web_d / 2))
+        rects.append(Rect("Web", g.web_t, g.web_d, g.t_bottom + g.web_d / 2))
     else:
         s, L = web_hole
         if s < 0 or L <= 0 or s + L > g.web_d:
             raise ValueError("Ineffective web strip lies outside the web.")
-        rects.append(Rect("web1", g.web_t, s, y_web_top - s / 2))
+        rects.append(Rect("Web above hole", g.web_t, s, y_web_top - s / 2))
         h2 = g.web_d - s - L
-        rects.append(Rect("web2", g.web_t, h2, g.t_bottom + h2 / 2))
+        rects.append(Rect("Web below hole", g.web_t, h2, g.t_bottom + h2 / 2))
     y = g.t_bottom
     for i, p in enumerate(g.bottom, 1):
-        rects.append(Rect(f"bf{i}", p.b, p.t, y - p.t / 2))
+        rects.append(Rect(f"Bottom flange {i}", p.b, p.t, y - p.t / 2))
         y -= p.t
     return rects
 
@@ -53,6 +53,11 @@ def composite_props(g: IGirder, deck: Deck, m: float,
         errors.append("Modular ratio must be greater than 0.")
     if errors:
         raise ValueError(" ".join(errors))
+    rects = composite_rects(g, deck, m, web_hole)
+    return rect_props(rects, g.depth, deck_top=g.depth + deck.haunch + deck.t)
+
+
+def composite_rects(g: IGirder, deck: Deck, m: float,
+                    web_hole: tuple[float, float] | None = None) -> list[Rect]:
     soffit = g.depth + deck.haunch
-    rects = steel_rects(g, web_hole) + [Rect("deck", deck.b_eff / m, deck.t, soffit + deck.t / 2)]
-    return rect_props(rects, g.depth, deck_top=soffit + deck.t)
+    return steel_rects(g, web_hole) + [Rect("Deck slab / m", deck.b_eff / m, deck.t, soffit + deck.t / 2)]

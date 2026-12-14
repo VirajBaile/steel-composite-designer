@@ -162,11 +162,14 @@ class Session:
     @staticmethod
     def _report(r: SectionReport) -> dict:
         def stages(lst):
-            return [{"name": s.name, "props": dataclasses.asdict(s.props)} for s in lst]
+            return [{"name": s.name, "props": dataclasses.asdict(s.props),
+                     "components": [dataclasses.asdict(c) for c in s.components]} for s in lst]
         return {"label": r.label, "class": r.cls.label, "class_original": r.cls_original.label,
                 "hole": list(r.hole) if r.hole else None, "girder": dataclasses.asdict(r.girder),
                 "deck": dataclasses.asdict(r.deck), "original": stages(r.original),
-                "revised": stages(r.revised), "records": [record_dict(x) for x in r.records]}
+                "revised": stages(r.revised), "records": [record_dict(x) for x in r.records],
+                "web_rev": dataclasses.asdict(r.web_rev) if r.web_rev else None,
+                "class_table": dataclasses.asdict(r.class_table)}
 
     # ----- files
     def new(self) -> dict:

@@ -32,3 +32,14 @@ def test_pdf_contents(tmp_path):
 def test_missing_logo_does_not_raise(tmp_path):
     p = _project(logo=str(tmp_path / "nope.png"))
     build_pdf(p, _reports(p), tmp_path / "x.pdf")
+
+
+def test_pdf_has_design_note_style_section_pages(tmp_path):
+    p = _project()
+    out = tmp_path / "note.pdf"
+    build_pdf(p, _reports(p), out)
+    text = "\n".join(pg.extract_text() for pg in PdfReader(out).pages)
+    for s in ("Section classification for End section", "Welded section", "Not applicable",
+              "Revised web width", "Ineffective excess width of web", "450.9", "532.5", "2,193.4",
+              "Revised section properties, Steel only", "Web above hole", "Deck slab / m"):
+        assert s in text, s

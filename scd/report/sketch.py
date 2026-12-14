@@ -75,3 +75,54 @@ def section_figure(g: IGirder, deck: Deck | None = None, hole: tuple[float, floa
     ax.set_ylim(-g.t_bottom * 0 - pad, top + pad)
     fig.tight_layout()
     return fig
+
+
+def web_revision_figure(g: IGirder, r, size: tuple[float, float] = (6.4, 4.2)) -> Figure:
+    """Girder with the non-effective web zone and the linear stress diagram (design note sheet 3A)."""
+    fig = Figure(figsize=size, dpi=100)
+    ax = fig.add_subplot(111)
+    ax.axis("off")
+    fs = 7.5
+    yW = g.t_bottom + g.web_d            # top of web, y up from the bottom of steel
+    yN = yW - r.comp_web
+    # schematic girder (widths not to scale), true vertical scale
+    D = g.depth
+    fw = 0.32 * D
+    ax.add_patch(Rectangle((-fw / 2, yW), fw, max(g.t_top, 0.012 * D), facecolor=STEEL, edgecolor=EDGE, lw=.8))
+    ax.add_patch(Rectangle((-fw * .6, 0), fw * 1.2, max(g.t_bottom, 0.012 * D), facecolor=STEEL, edgecolor=EDGE, lw=.8))
+    tw = 0.025 * D
+    ax.add_patch(Rectangle((-tw / 2, g.t_bottom), tw, g.web_d, facecolor=STEEL, edgecolor=EDGE, lw=.8))
+    ax.add_patch(Rectangle((-tw, yW - r.end), 2 * tw, r.excess, facecolor="white", edgecolor=HOLE, hatch="////", lw=.8))
+    ax.annotate("non-effective zone", xy=(tw, yW - r.start - r.excess / 2), xytext=(0.25 * D, yW - r.start - r.excess / 2),
+                va="center", fontsize=fs, color=HOLE, arrowprops=dict(arrowstyle="-", color=HOLE, lw=.6))
+    # neutral axis
+    xa, cw = 1.05 * D, 0.28 * D
+    ax.plot([-0.3 * D, xa + 0.55 * D], [yN, yN], color="#2E7D32", lw=.8, ls="-.")
+    ax.text(-0.3 * D, yN + 0.015 * D, "elastic NA of gross steel section", fontsize=fs, color="#2E7D32")
+    # stress diagram
+    ct = cw * r.below_na / r.comp_web
+    ax.plot([xa, xa], [-0.03 * D, yW + 0.05 * D], color=EDGE, lw=1)
+    ax.fill([xa, xa - cw, xa], [yW, yW, yN], color="#D6E6FB", ec="#1565C0", lw=.9)
+    ax.fill([xa, xa + ct, xa], [yN, g.t_bottom, g.t_bottom], color="#FDE7D6", ec="#E06A10", lw=.9)
+    xs = lambda y: xa - cw * (y - yN) / (yW - yN)  # noqa: E731
+    yS, yE = yW - r.start, yW - r.end
+    ax.fill([xa, xs(yS), xs(yE), xa], [yS, yS, yE, yE], facecolor="white", edgecolor=HOLE, hatch="////", lw=.8)
+    for y in (yW, g.t_bottom):
+        ax.plot([tw, xa], [y, y], color="#9AA3B0", lw=.5, ls=":")
+
+    def vdim(x, y1, y2, text, side=-1, color=EDGE):
+        ax.annotate("", xy=(x, y1), xytext=(x, y2), arrowprops=dict(arrowstyle="<->", color=color, lw=.7))
+        ax.text(x + side * 0.02 * D, (y1 + y2) / 2, text, fontsize=fs, color=color, va="center",
+                ha="right" if side < 0 else "left")
+
+    xl = xa - cw - 0.06 * D
+    vdim(xl, yW, yS, f"0.4 dc = {r.start:,.0f}")
+    vdim(xl, yS, yE, f"{r.excess:,.0f}", color=HOLE)
+    vdim(xl, yE, yN, f"0.6 dc = {r.lower_eff:,.0f}")
+    xr = xa + max(ct, 0.1 * D) + 0.06 * D
+    vdim(xr, yW, yN, f"{r.comp_web:,.0f} (compression)", side=1)
+    vdim(xr, yN, g.t_bottom, f"{r.below_na:,.0f} (tension)", side=1)
+    ax.set_xlim(-0.35 * D, xa + 0.75 * D)
+    ax.set_ylim(-0.06 * D, D * 1.06)
+    fig.tight_layout()
+    return fig

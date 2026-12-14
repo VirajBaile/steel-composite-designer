@@ -30,7 +30,7 @@ def test_end_steel():  # rows 140-148
 def test_depth_and_plate_order():
     assert MID.depth == 2350
     names = [r.name for r in steel_rects(MID)]
-    assert names == ["tf1", "web", "bf1", "bf2"]
+    assert names == ["Top flange 1", "Web", "Bottom flange 1", "Bottom flange 2"]
     bf2 = steel_rects(MID)[-1]
     assert bf2.yc == pytest.approx(12.5)  # outermost bottom plate
 
@@ -38,7 +38,7 @@ def test_depth_and_plate_order():
 def test_web_hole_splits_web():
     rects = steel_rects(MID, web_hole=(534.3161215330902, 81.62153495820679))
     names = [r.name for r in rects]
-    assert "web1" in names and "web2" in names and "web" not in names
+    assert "Web above hole" in names and "Web below hole" in names and "Web" not in names
 
 
 def test_zero_web_thickness_is_rejected():
