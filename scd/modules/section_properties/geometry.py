@@ -1,0 +1,53 @@
+"""Plate I-girder geometry inputs."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Plate:
+    b: float  # width, mm
+    t: float  # thickness, mm
+
+
+@dataclass
+class IGirder:
+    """Welded plate I-girder. Flange plate lists run from the web outward."""
+    top: list[Plate]
+    web_d: float
+    web_t: float
+    bottom: list[Plate]
+    grade: str = "E350"
+    flange_type: str = "welded"  # "welded" or "rolled" (IRC:24 Table 2)
+
+    @property
+    def t_top(self) -> float:
+        return sum(p.t for p in self.top)
+
+    @property
+    def t_bottom(self) -> float:
+        return sum(p.t for p in self.bottom)
+
+    @property
+    def depth(self) -> float:
+        return self.t_top + self.web_d + self.t_bottom
+
+    def validate(self) -> list[str]:
+        errors: list[str] = []
+        if not self.top:
+            errors.append("Add at least one top flange plate.")
+        if not self.bottom:
+            errors.append("Add at least one bottom flange plate.")
+        if self.web_d <= 0:
+            errors.append("Web depth must be greater than 0 mm.")
+        if self.web_t <= 0:
+            errors.append("Web thickness must be greater than 0 mm.")
+        for side, plates in (("Top", self.top), ("Bottom", self.bottom)):
+            for i, p in enumerate(plates, 1):
+                if p.b <= 0 or p.t <= 0:
+                    errors.append(f"{side} flange plate {i}: width and thickness must be greater than 0 mm.")
+                elif p.b < self.web_t:
+                    errors.append(f"{side} flange plate {i} is narrower than the web.")
+        if self.flange_type not in ("welded", "rolled"):
+            errors.append("Flange type must be 'welded' or 'rolled'.")
+        return errors
