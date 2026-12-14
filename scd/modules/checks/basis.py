@@ -45,7 +45,7 @@ BASIS: list[Basis] = [
     Basis("Section", "Slender web: remove the ineffective part, then treat the section as Semi-Compact",
           "IRC:22-2015 cl. 603.1.3(4), Fig. 4b; IRC:SP:120 Annexure 2",
           "As IRC:SP:120 worked example 7.1: the excess web width over the Class 3 limit is removed starting at 0.4 of the "
-          "compression depth. The revised section is used for bending; shear uses the full web (IRC:24 cl. 509.4.1.1)."),
+          "compression depth. The revised section is used for bending and, by default, for the shear area too."),
     # ---------------------------------------------------------------- forces
     Basis("Forces", "Load history: steel stage, long-term composite, short-term composite", "IRC:22-2015 cl. 604.3, 603.3.3",
           "Each load acts on the section existing when it is applied and the effects are added (IRC:SP:120 C.3.3.3, C.4.3). "
@@ -76,9 +76,12 @@ BASIS: list[Basis] = [
           "The girders are simply supported; a hogging moment is flagged as a WARNING to check the sign convention.",
           "Assumption"),
     # ---------------------------------------------------------------- shear
-    Basis("ULS shear", "Vd = min(Vp, Vcr)/γm0 with Av = d tw on the full web", "IRC:22-2015 cl. 603.3.3.2; IRC:24-2010 cl. 509.4",
+    Basis("ULS shear", "Vd = min(Vp, Vcr)/γm0 with Av = d tw", "IRC:22-2015 cl. 603.3.3.2; IRC:24-2010 cl. 509.4",
           "Plastic shear or the simple post-critical method. Tension field strength is shown but not relied on, so the "
-          "end panel anchorage of IRC:24 cl. 509.5 is not needed. IRC:SP:120 worked example 7.2(B) uses the full web."),
+          "end panel anchorage of IRC:24 cl. 509.5 is not needed."),
+    Basis("ULS shear", "Shear area on the revised web (ineffective strip removed)", "IRC:24-2010 cl. 509.4.1.1",
+          "As the design note. IRC:SP:120 worked example 7.2(B) uses the full web; Check Inputs has a switch for it.",
+          "Design note"),
     # ---------------------------------------------------------------- SLS
     Basis("SLS", "Steel stresses fb ≤ fy/γm,ser, τ ≤ fy/(√3 γm,ser), √(fb² + 3τ²) ≤ fy/γm,ser under the Rare combination",
           "IRC:22-2015 cl. 604.3.1", "IRC:SP:120 C.4.3.1; plate buckling ignored at SLS."),

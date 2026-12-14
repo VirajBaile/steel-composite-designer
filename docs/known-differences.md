@@ -86,10 +86,9 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
 
 ## v0.7.0 codal alignment
 
-26. **Shear area.** Excel 6A takes Av on the revised web depth (2193 mm). IRC:24 cl. 509.4.1.1 gives Av = d tw for a
-    welded section and the IRC:SP:120 worked example 7.2(B) uses the full web (1700 mm, not the revised 1316 mm). The app
-    now uses the full web for shear, SLS shear stress and fatigue shear. Vd at End: 4421 kN (Excel 4488 kN): the deeper
-    panel buckles at a lower τb.
+26. **Shear area.** Excel 6A takes Av on the revised web depth (2193 mm), and so does the app by default (Vd End
+    4488 kN). The IRC:SP:120 worked example 7.2(B) uses the full web (1700 mm, not the revised 1316 mm); the Check Inputs
+    switch "Shear area on the revised web" = 0 follows it (Vd End 4421 kN: the deeper panel buckles at a lower τb).
 27. **High shear, Semi-Compact.** IRC:22 cl. 603.3.3.3 (SP:120 C.3.3.3.3) gives Mdv = Ze fy/γm0 for a Semi-Compact
     section and caps Plastic/Compact Mdv at 1.2 Ze fy/γm0. v0.6.0 applied the β reduction to every class. The PP83 forces
     stay below 0.6 Vd, so no result changes.

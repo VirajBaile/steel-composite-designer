@@ -84,7 +84,9 @@ const CMD = {
     await refresh(); S.resSec = S.resSec || r.sections[0].label;
     const ck = r.checks || {summary: []}, bad = ck.summary.filter((x) => x.verdict === 'NOT OK').length;
     if (ck.errors && ck.errors.length) toast('Design checks: ' + esc(ck.errors[0]), 'bad');
-    go(S.page.startsWith('chk:') && S.page !== 'chk:inputs' ? S.page : 'chk:summary', 'checks');
+    // Run keeps you where you are on a results or checks page; from an input page it opens Results (as before v0.6.0)
+    if (S.page.startsWith('chk:') && S.page !== 'chk:inputs') go(S.page, 'checks');
+    else go('results', 'results');
     toast(`Calculated ${r.sections.length} section${r.sections.length > 1 ? 's' : ''} and ${ck.locations ? ck.locations.length : 0} locations` + (bad ? `: ${bad} check${bad > 1 ? 's' : ''} NOT OK.` : ': all checks pass.'), bad ? 'bad' : 'ok');
   },
   async pdf() {

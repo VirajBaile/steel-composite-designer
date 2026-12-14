@@ -52,10 +52,14 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                      "Vd = Av fyw / (√3 γm0), Av = d tw",
                      {"d": (s["d"], "mm"), "tw": (s["tw"], "mm"), "fyw": (s["fyw"], "MPa"), "γm0": (i.gamma_m0, "")},
                      s["Vd_p"] / 1e3, "kN",
+                     note=("d is the revised web depth (ineffective strip removed), as the design note."
+                           if ctx.hole and i.shear_revised_web else
+                           "d is the full web depth." if ctx.hole else ""),
                      basis="IRC:22 cl. 603.3.3.2 takes Vn as the plastic shear resistance or the shear buckling resistance, "
-                           "Vd = Vn/γm0. For a welded I-section the shear area is Av = d tw with d the full web depth "
-                           "(IRC:24 cl. 509.4.1.1; IRC:SP:120 worked example 7.2(B) uses the full 1700 mm web). "
-                           "The ineffective web strip of cl. 603.1.3(4) concerns compression from bending only."))
+                           "Vd = Vn/γm0, with Av = d tw for a welded I-section (IRC:24 cl. 509.4.1.1). By default d is the "
+                           "revised web (the non-effective part of a slender web removed, cl. 603.1.3(4)), as the design "
+                           "note; this is conservative for Vp. The IRC:SP:120 worked example 7.2(B) uses the full web; set "
+                           "'Shear area on the revised web' to 0 in Check Inputs to follow it."))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
                      "Kv; τcr,e = Kv π² E / [12(1-μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),

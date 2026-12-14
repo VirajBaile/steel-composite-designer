@@ -13,6 +13,7 @@ class CheckInputs:
     alpha_cc: float = 0.67
     # Web panels and lateral restraint
     stiffener_spacing: float = 3000.0       # c, mm; 0 = stiffeners at supports only
+    shear_revised_web: int = 1              # 1 = shear area on the revised web (design note); 0 = full web (IRC:24 509.4.1.1)
     L_LT: float = 6000.0                    # effective length for LTB in construction stage, mm
     K_LT: float = 1.0
     Kw_LT: float = 1.0
@@ -101,6 +102,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("alpha_cc", "αcc, long-term concrete factor", "", 1, 2)]),
     ("Web panels and lateral restraint", [
         ("stiffener_spacing", "Intermediate stiffener spacing c (0 = none)", "mm", 1, 0),
+        ("shear_revised_web", "Shear area on the revised web (1 = yes, 0 = full web)", "", 1, 0),
         ("L_LT", "Effective length for LTB, construction stage", "mm", 1, 0),
         ("K_LT", "Effective length factor K", "", 1, 2), ("Kw_LT", "Warping restraint factor Kw", "", 1, 2),
         ("c1", "c1 (IRC:24 Table C.1)", "", 1, 3), ("c2", "c2", "", 1, 3), ("c3", "c3", "", 1, 3)]),

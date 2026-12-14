@@ -62,9 +62,8 @@ def test_edit_plate_and_run(page):
     pg.wait_for_timeout(700)
     assert app.session.project.sections["Mid"].web_t == 22
     pg.keyboard.press("F5")
-    pg.wait_for_selector("text=Utilisation by module and location")
-    pg.evaluate("go('results')")
-    pg.wait_for_selector(".bigclass")
+    pg.wait_for_selector(".bigclass")                 # Run from an input page opens Results (revised section)
+    assert "revised" in pg.inner_text(".page").lower()
     assert "Semi-Compact" in pg.inner_text(".bigclass") or "Slender" in pg.inner_text(".bigclass")
 
 
@@ -128,8 +127,13 @@ def test_design_checks_pages(page):
     pg.evaluate("CMD.example()")
     pg.wait_for_timeout(400)
     pg.keyboard.press("F5")
+    pg.wait_for_selector(".bigclass")
+    pg.evaluate("go('chk:summary')")
     pg.wait_for_selector("text=Utilisation by module and location")
-    assert "NOT OK" in pg.inner_text(".page")            # mid-span construction stage (known difference)
+    assert "NOT OK" in pg.inner_text(".page")
+    pg.keyboard.press("F5")                           # Run on a checks page stays there
+    pg.wait_for_timeout(1200)
+    assert "Utilisation by module and location" in pg.inner_text(".page")            # mid-span construction stage (known difference)
     for k in ("uls_flexure", "uls_shear", "sls", "fatigue", "shear_studs", "stiffeners", "welds", "inputs"):
         pg.evaluate(f"go('chk:{k}')")
         pg.wait_for_timeout(80)

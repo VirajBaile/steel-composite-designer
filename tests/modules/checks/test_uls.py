@@ -20,8 +20,15 @@ def test_shear_formulas_match_excel_with_excel_depth(end):
     assert pc["Vcr"] / 1.1 / 1e3 == pytest.approx(4488.15, rel=1e-5)
 
 
-def test_shear_area_is_full_web_depth(end):
+def test_shear_area_revised_web_by_default_matches_excel(end):
+    s = uls.shear_strength(end)
+    assert s["d"] == pytest.approx(2193.378, rel=1e-5)
+    assert s["Vd"] / 1e3 == pytest.approx(4488.15, rel=1e-5)
+
+
+def test_shear_area_full_web_option(end):
     # IRC:24 cl. 509.4.1.1: Av = d tw for a welded I-section; IRC:SP:120 example 7.2(B) uses the full web
+    end.inp.shear_revised_web = 0
     s = uls.shear_strength(end)
     assert s["d"] == end.g.web_d == 2275
     assert s["Vd_p"] == pytest.approx(F.shear_plastic(2275, end.g.web_t, end.fy_web) / 1.1)
