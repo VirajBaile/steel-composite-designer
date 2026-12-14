@@ -1,4 +1,4 @@
-"""Results of Module 1 for each design section."""
+"""Results of Module 2 for each design section."""
 from __future__ import annotations
 
 from PySide6.QtGui import QColor
@@ -38,7 +38,7 @@ class ResultsView(QWidget):
         self.tabs = QTabWidget()
         self._tables: dict[tuple[str, str], QTableWidget] = {}
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Module 1: Section Properties. Press F5 to run."))
+        lay.addWidget(QLabel("Module 2: Section Properties and classification. Press F5 to run."))
         lay.addWidget(self.tabs)
 
     def show_reports(self, reports: list[SectionReport]) -> None:

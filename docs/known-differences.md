@@ -15,3 +15,15 @@ Each item needs Viraj's confirmation. The app does not copy these Excel behaviou
    girder were 2350 mm deep (the mid-span depth); its ybot + ytop = 2350 mm, but the end girder is
    2325 mm deep. Excel I = 1.2983e11 mm4; app 1.2684e11 mm4 (Excel 2.4% higher, unconservative).
    All other revised values in the summary (rows 724-731) match the app to better than 1e-9.
+
+## Sheet 2, Design Data (Module 1)
+
+6. **Weld strength.** H136 shows weld fu = 330 MPa, but H139 (189.37 MPa) is 410/(sqrt3 x 1.25). The app takes
+   weld fu as an input (default 410 MPa) and uses the smaller of weld and parent metal fu, per IRC:24
+   cl. 512.4.5.1.1.
+7. **Effective widths.** Excel H85/H86 (2.625 m, 2.25 m) are typed values. The app computes them per IRC:22
+   cl. 603.2.1 (inner min(Lo/4, B); outer min(Lo/8, B/2) + min(B0, Lo/8)) and gets the same numbers for
+   PP83-PP84. A user override is available.
+8. **Slab thickness labels.** Rows 67-68 are labelled "over girders" 0.200 m and "in between girders" 0.275 m,
+   but the 0.275 m is used over the top flange (slab + 75 mm deck sheet, Q59). The app labels these
+   "slab thickness" and "slab thickness over the top flange". The average (row 69) is not used anywhere.

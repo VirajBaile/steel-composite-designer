@@ -7,13 +7,14 @@ Desktop design software for steel and steel-composite bridge girders to IRC code
 
 | # | Module | Folder | Status |
 |---|--------|--------|--------|
-| 1 | Section Properties | `scd/modules/section_properties` | Draft (in QA with Viraj) |
-| 2 | ULS Flexure | - | planned |
-| 3 | ULS Shear | - | planned |
-| 4 | SLS | - | planned |
-| 5 | Fatigue | - | planned |
-| 6 | Shear Studs | - | planned |
-| 7 | Stiffeners, Welds, Splice, Cross Girder, Bracing, Seismic Stopper | - | planned |
+| 1 | Design Data (geometry, deck, materials, IRC:22 effective width) | `scd/modules/design_data` | Draft (in QA with Viraj) |
+| 2 | Section Properties and classification | `scd/modules/section_properties` | Draft (in QA with Viraj) |
+| 3 | ULS Flexure | - | planned |
+| 4 | ULS Shear | - | planned |
+| 5 | SLS | - | planned |
+| 6 | Fatigue | - | planned |
+| 7 | Shear Studs | - | planned |
+| 8 | Stiffeners, Welds, Splice, Cross Girder, Bracing, Seismic Stopper | - | planned |
 
 Each module has its own tests and a QA pack (calc-sheet PDF + Excel comparison):
 `python tools/make_qa_pack.py qa_pack`. Differences found against the reference Excel are listed in

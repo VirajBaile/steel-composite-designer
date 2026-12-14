@@ -1,4 +1,4 @@
-"""QA rows for Module 1: revised section properties against a reference."""
+"""QA rows for Module 2: revised section properties against a reference."""
 from __future__ import annotations
 
 from scd.core.qa import QARow

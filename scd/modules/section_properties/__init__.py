@@ -1,4 +1,4 @@
-"""Module 1: Section Properties (stages, classification, effective web)."""
+"""Module 2: Section Properties (stages, classification, effective web)."""
 from scd.core.module import ModuleInfo, ModuleStatus
 
 MODULE = ModuleInfo(

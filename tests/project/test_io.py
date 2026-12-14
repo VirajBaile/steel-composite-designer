@@ -1,14 +1,18 @@
 import json
 import pytest
 from scd.project.io import ProjectFileError, load, save
+from pathlib import Path
+
+from scd.modules.design_data.model import DesignData
 from scd.project.model import Project, ProjectInfo
 from tests.fixtures.pp83_84a import MID, END, DECK
+
+V1 = Path(__file__).parents[1] / "fixtures" / "pp83_84a_schema1.sbd"
 
 
 def _pp83():
     return Project(info=ProjectInfo(project="Ahmedabad ROB-3", structure="PP83-PP84"),
-                   sections={"End": END, "Mid": MID}, deck=DECK, m_short=7.5, m_long=15,
-                   span_eff=57045, girder_spacing=2250)
+                   sections={"End": END, "Mid": MID}, design=DesignData(), girder="inner")
 
 
 def test_roundtrip(tmp_path):
@@ -22,7 +26,7 @@ def test_file_header(tmp_path):
     f = tmp_path / "a.sbd"
     save(_pp83(), f)
     d = json.loads(f.read_text())
-    assert d["schema"] == 1 and d["app"] == "Steel Composite Designer"
+    assert d["schema"] == 2 and d["app"] == "Steel Composite Designer"
 
 
 def test_unknown_keys_ignored_and_missing_info_defaulted(tmp_path):
@@ -39,7 +43,7 @@ def test_unknown_keys_ignored_and_missing_info_defaulted(tmp_path):
 
 def test_newer_schema_refused(tmp_path):
     f = tmp_path / "a.sbd"
-    f.write_text(json.dumps({"schema": 2}))
+    f.write_text(json.dumps({"schema": 99}))
     with pytest.raises(ProjectFileError, match="newer version"):
         load(f)
 
@@ -55,12 +59,12 @@ def test_default_project_has_end_and_mid():
     assert list(Project.default().sections) == ["End", "Mid"]
 
 
-@pytest.mark.parametrize("patch", [{"m_short": None}, {"m_short": "abc"}])
+@pytest.mark.parametrize("patch", [{"m_short": None}, {"m_short": "abc"}, {"n_girders": True}])
 def test_wrong_types_refused(tmp_path, patch):
     f = tmp_path / "a.sbd"
     save(_pp83(), f)
     d = json.loads(f.read_text())
-    d.update(patch)
+    d["design"].update(patch)
     f.write_text(json.dumps(d))
     with pytest.raises(ProjectFileError):
         load(f)
@@ -73,3 +77,37 @@ def test_numeric_strings_converted(tmp_path):
     d["sections"]["Mid"]["web_d"] = "2275"
     f.write_text(json.dumps(d))
     assert load(f).sections["Mid"].web_d == 2275.0
+
+
+def test_deck_and_ratios_come_from_design_data():
+    p = _pp83()
+    assert p.deck == DECK and (p.m_short, p.m_long) == (7.5, 15)
+    p.girder = "outer"
+    assert p.deck.b_eff == 2625
+
+
+def test_schema1_file_migrates():
+    p = load(V1)
+    assert p.deck == DECK and (p.m_short, p.m_long) == (7.5, 15)
+    assert p.design.span_eff == 57045 and p.design.spacing == 2250
+    assert p.design.b_eff_override == 0  # 2250 equals the IRC:22 value, so no override
+
+
+def test_schema1_nonstandard_deck_kept_as_override(tmp_path):
+    d = json.loads(V1.read_text())
+    d["deck"]["b_eff"], d["deck"]["fck"], d["span_eff"] = 1800, 40, 0
+    f = tmp_path / "old.sbd"
+    f.write_text(json.dumps(d))
+    p = load(f)
+    assert p.deck.b_eff == 1800 and p.design.concrete_grade == "M40"
+    assert p.design.span_eff == DesignData().span_eff   # 0 meant "not given"
+
+
+def test_bad_girder_position_refused(tmp_path):
+    f = tmp_path / "a.sbd"
+    save(_pp83(), f)
+    d = json.loads(f.read_text())
+    d["girder"] = "middle"
+    f.write_text(json.dumps(d))
+    with pytest.raises(ProjectFileError):
+        load(f)

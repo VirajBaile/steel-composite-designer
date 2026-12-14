@@ -1,4 +1,4 @@
-"""PDF design note: design data, section properties and classification (Module 1)."""
+"""PDF design note: design data, section properties and classification (Modules 1 and 2)."""
 from __future__ import annotations
 
 import io
@@ -17,6 +17,9 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
 from scd import APP_NAME, __version__
 from scd.core.records import CalcRecord, Verdict
 from scd.materials.is2062 import fu, fy
+from scd.modules.design_data.fields import GROUPS, SPEC
+from scd.modules.design_data import MODULE as DD_MODULE
+from scd.modules.design_data.calcs import run_design_data
 from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.runner import SectionReport
 from scd.project.model import Project
@@ -115,19 +118,32 @@ def _contents(reports: list[SectionReport]) -> list:
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
+def _inputs_table(d, keys) -> Table:
+    rows = [["Input", "Value", "Unit"]]
+    for name in keys:
+        _, label, unit, factor, dec, _mx = SPEC[name]
+        v = getattr(d, name)
+        if factor is None:
+            rows.append([label, str(v), ""])
+        else:
+            shown = v / factor
+            rows.append([label, f"{shown:,.{dec}f}", (unit or "-").replace("²", "2").replace("³", "3")])
+    return _table(rows, [95 * mm, 35 * mm, 25 * mm])
+
+
 def _design_data(p: Project) -> list:
-    out = [Paragraph("1. Design data", H1)]
-    d = p.deck
-    out += [Paragraph("1.1 Geometry and deck", H2),
-            _table([["Item", "Value", "Unit"],
-                    ["Effective span", fnum(p.span_eff), "mm"], ["Girder spacing", fnum(p.girder_spacing), "mm"],
-                    ["Effective deck width", fnum(d.b_eff), "mm"], ["Deck thickness", fnum(d.t), "mm"],
-                    ["Haunch (deck sheet)", fnum(d.haunch), "mm"],
-                    ["Modular ratio, transient loads", f"{p.m_short:g}", "-"],
-                    ["Modular ratio, permanent loads", f"{p.m_long:g}", "-"],
-                    ["Concrete fck / Ecm", f"{d.fck:g} / {d.Ecm:,.0f}", "MPa"]],
-                   [80 * mm, 40 * mm, 25 * mm])]
-    out += [Paragraph("1.2 Structural steel (IS 2062:2011)", H2)]
+    d = p.design
+    rep = run_design_data(d, next(iter(p.sections.values())).top[0].b)
+    out = [Paragraph("1. Design data", H1),
+           Paragraph(f"Module: {DD_MODULE.name} v{DD_MODULE.version} ({DD_MODULE.status.value}). "
+                     f"Girder designed: <b>{p.girder}</b>. Effective width used in section properties: "
+                     f"<b>{fnum(p.deck.b_eff)} mm</b>.", BODY)]
+    for k, (title, rows) in enumerate(GROUPS, 1):
+        out += [Paragraph(f"1.{k} {title}", H2), _inputs_table(d, [r[0] for r in rows])]
+    n = len(GROUPS) + 1
+    out += [PageBreak(), Paragraph(f"1.{n} Derived values", H2)]
+    out += [record_block(r) for r in rep.records]
+    out += [Paragraph(f"1.{n + 1} Structural steel by element (IS 2062:2011)", H2)]
     rows = [["Section", "Element", "Plates", "t total (mm)", "Grade", "fy (MPa)", "fu (MPa)"]]
     for name, g in p.sections.items():
         for el, plates, t in (("Top flange", " + ".join(f"{q.b:g}x{q.t:g}" for q in g.top), g.t_top),
@@ -171,13 +187,13 @@ def _section_props(reports: list[SectionReport]) -> list:
 
 
 def record_block(rec: CalcRecord) -> KeepTogether:
-    vals = ", ".join(f"{k} = {fnum(v)} {u}".strip() for k, (v, u) in rec.values.items())
+    vals = ", ".join(f"{k} = {fnum(v)} {'' if u == '-' else u}".strip() for k, (v, u) in rec.values.items())
     colour = {Verdict.OK: GREEN, Verdict.NOT_OK: RED, Verdict.INFO: GREY}[rec.verdict]
     res = f"{fnum(rec.result)} {rec.unit}".strip()
     if rec.limit is not None:
         res += f"  (limit {fnum(rec.limit)})"
     verdict = {Verdict.OK: "OK", Verdict.NOT_OK: "NOT OK", Verdict.INFO: "INFO"}[rec.verdict]
-    rows = [[Paragraph(f"<b>{rec.title}</b>", BODY), Paragraph(rec.clause, SMALL)],
+    rows = [[Paragraph(f"<b>{rec.title}</b> &nbsp; <font size=8 color='{GREY.hexval()}'>{rec.clause}</font>", BODY), ""],
             [Paragraph("Formula", SMALL), Paragraph(rec.formula, BODY)],
             [Paragraph("Values", SMALL), Paragraph(vals or "-", BODY)],
             [Paragraph("Result", SMALL), Paragraph(f"{res} &nbsp; <font color='{colour.hexval()}'><b>{verdict}</b></font>", BODY)]]
@@ -185,7 +201,8 @@ def record_block(rec: CalcRecord) -> KeepTogether:
         rows.append([Paragraph("Note", SMALL), Paragraph(rec.note, BODY)])
     t = Table(rows, colWidths=[30 * mm, 142 * mm])
     t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#C5CBD3")),
-                           ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+                           ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                           ("SPAN", (0, 0), (1, 0))]))
     return KeepTogether([t, Spacer(1, 4 * mm)])
 
 
@@ -200,7 +217,7 @@ def _classification(reports: list[SectionReport]) -> list:
 
 def build_pdf(p: Project, reports: list[SectionReport], path: Path) -> None:
     _NumberedCanvas.header_text = (f"{p.info.project or 'Project'} - {p.info.structure or ''}  |  "
-                                   f"{SP_MODULE.name} v{SP_MODULE.version} ({SP_MODULE.status.value})")
+                                   "; ".join(f"{m.name} v{m.version} ({m.status.value})" for m in (DD_MODULE, SP_MODULE)))
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title="Design note", author=APP_NAME)
     story = _cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports)

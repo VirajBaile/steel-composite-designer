@@ -1,4 +1,4 @@
-"""Runs Module 1 for one design section."""
+"""Runs Module 2 for one design section."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

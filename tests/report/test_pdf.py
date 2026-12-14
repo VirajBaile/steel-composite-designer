@@ -2,12 +2,12 @@ from pypdf import PdfReader
 from scd.modules.section_properties.runner import run_section_calcs
 from scd.project.model import Project, ProjectInfo
 from scd.report.pdf import build_pdf
-from tests.fixtures.pp83_84a import MID, END, DECK
+from tests.fixtures.pp83_84a import MID, END
 
 
 def _project(logo=""):
     return Project(info=ProjectInfo(project="Ahmedabad ROB-3", structure="PP83-PP84", logo_path=logo),
-                   sections={"End": END, "Mid": MID}, deck=DECK)
+                   sections={"End": END, "Mid": MID})
 
 
 def _reports(p):
@@ -22,7 +22,10 @@ def test_pdf_contents(tmp_path):
     text = "\n".join(pg.extract_text() for pg in r.pages)
     assert len(r.pages) >= 4
     for s in ("IRC:24-2010 cl. 503.7, Table 2", "Semi-Compact", "97,618", "Ahmedabad ROB-3",
-              "Section Properties", "NOT OK", "page 1 of"):
+              "Section Properties", "NOT OK", "page 1 of",
+              # Module 1 Design Data
+              "IRC:22-2015 cl. 603.2.1", "Effective width, outer girder (IRC:22)", "2,625", "24,500",
+              "Design shear strength of fillet weld", "IRC:112-2020 Table 6.5", "Total span", "59.074"):
         assert s in text, s
 
 

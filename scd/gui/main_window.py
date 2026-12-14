@@ -11,15 +11,15 @@ from PySide6.QtWidgets import (QDoubleSpinBox, QFileDialog, QFormLayout, QInputD
                                QTreeWidgetItem, QWidget)
 
 from scd import APP_NAME, __version__
-from scd.modules.section_properties.geometry import Deck
 from scd.modules.section_properties.runner import SectionReport, run_section_calcs
 from scd.project.io import ProjectFileError, load, save
 from scd.project.model import Project, ProjectInfo
 
+from .design_form import DesignDataForm
 from .results_view import ResultsView
 from .section_form import SectionForm
 
-INFO, SECTION, DECK, RESULTS = "info", "section", "deck", "results"
+INFO, SECTION, DESIGN, RESULTS = "info", "section", "design", "results"
 
 
 class InfoForm(QWidget):
@@ -41,41 +41,6 @@ class InfoForm(QWidget):
         return ProjectInfo(**{k: w.text().strip() for k, w in self.fields.items()})
 
 
-class DeckForm(QWidget):
-    def __init__(self, on_change):
-        super().__init__()
-        def spin(suffix, maximum=1e6, dec=1):
-            s = QDoubleSpinBox()
-            s.setRange(0, maximum)
-            s.setDecimals(dec)
-            s.setSuffix(suffix)
-            s.setKeyboardTracking(False)
-            s.valueChanged.connect(on_change)
-            return s
-        self.b_eff, self.t, self.haunch = spin(" mm"), spin(" mm"), spin(" mm")
-        self.fck, self.Ecm = spin(" MPa", 200), spin(" MPa", 1e5, 0)
-        self.m_short, self.m_long = spin("", 100, 2), spin("", 100, 2)
-        self.span, self.spacing = spin(" mm"), spin(" mm")
-        form = QFormLayout(self)
-        for label, w in (("Effective span", self.span), ("Girder spacing", self.spacing),
-                         ("Effective deck width", self.b_eff), ("Deck thickness", self.t),
-                         ("Haunch / deck sheet (0 = slab on flange)", self.haunch),
-                         ("Concrete fck", self.fck), ("Concrete Ecm", self.Ecm),
-                         ("Modular ratio, transient loads", self.m_short),
-                         ("Modular ratio, permanent loads", self.m_long)):
-            form.addRow(label, w)
-
-    def load(self, p: Project) -> None:
-        ws = (self.b_eff, self.t, self.haunch, self.fck, self.Ecm, self.m_short, self.m_long, self.span, self.spacing)
-        for w in ws:
-            w.blockSignals(True)
-        d = p.deck
-        for w, v in zip(ws, (d.b_eff, d.t, d.haunch, d.fck, d.Ecm, p.m_short, p.m_long, p.span_eff, p.girder_spacing)):
-            w.setValue(v)
-        for w in ws:
-            w.blockSignals(False)
-
-
 class MainWindow(QMainWindow):
     def __init__(self, project: Project | None = None):
         super().__init__()
@@ -92,10 +57,12 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.info_form = InfoForm(self._info_changed)
         self.section_form = SectionForm()
-        self.deck_form = DeckForm(self._deck_changed)
+        self.design_form = DesignDataForm()
         self.results_view = ResultsView()
-        for w in (self.info_form, self.section_form, self.deck_form, self.results_view):
+        for w in (self.info_form, self.design_form, self.section_form, self.results_view):
             self.stack.addWidget(w)
+        self.design_form.changed.connect(self._design_changed)
+        self.design_form.invalid.connect(self._design_invalid)
         self.section_form.changed.connect(self._section_changed)
         self.section_form.invalid.connect(self._section_invalid)
 
@@ -155,7 +122,11 @@ class MainWindow(QMainWindow):
 
     def _load_into_ui(self):
         self.info_form.set_info(self.project.info)
-        self.deck_form.load(self.project)
+        self._load_design_form()
+        errs = self.project.design.validate()
+        if errs:
+            self.invalid["design data"] = errs[0]
+            self.statusBar().showMessage(errs[0])
         self._build_tree()
         self.reports = []
         self.results_view.show_reports([])
@@ -165,12 +136,12 @@ class MainWindow(QMainWindow):
         self.tree.blockSignals(True)
         self.tree.clear()
         QTreeWidgetItem(self.tree, ["Project information"]).setData(0, Qt.UserRole, (INFO, None))
-        secs = QTreeWidgetItem(self.tree, ["Design sections"])
+        QTreeWidgetItem(self.tree, ["1. Design data"]).setData(0, Qt.UserRole, (DESIGN, None))
+        secs = QTreeWidgetItem(self.tree, ["2. Sections (properties and classification)"])
         secs.setData(0, Qt.UserRole, (None, None))
         for name in self.project.sections:
             QTreeWidgetItem(secs, [name]).setData(0, Qt.UserRole, (SECTION, name))
         secs.setExpanded(True)
-        QTreeWidgetItem(self.tree, ["Deck and materials"]).setData(0, Qt.UserRole, (DECK, None))
         QTreeWidgetItem(self.tree, ["Results: Section Properties"]).setData(0, Qt.UserRole, (RESULTS, None))
         self.tree.blockSignals(False)
 
@@ -182,10 +153,18 @@ class MainWindow(QMainWindow):
             self.stack.setCurrentWidget(self.info_form)
         elif kind == SECTION:
             self.show_section(name)
-        elif kind == DECK:
-            self.stack.setCurrentWidget(self.deck_form)
+        elif kind == DESIGN:
+            self.show_design_data()
         elif kind == RESULTS:
             self.stack.setCurrentWidget(self.results_view)
+
+    def _load_design_form(self):
+        first = next(iter(self.project.sections.values()))
+        self.design_form.load(self.project.design, self.project.girder, first.top[0].b)
+
+    def show_design_data(self):
+        self._load_design_form()
+        self.stack.setCurrentWidget(self.design_form)
 
     def show_section(self, name: str):
         self.current_section = name
@@ -217,18 +196,15 @@ class MainWindow(QMainWindow):
             self.project.info = info
             self._set_dirty(True)
 
-    def _deck_changed(self, *_):
-        f = self.deck_form
-        deck = Deck(b_eff=f.b_eff.value(), t=f.t.value(), haunch=f.haunch.value(), fck=f.fck.value(), Ecm=f.Ecm.value())
-        errs = deck.validate() + (["Modular ratios must be greater than 0."] if min(f.m_short.value(), f.m_long.value()) <= 0 else [])
-        if errs:
-            self.invalid["deck"] = errs[0]
-            self.statusBar().showMessage(errs[0])
+    def _design_invalid(self, msg: str):
+        self.invalid["design data"] = msg
+        self.statusBar().showMessage(msg)
+
+    def _design_changed(self, d, girder: str):
+        self.invalid.pop("design data", None)
+        if d == self.project.design and girder == self.project.girder:
             return
-        self.invalid.pop("deck", None)
-        p = self.project
-        p.deck, p.m_short, p.m_long = deck, f.m_short.value(), f.m_long.value()
-        p.span_eff, p.girder_spacing = f.span.value(), f.spacing.value()
+        self.project.design, self.project.girder = d, girder
         self.statusBar().clearMessage()
         self._changed()
 
