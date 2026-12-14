@@ -528,7 +528,7 @@ function pCheckModule(mk) {
 const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];
 const FUNIT = {N: 'kN', Vy: 'kN', Vz: 'kN', Mx: 'kNm', My: 'kNm', Mz: 'kNm'};
 const FTYPES = ['ULS', 'Seismic', 'Construction', 'Rare', 'Frequent', 'Quasi', 'Fatigue'];
-const FTYPE_NOTE = {ULS: 'Ultimate limit state, basic combinations', Seismic: 'Ultimate limit state, seismic combinations', Construction: 'ULS on the steel girder alone: factored self weight + wet concrete + construction load', Rare: 'SLS rare (characteristic)', Frequent: 'SLS frequent', Quasi: 'SLS quasi-permanent', Fatigue: 'Fatigue load model'};
+const FTYPE_NOTE = {ULS: 'Ultimate limit state, basic combinations', Seismic: 'Ultimate limit state, seismic combinations', Construction: 'Construction stage, bare steel girder: steel-only section design (factored self weight + wet concrete + construction load)', Rare: 'SLS rare (characteristic)', Frequent: 'SLS frequent', Quasi: 'SLS quasi-permanent', Fatigue: 'Fatigue load model'};
 const FMAP = [
   ['N', 'Axial force along the girder. Tension positive.', 'Axial', 'N', 'Fx'],
   ['Vy', 'Shear across the deck (horizontal, along y).', 'Shear-y', 'Vy', 'Fy'],
@@ -555,6 +555,12 @@ function pForcesHome() {
   return head('forces', 'Design forces', 'Module 3 · Section forces from your global analysis, per location and load combination',
       `<button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template…</button><button class="tbtn prim" data-cmd="fImport">${icon('import', 16)} Import from Excel…</button>`)
     + fWarn(w)
+    + `<div class="card"><h2>${icon('forces', 18)} Enter the forces <span class="hint">three ways, use any mix</span></h2>
+      <div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div class="note"><b>1 · Type them in</b><br>Open a location below; each combination type has its own table.</div>
+        <div class="note"><b>2 · Copy and paste</b><br>Copy a block of rows from Excel, Midas, SOFiSTiK or LUSAS, click the first cell of a table, Ctrl+V.</div>
+        <div class="note"><b>3 · Import a workbook</b><br><a href="#" data-cmd="fTemplate">Excel template</a>, fill one sheet per location, then <a href="#" data-cmd="fImport">Import</a>.</div></div>
+      <div class="chips" style="margin-top:12px">${f.locations.map((l, i) => `<button class="tbtn prim" data-go="forces:${i}">${icon('location', 16)} ${esc(l.name)} · ${fFilled(l)} rows</button>`).join('')}</div></div>`
     + `<div class="card"><h2>${icon('axes', 18)} Our sign convention <span class="hint">read this once, then map your software's output to it</span></h2>
       <div class="sketch">${SK.forces3d()}</div>
       <div class="grid2" style="grid-template-columns:1.6fr 1fr;align-items:start;margin-top:10px"><div>${map}</div>
@@ -579,7 +585,7 @@ function pForcesLoc(i) {
   const hdr = `<tr><th class="nm">Combination</th>${FC.map((c) => `<th>${c} <span class="u">${FUNIT[c]}</span></th>`).join('')}<th class="x"></th></tr>`;
   const blocks = FTYPES.map((t) => {
     const rows = l.combos[t] || [];
-    return `<tbody class="fblk"><tr class="fth t-${t}"><td colspan="8"><b>${t}</b> <span class="mut">· ${FTYPE_NOTE[t]} · ${rows.length} row${rows.length === 1 ? '' : 's'}</span><button class="addplate" data-fadd="${t}">+ Add ${t} combination</button></td></tr>`
+    return `<tbody class="fblk"><tr class="fth t-${t}"><td colspan="8"><b>${t === 'Construction' ? 'Construction stage (bare steel)' : t}</b> <span class="mut">· ${FTYPE_NOTE[t]} · ${rows.length} row${rows.length === 1 ? '' : 's'}</span><button class="addplate" data-fadd="${t}">+ Add ${t} combination</button></td></tr>`
       + rows.map((r, k) => fRowHtml(t, k, r, true)).join('') + '</tbody>';
   }).join('');
   const perm = `<table class="tbl ftbl"><thead>${hdr}</thead><tbody>${fRowHtml('perm_steel', 0, l.perm_steel, false).replace(/data-fc="perm_steel\.0\.name"/, 'data-fc="perm_steel.0.name" readonly')}${fRowHtml('perm_long', 0, l.perm_long, false).replace(/data-fc="perm_long\.0\.name"/, 'data-fc="perm_long.0.name" readonly')}</tbody></table>`;
@@ -589,7 +595,7 @@ function pForcesLoc(i) {
     + `<div class="card"><div class="frow">
         <div class="field" style="margin:0"><label>Section at this location</label><div class="inp"><select data-floc="section">${secs.map((s) => `<option${s === l.section ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
         <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
-        <span class="grow"></span><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
+        <span class="grow"></span><button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template</button><button class="tbtn" data-cmd="fImport">${icon('import', 16)} Import from Excel</button><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
       <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · used to split My between steel, long-term and short-term sections</span></h2>${perm}</div>
       <div class="card"><h2>${icon('forces', 18)} Load combinations <span class="hint">paste straight from Excel or your software's table: click the first cell, Ctrl+V</span></h2>
         <table class="tbl ftbl"><thead>${hdr}</thead>${blocks}</table></div>`;
@@ -850,7 +856,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (t.dataset.tab) {
       const k = t.dataset.tab; S.tab = k;
-      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : 'forces', checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
+      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : (FD().locations.length ? 'forces:0' : 'forces'), checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
       if (target) go(target, k); else { renderChrome(); }
       return;
     }

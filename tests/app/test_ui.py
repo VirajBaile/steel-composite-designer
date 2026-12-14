@@ -79,7 +79,12 @@ def test_example_and_outer_girder(page):
 def test_forces_pages_render(page):
     pg, app, _ = page
     pg.click("[data-tab=forces]")
+    pg.wait_for_selector(".ftbl")                      # the Forces tab opens straight on the first input table
+    assert "Construction stage (bare steel)" in pg.inner_text(".page")
+    assert "Import from Excel" in pg.inner_text(".page")
+    pg.evaluate("go('forces')")
     pg.wait_for_selector("text=Our sign convention")
+    assert "Copy and paste" in pg.inner_text(".page")
     assert "Moment-y" in pg.inner_text(".ftmap")
     for i in range(4):
         pg.evaluate(f"go('forces:{i}')")
