@@ -53,4 +53,5 @@ class Project:
         )
         # Placeholder forces from the PP83-PP84-A design note, so a new project shows working tables and checks.
         p.forces = placeholder_forces() if set(p.sections) >= {"End", "Mid"} else default_forces(p.sections)
+        p.checks.defl_ll, p.checks.defl_total = 63.0, 292.0    # PP83-PP84 Midas deflections (sheet 7A), placeholders
         return p

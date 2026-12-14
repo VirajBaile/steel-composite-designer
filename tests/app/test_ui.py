@@ -168,3 +168,24 @@ def test_check_input_saves(page):
     pg.fill("[data-ck=stud_dia]", "21")
     pg.wait_for_timeout(700)
     assert "Stud diameter" in pg.inner_text("#ckBanner")
+
+
+def test_modules_11_to_15_pages(page):
+    pg, app, _ = page
+    pg.keyboard.press("F5")                          # a new project already holds the placeholder forces
+    pg.wait_for_selector(".bigclass")
+    pg.evaluate("go('chk:summary')")
+    pg.wait_for_selector("text=Utilisation by module and location")
+    txt = pg.inner_text(".page")
+    for s in ("Splices", "End Cross Girder", "End cross girder", "Intermediate cross frame", "Transverse stoppers"):
+        assert s in txt, s
+    for k, want in (("splice", "Web bolts"), ("tension_flange", "Holes in the tension"), ("cross_girder", "Jacking"),
+                    ("bracing", "Top lateral member"), ("seismic_stopper", "Seismic force on the span")):
+        pg.evaluate(f"go('chk:{k}')")
+        pg.wait_for_timeout(120)
+        assert want in pg.inner_text(".page"), k
+    pg.evaluate("go('chk:splice')")
+    pg.click("[data-chkloc='Splice II']")
+    assert "Splice details used: set 2" in pg.inner_text(".page")
+    pg.evaluate("go('chk:inputs')")
+    assert "Splice II: bottom flange" in pg.inner_text(".page")

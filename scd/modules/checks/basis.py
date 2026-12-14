@@ -138,6 +138,60 @@ BASIS: list[Basis] = [
           "fwd = fu/(√3 γmw), fu the smaller of weld and parent metal, throat 0.7 s, two fillets."),
     Basis("Welds", "Minimum fillet size by the thicker part joined", "IRC:24-2010 cl. 512.4.4.1; IS 9595",
           "3, 5, 6, 10 mm for thicker part up to 10, 20, 32, 50 mm (as IS 800:2007 Table 21)."),
+    # ---------------------------------------------------------------- splices (Module 11)
+    Basis("Splices", "Flange cover plates: area ≥ 1.05 Af, outer plate plus two inner plates",
+          "IRC:24-2010 cl. 512.5.2(b)(2), 509.6.3.3",
+          "Splice plates at least the flange area with their centroid on the flange; 5 percent added for the load to be "
+          "developed, as the design note."),
+    Basis("Splices", "Flange force = stress at the flange centroid x flange area, stage by stage", "IRC:22-2015 cl. 604.3",
+          "The design note takes the extreme-fibre stress, adds the deck area to the top flange and adds V Aȳ/I x plate "
+          "width; the clause asks for the force in the flange, so the steel flange alone at its centroid is used.",
+          "Assumption"),
+    Basis("Splices", "ULS bolts for max(1.10 F, 0.80 x weaker flange capacity); net section for the tension flange",
+          "IRC:24-2010 cl. 512.5.2(b)(2), 506.1.2", "Capacity 0.9 Anet fu/γm1 in tension, Af fy/γm0 in compression."),
+    Basis("Splices", "HSFG bolts: no slip at service (rare); bearing-type value after slip at ULS and construction",
+          "IRC:24-2010 cl. 512.6.1, 512.6.3; IS 800:2007 cl. 10.4.3",
+          "Slip resistance μf ne Kh Fo/γmf with γmf = 1.10 at service (IS 800, as the design note; IRC:24 Table 1 lists "
+          "1.25 for friction bolts without a service value). The construction forces are factored, so they are checked "
+          "against the ULS bolt value.", "Design note"),
+    Basis("Splices", "Long joint length lj = first to last bolt row on one side; bearing thickness = thinner of plate "
+          "and the two cover plates", "IRC:24-2010 cl. 512.5.8, 512.5.5.4",
+          "The design note takes lj as twice the plate length and t as the sum of all plates; the clause wording is used."),
+    Basis("Splices", "Web splice: web share M Iw/I per stage + V e; polar distribution over the bolts on one side",
+          "IRC:24-2010 cl. 512.5.2(c)",
+          "The moment and shear cross the joint through the bolts on one side of it, so the polar inertia is of that "
+          "group about its own centroid (the design note uses both sides about the joint)."),
+    Basis("Splices", "Splice detail sets: first location named 'Splice' uses set I, the others set II", "-",
+          "Matches the design note's Splice Type I (end section) and Type II (mid section).", "Assumption"),
+    # ---------------------------------------------------------------- tension flange (Module 12)
+    Basis("Tension flange", "Holes ignored if Anf/Agf ≥ (fy/fu)(γm1/γm0)/0.9, else Aef", "IRC:24-2010 cl. 509.2.1.4",
+          "fy and fu of the flange plate (the design note uses fy = fu, which always reduces); the flange width is scaled "
+          "to Aef and the Module 4 checks are repeated on the revised section."),
+    # ---------------------------------------------------------------- end cross girder (Module 13)
+    Basis("End cross girder", "ULS in service γg (DL + SIDL) + γq LL; jacking γg (DL + SIDL) + γq construction load",
+          "IRC:6-2017 Annex B, Table B.1",
+          "No live load while the deck is jacked (design note). Forces from the grillage, entered unfactored.", "Design note"),
+    Basis("End cross girder", "Shear min(plastic, post-critical); bending βb Zp fy/γm0 with LTB over the frame spacing",
+          "IRC:24-2010 cl. 509.4, 509.2.1.2, 509.2.2, Annex C",
+          "Slender flange outstands are cut back to the Semi-Compact limit 13.6 ε tf."),
+    Basis("End cross girder", "Jacking stiffeners: Fw, bearing on R − Fw, buckling under R, minimum Is",
+          "IRC:24-2010 cl. 509.7.4, 509.7.5, 509.7.6, 509.7.2.4", "Same method as the bearing stiffeners of Module 9."),
+    # ---------------------------------------------------------------- bracing (Module 14)
+    Basis("Bracing", "Lateral force per frame: γr x 2.5 % of Af fy/γm0 + γw x wind + centrifugal",
+          "IRC:24-2010 cl. 509.3.4, 508.11.4; IRC:6-2017 cl. 209.3",
+          "The maximum compression flange force is bounded by the flange capacity; the design note uses 0.87 fy. "
+          "Wind pressure scaled by (Vb/33)² from IRC:6 Table 12; factors 1.15 and 1.5 as the design note.", "Design note"),
+    Basis("Bracing", "Diagonal force F/(n cos θ), n = 2 for an X frame", "-",
+          "Statics of the frame; the design note takes F sin θ, which is lower.", "Assumption"),
+    Basis("Bracing", "Double angles: buckling class c, K = 1.0; tension α An fu/γm1", "IRC:24-2010 cl. 507.1.2, 507.2, 506.1.2.3",
+          "Angle properties from leg and thickness, root radius ignored."),
+    # ---------------------------------------------------------------- seismic stoppers (Module 15)
+    Basis("Seismic stoppers", "Ah = (Z/2)(Sa/g) I with Sa/g = 2.5, no response reduction", "IRC:6-2017 cl. 219.5.1, 219.10",
+          "Stoppers must stay elastic; 'Max' option of the design note.", "Design note"),
+    Basis("Seismic stoppers", "Limit state with γ = 1.5 on the seismic force: shear, bending, weld", "IRC:6-2017 Table B.1; "
+          "IRC:24-2010 cl. 509.4, 509.2, 512.4.8.1",
+          "The design note uses permissible stresses (IS 800:1984) with a 40 percent increase; IRC:24-2010 is limit state, "
+          "so the limit state checks are used.", "Assumption"),
 ]
 
 # Questions for Viraj that change results (shown in the app and the report)
@@ -146,4 +200,10 @@ TO_CONFIRM: list[str] = [
     "PP83-PP84-A note; please add the IRC:22-2015 PDF so their clause text can be checked.",
     "LTB effective length factor K (IRC:24 cl. 509.3.1): 1.0 as the design note, or 1.2 as the clause's second sentence.",
     "Stud pitch across the top flange: the edge distance check of cl. 606.9(3) needs the actual pitch (default 150 mm).",
+    "IRC:6-2017 and IS 800:2007 are not in the book bank: the wind, load factor, seismic and HSFG slip clauses follow "
+    "the design note; please add them so the clause text can be checked.",
+    "HSFG slip at service: γmf = 1.10 (IS 800, design note) or 1.25 (IRC:24 Table 1 lists only 1.25 for friction bolts).",
+    "Seismic stoppers: limit state with γ = 1.5 on the seismic force (used) or the design note's permissible stresses.",
+    "Splice and cross-frame forces from the main-girder combinations: enter the end cross girder and stopper inputs "
+    "(Check inputs) for this bridge; the defaults are the PP83-PP84 values.",
 ]

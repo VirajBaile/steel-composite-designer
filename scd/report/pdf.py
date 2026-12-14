@@ -441,6 +441,24 @@ CHECK_INTRO = {
                   "Intermediate transverse stiffeners are checked for outstand, minimum stiffness, buckling and their weld to "
                   "the web; bearing stiffeners at the support for web capacity, buckling, bearing and torsional restraint "
                   "(IRC:24-2010 cl. 509.7).",
+    "splice": "Bolted cover-plate splices with HSFG bolts at each location named 'Splice'. The flange splice plates "
+              "carry at least the flange area plus 5 percent; the bolts resist the flange force at service without slip "
+              "(IRC:24-2010 cl. 512.6) and, at ULS and in the factored construction stage, the greater of 1.10 x the flange "
+              "force and 0.80 x the flange capacity as bearing-type bolts (cl. 512.5.2(b), 512.6.3). The web splice carries "
+              "the shear, the web share of the moment and the moment of the shear eccentricity (cl. 512.5.2(c)).",
+    "tension_flange": "Bolt holes in the tension flange at each splice: if Anf/Agf is below (fy/fu)(γm1/γm0)/0.9 the "
+                      "tension flange is reduced to Aef and the flexure checks of Module 4 are repeated on the revised "
+                      "section (IRC:24-2010 cl. 509.2.1.4).",
+    "cross_girder": "The end cross girder is checked in service and when the superstructure is jacked for bearing "
+                    "replacement: shear (IRC:24-2010 cl. 509.4), bending with lateral torsional buckling (cl. 509.2) and "
+                    "the jacking stiffeners for local web capacity, bearing, buckling and stiffness (cl. 509.7).",
+    "bracing": "The intermediate cross frames resist 2.5 percent of the maximum compression flange force (IRC:24-2010 "
+               "cl. 509.3.4) and the wind on the superstructure (IRC:6 cl. 209.3). The top lateral member and the diagonals, "
+               "two equal angles back to back, are checked for buckling (cl. 507.1.2), tension yield and rupture "
+               "(cl. 506.1), end bolts and gusset.",
+    "seismic_stopper": "Steel stoppers for the seismic force of the span, Ah = (Z/2)(Sa/g) I (IRC:6 cl. 219.5.1), "
+                       "shared by the stoppers and factored for the limit state: shear and bending of the stopper "
+                       "section (IRC:24-2010 cl. 509) and the fillet weld to the girder under combined stresses (cl. 512.4.8).",
     "welds": "The web-to-flange fillet welds carry the longitudinal shear flow q = V Ay/I, summed stage by stage "
              "(IRC:24-2010 cl. 512.4.5), and checked for the minimum fillet size (cl. 512.4.4.1).",
 }
@@ -454,14 +472,25 @@ def _checks_summary(ck: ChecksResult) -> list:
     out = [PageBreak(), Paragraph("5. Summary of design checks", H1),
            Paragraph("Worst utilisation (design effect / resistance) of each module at each force location. "
                      "NOT OK marks a check that fails; WARNING marks an action the code asks for (for example precamber), "
-                     "or missing input. Chapters 6 to 12 give the working clause by clause; under each check, 'Basis' says why "
+                     "or missing input. Chapters 6 to 17 give the working clause by clause; under each check, 'Basis' says why "
                      "the method or limit applies. Annex A lists every assumption with its clause.", BODY), Spacer(1, 3 * mm)]
     if ck.errors:
         out += [Paragraph("Not checked: " + "; ".join(ck.errors), BODY)]
     rows = [["Module"] + ck.locations]
     marks = []
     summ = {(x["module"], x["location"]): x for x in ck.summary()}
+    comp_rows = [["Module", "Component", "Result"]]
+    comp_marks = []
     for r, m in enumerate(CHECK_MODULES, 1):
+        own = [k for k in ck.results.get(m.key, {}) if k not in ck.locations]
+        if own:
+            for item in own:
+                x = summ.get((m.key, item))
+                res = "-" if not x else (x["verdict"] if x["verdict"] != "OK" else _util(x["utilisation"]))
+                comp_rows.append([f"{3 + r}. {m.name}", item, res])
+                if x:
+                    comp_marks.append((2, len(comp_rows) - 1, {"OK": GREEN, "NOT OK": RED, "WARNING": AMBER}[x["verdict"]]))
+            continue
         row = [f"{3 + r}. {m.name}"]
         for c, loc in enumerate(ck.locations, 1):
             x = summ.get((m.key, loc))
@@ -469,13 +498,17 @@ def _checks_summary(ck: ChecksResult) -> list:
                 row.append("-")
                 continue
             row.append(x["verdict"] if x["verdict"] != "OK" else _util(x["utilisation"]))
-            marks.append((c, r, {"OK": GREEN, "NOT OK": RED, "WARNING": AMBER}[x["verdict"]]))
+            marks.append((c, len(rows), {"OK": GREEN, "NOT OK": RED, "WARNING": AMBER}[x["verdict"]]))
         rows.append(row)
     lw = 58 * mm
     cw = (172 * mm - lw) / max(len(ck.locations), 1)
     t = _table(rows, [lw] + [cw] * len(ck.locations))
     t.setStyle(TableStyle([("ALIGN", (0, 0), (0, -1), "LEFT")] + [("TEXTCOLOR", (c, r), (c, r), col) for c, r, col in marks]))
     out.append(t)
+    if len(comp_rows) > 1:
+        t2 = _table(comp_rows, [70 * mm, 70 * mm, 32 * mm])
+        t2.setStyle(TableStyle([("ALIGN", (0, 0), (1, -1), "LEFT")] + [("TEXTCOLOR", (c, r), (c, r), col) for c, r, col in comp_marks]))
+        out += [Spacer(1, 4 * mm), Paragraph("Components checked once for the bridge:", BODY), t2]
     return out
 
 

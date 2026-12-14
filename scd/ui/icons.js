@@ -37,6 +37,8 @@ const ICONS = {
   sls: `<path d="M3 17a9 9 0 0 1 18 0" fill="none" stroke="${C.l}" stroke-width="3"/><path d="M3 17a9 9 0 0 1 9-9" fill="none" stroke="${C.gr}" stroke-width="3"/><path d="M12 17l4-6" stroke="${C.g}" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="${C.g}"/>`,
   fatigue: `<path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0" fill="none" stroke="${C.b}" stroke-width="1.8"/><path d="M2 19h20" stroke="${C.l}" stroke-width="1.2"/><path d="M17 15l2 2 3-4" stroke="${C.r}" stroke-width="1.6" fill="none"/>`,
   details: `<rect x="3" y="3" width="18" height="18" rx="1.5" fill="#fff" stroke="${C.b}" stroke-width="1.6"/><path d="M12 3v18" stroke="${C.b}" stroke-width="2.6"/><path d="M3 8h18M3 16h18" stroke="${C.l}" stroke-width="1"/><circle cx="7" cy="12" r="1.2" fill="${C.g}"/><circle cx="17" cy="12" r="1.2" fill="${C.g}"/>`,
+  bolts: `<rect x="3" y="6" width="18" height="12" rx="1.5" fill="none" stroke="${C.b}" stroke-width="1.8"/><path d="M12 4v16" stroke="${C.g}" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="7" cy="10" r="1.5" fill="${C.o}"/><circle cx="7" cy="14" r="1.5" fill="${C.o}"/><circle cx="17" cy="10" r="1.5" fill="${C.o}"/><circle cx="17" cy="14" r="1.5" fill="${C.o}"/>`,
+  stopper: `<path d="M3 19h18" stroke="${C.b}" stroke-width="2.4"/><path d="M8 19V9h8v10" fill="none" stroke="${C.b}" stroke-width="1.8"/><path d="M2 12h5M4 10l3 2-3 2" stroke="${C.o}" stroke-width="1.6" fill="none"/>`,
   cross: `<path d="M3 4v16M21 4v16" stroke="${C.b}" stroke-width="2.4"/><path d="M3 5l18 14M21 5L3 19" stroke="${C.o}" stroke-width="1.6"/><path d="M3 12h18" stroke="${C.g}" stroke-width="1.6"/>`,
   shear_studs: `<rect x="2" y="16" width="20" height="3" rx=".8" fill="${C.b}"/><path d="M8 16V8M16 16V8" stroke="${C.g}" stroke-width="2.2"/><path d="M5.5 7h5M13.5 7h5" stroke="${C.g}" stroke-width="2.4" stroke-linecap="round"/>`,
   check: `<circle cx="12" cy="12" r="9.5" fill="${C.gr}"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -44,7 +46,7 @@ const ICONS = {
   lock: `<rect x="5" y="10.5" width="14" height="10.5" rx="2" fill="${C.l}"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="${C.l}" stroke-width="2" fill="none"/>`,
   flange: `<path d="M3 6h18v4H3z" fill="${C.b}"/><path d="M10.5 10h3v10h-3z" fill="${C.b}" opacity=".55"/><path d="M3 4.5h7M14 4.5h7" stroke="${C.o}" stroke-width="1.6"/>`,
 };
-const MODULE_ICON = {design_data:'geometry', section_properties:'section', forces:'forces', uls_flexure:'flexure', uls_shear:'shear', sls:'sls', fatigue:'fatigue', shear_studs:'shear_studs', stiffeners:'details', welds:'weld', details:'details', splice:'details', tension_flange:'flange', cross_girder:'cross', bracing:'cross', seismic_stopper:'lock'};
+const MODULE_ICON = {design_data:'geometry', section_properties:'section', forces:'forces', uls_flexure:'flexure', uls_shear:'shear', sls:'sls', fatigue:'fatigue', shear_studs:'shear_studs', stiffeners:'details', welds:'weld', details:'details', splice:'bolts', tension_flange:'flange', cross_girder:'cross', bracing:'cross', seismic_stopper:'stopper'};
 function icon(name, size = 22) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }

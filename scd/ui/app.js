@@ -122,7 +122,7 @@ const TABS = [
   {key: 'dd', label: 'Design Data', n: 1},
   {key: 'sec', label: 'Sections', n: 2},
   {key: 'forces', label: 'Forces', n: 3},
-  {key: 'checks', label: 'Design checks 4–10'},
+  {key: 'checks', label: 'Design checks 4–15'},
   {key: 'results', label: 'Results'},
   {key: 'report', label: 'Report'},
   {key: 'next', label: 'Next modules', soon: true},
@@ -170,9 +170,10 @@ function ribbon() {
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'report') {
     p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
-      + grp('Contents', `<div class="rnote">Cover, contents, <b>1 Design data</b> (all inputs and derived values with clauses), <b>2 Section properties</b>, <b>3 Classification</b>, <b>4 Design forces</b>, then one chapter per design check (Modules 4 to 10) with each clause, formula, value and verdict.</div>`);
+      + grp('Contents', `<div class="rnote">Cover, contents, <b>1 Design data</b> (all inputs and derived values with clauses), <b>2 Section properties</b>, <b>3 Classification</b>, <b>4 Design forces</b>, then one chapter per design check (Modules 4 to 15) with each clause, formula, value and verdict.</div>`);
   } else {
     p = S.meta.modules.filter((m) => !m.ready).map((m) => grp(`Module ${m.number}`, `<button class="tb" disabled title="${esc(m.name)}: planned">${icon(MODULE_ICON[m.key] || 'lock')}<span>${esc(m.name)}</span></button>`)).join('')
+      || grp('Next', `<div class="rnote">Every module of the composite I-girder is built (1 to 15). Next: steel tub (box) girders to IRC:SP:143.</div>`)
       + grp('Plan', `<div class="rnote">Each module is built, checked against your Excel design note, and signed off before the next one starts.</div>`);
   }
   $('#rpanel').innerHTML = `<div class="rpanel">${p}</div>`;
@@ -199,7 +200,7 @@ function nav() {
     const mx = Math.max(...rows.map((x) => x.utilisation || 0));
     return `<span class="pill ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'NOT OK' : (mx ? mx.toFixed(2) : 'OK')}</span>`;
   };
-  h += `<div class="ptitle">4–10 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}`
+  h += `<div class="ptitle">4–15 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}`
     + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
   h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
   h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
@@ -439,8 +440,8 @@ function pReport() {
 }
 
 
-/* ---------------- 4–10 · design checks ---------------- */
-const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds'];
+/* ---------------- 4–15 · design checks ---------------- */
+const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds', 'splice', 'tension_flange', 'cross_girder', 'bracing', 'seismic_stopper'];
 const CHK_SUB = {
   uls_flexure: 'Steel girder in construction (IRC:24 cl. 509.2) and composite plastic moment (IRC:22 Annex I), with the high-shear reduction',
   uls_shear: 'Plastic and simple post-critical shear strength on the full web; tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
@@ -449,6 +450,11 @@ const CHK_SUB = {
   shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, detailing, transverse shear and reinforcement (IRC:22 cl. 606)',
   stiffeners: 'Web thickness, intermediate and bearing stiffeners, torsional restraint (IRC:24 cl. 509.6, 509.7)',
   welds: 'Web-to-flange fillet welds for the shear flow and minimum size (IRC:24 cl. 512.4)',
+  splice: 'HSFG cover-plate splices of flanges and web: plate area, bolt layout, slip at service, bearing at ULS and construction (IRC:24 cl. 512.5, 512.6)',
+  tension_flange: 'Bolt holes in the tension flange at each splice, then the flexure checks repeated on the net flange (IRC:24 cl. 509.2.1.4)',
+  cross_girder: 'End cross girder in service and at jacking: shear, bending with LTB, jacking stiffeners (IRC:24 cl. 509.2, 509.4, 509.7)',
+  bracing: 'Intermediate cross frame: 2.5 % flange restraint force and wind; angles in compression and tension, bolts, gusset (IRC:24 cl. 506, 507, 509.3.4)',
+  seismic_stopper: 'Longitudinal and transverse steel stoppers for the seismic force: shear, bending and weld (IRC:6 cl. 219, IRC:24 cl. 509, 512.4.8)',
 };
 let tChecks = null;
 const CK = () => S.ck || (S.ck = JSON.parse(JSON.stringify(S.st.project.checks)));
@@ -476,14 +482,23 @@ function chkEmpty(title, sub) {
 }
 function pCheckSummary() {
   const ck = S.st.results && S.st.results.checks;
-  if (!ck) return chkEmpty('Design checks', 'Summary of Modules 4 to 10');
+  if (!ck) return chkEmpty('Design checks', 'Summary of Modules 4 to 15');
   const mods = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
   const cell = (mk, loc) => {
     const x = ck.summary.find((y) => y.module === mk && y.location === loc);
     return x ? `<td class="c" title="${esc(x.title)} · ${esc(x.clause)}" data-go="chk:${mk}" data-loc="${esc(loc)}" style="cursor:pointer">${vpill(x.verdict, x.utilisation)}</td>` : '<td class="c mut">–</td>';
   };
   const tbl = `<table class="tbl"><thead><tr><th>Module</th>${ck.locations.map((l) => `<th class="c">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
-    + mods.map((m) => `<tr><td><b>${m.number}</b> · ${esc(m.name)}</td>${ck.locations.map((l) => cell(m.key, l)).join('')}</tr>`).join('') + '</tbody></table>';
+    + mods.map((m) => {
+      const own = Object.keys(ck.results[m.key] || {}).filter((l) => !ck.locations.includes(l));
+      if (own.length) {
+        return `<tr><td><b>${m.number}</b> · ${esc(m.name)}</td><td colspan="${ck.locations.length}">${own.map((l) => {
+          const x = ck.summary.find((y) => y.module === m.key && y.location === l);
+          return `<span class="comp" data-go="chk:${m.key}" data-loc="${esc(l)}" style="cursor:pointer;margin-right:14px">${esc(l)} ${x ? vpill(x.verdict, x.utilisation) : ''}</span>`;
+        }).join('')}</td></tr>`;
+      }
+      return `<tr><td><b>${m.number}</b> · ${esc(m.name)}</td>${ck.locations.map((l) => cell(m.key, l)).join('')}</tr>`;
+    }).join('') + '</tbody></table>';
   const bad = ck.summary.filter((x) => x.verdict === 'NOT OK'), warn = ck.summary.filter((x) => x.verdict === 'WARNING');
   const list = (arr, cls) => arr.map((x) => `<div class="dv" data-go="chk:${x.module}" data-loc="${esc(x.location)}" style="cursor:pointer"><span class="t">${esc(x.title)}<span class="c">${esc(x.location)} · ${esc(x.clause)}</span></span><span class="pill ${cls}">${x.utilisation ? x.utilisation.toFixed(2) : x.verdict}</span></div>`).join('');
   const k = (lab, v, cls) => `<div class="kpi"><div class="k">${lab}</div><div class="v" style="color:var(--${cls})">${v}</div></div>`;
@@ -509,7 +524,7 @@ function pCheckModule(mk) {
   const title = `${m.number} · ${esc(m.name)}`;
   if (!ck) return chkEmpty(title, CHK_SUB[mk] || '');
   const by = ck.results[mk] || {};
-  const locs = ck.locations.filter((l) => by[l]);
+  const locs = ck.locations.filter((l) => by[l]).concat(Object.keys(by).filter((l) => !ck.locations.includes(l)));
   if (!S.chkLoc || !locs.includes(S.chkLoc)) S.chkLoc = locs[0];
   const chips = `<div class="chips">${locs.map((l) => {
     const x = ck.summary.find((y) => y.module === mk && y.location === l);

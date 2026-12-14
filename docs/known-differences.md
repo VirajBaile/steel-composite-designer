@@ -104,3 +104,25 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
     min(9 tf ε, 50) = 50 mm of IRC:22 cl. 606.9(3), and the top flange alone is Semi-Compact, so the Class 1 assumption
     for the composite flange is shown as a WARNING. A pitch of 240 mm satisfies it. The actual pitch is to be confirmed.
 31. **Concrete stress limit.** 0.48 fck is now cited to IRC:112-2020 cl. 12.2.1(1) (rare combination), where it is stated.
+
+## v0.8.0 Modules 11 to 15
+
+32. **Splice flange force.** Excel takes the stress at the extreme fibre and adds a V·Aȳ/I × width term, and includes the
+    deck in the area. The app uses the stress at the flange centroid × flange area, summed over the stages (IRC:24
+    cl. 512.5.2(b)), with Fd = max(1.10 F, 0.8 × flange capacity).
+33. **Long joint length.** Excel takes lj as twice the splice plate length; the app uses (n−1) × pitch between the end
+    bolts (IRC:24 cl. 512.5.8). Grip in Excel is the sum of all plates; the app uses flange + plates (cl. 512.5.9).
+34. **Web splice bolt group.** Excel computes Σr² over the bolts on both sides of the joint with x measured from the
+    joint. The app takes one side's bolt group about its own centroid, which is what carries the eccentric force.
+    This is why the web splice bolts at Splice I (1.01) and Splice II (1.09) show NOT OK on slip, while Excel passes.
+35. **Construction stage splice.** Checked with the factored construction forces against the ULS bolt value (bearing),
+    not the slip value.
+36. **Tension flange at the splice.** Excel uses fy = fu and Aef = Anf. The app applies IRC:24 cl. 509.2.1.4 with the
+    real fy/fu: Splice II net flange then fails the construction check (1.13).
+37. **Cross frame.** Excel takes the diagonal force as F·sinθ, labels 110 angles but uses 100×100×10 properties, uses
+    fu = 250 MPa and 0.87 fy. The app uses F/(n cosθ), ISA 100×100×10, fy 250 / fu 410, IRC:24 cl. 507, 506.
+38. **End cross girder.** Excel's LTB carries an unexplained factor "102"; the app uses Mcr from IRC:24 cl. 509.3.2.
+    The slender top flange outstand is cut back to 13.6 ε tf each side.
+39. **Seismic stoppers.** Excel is working stress (+40%). The app uses limit state with γ = 1.5 (IRC:6 Table B.1):
+    longitudinal stopper shear 1.26 and transverse stopper weld 1.66 show NOT OK. To be confirmed by Viraj.
+40. **Slip resistance γmf.** The app uses γmf = 1.10 at SLS (IS 800 Table 5, as Excel). IRC:24 lists 1.25 at ULS.
