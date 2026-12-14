@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "app": "Steel Composite Designer",
+  "info": {
+    "client": "Dineshchandra R. Agarwal Infracon Pvt Ltd",
+    "project": "Ahmedabad station redevelopment, ROB-3",
+    "structure": "PP83-PP84 inner girder",
+    "designed_by": "",
+    "checked_by": "",
+    "logo_path": ""
+  },
+  "sections": {
+    "End": {
+      "top": [
+        {
+          "b": 600,
+          "t": 25
+        }
+      ],
+      "web_d": 2275,
+      "web_t": 20,
+      "bottom": [
+        {
+          "b": 800,
+          "t": 25
+        }
+      ],
+      "grade": "E350",
+      "flange_type": "welded"
+    },
+    "Mid": {
+      "top": [
+        {
+          "b": 600,
+          "t": 25
+        }
+      ],
+      "web_d": 2275,
+      "web_t": 20,
+      "bottom": [
+        {
+          "b": 800,
+          "t": 25
+        },
+        {
+          "b": 750,
+          "t": 25
+        }
+      ],
+      "grade": "E350",
+      "flange_type": "welded"
+    }
+  },
+  "deck": {
+    "b_eff": 2250,
+    "t": 200,
+    "haunch": 0.0,
+    "fck": 45.0,
+    "Ecm": 34000.0
+  },
+  "m_short": 7.5,
+  "m_long": 15.0,
+  "span_eff": 57045,
+  "girder_spacing": 2250
+}
