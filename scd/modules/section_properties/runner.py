@@ -79,7 +79,7 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
             result=limit / g.web_t, unit="", limit=126 * eps, verdict=Verdict.OK,
             note="Semi-Compact with the ineffective strip removed."))
         cls_tf = next(r for r in records if r.key == "class_top_flange")
-        tf_class = SectionClass.SLENDER if cls_tf.verdict is Verdict.NOT_OK else None
+        tf_class = SectionClass.SLENDER if cls_tf.verdict is Verdict.WARN else None
         cls = max(SectionClass.SEMI_COMPACT, tf_class or SectionClass.SEMI_COMPACT)
     revised = _stages(g, deck, m_short, m_long, hole) if hole else original
     return SectionReport(label=label, girder=g, deck=deck, cls_original=cls0, cls=cls,

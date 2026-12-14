@@ -103,3 +103,12 @@ def test_report_carries_web_revision_and_table():
     rep = run_section_calcs("End", END, DECK, 7.5, 15)
     assert rep.web_rev.start == pytest.approx(450.9, abs=0.1)
     assert rep.class_table.overall[0] == "Slender"
+
+
+def test_slender_web_is_a_warning_not_a_failure():
+    from scd.core.records import Verdict
+    recs = {r.key: r for r in run_section_calcs("Mid", MID, DECK, 7.5, 15).records}
+    w = recs["class_web"]
+    assert w.verdict is Verdict.WARN and w.verdict.value == "WARNING"
+    assert "603.1.3(4)" in w.note and "Annexure 2" in w.note and "non-effective" in w.note
+    assert all(r.verdict is not Verdict.NOT_OK for r in recs.values())

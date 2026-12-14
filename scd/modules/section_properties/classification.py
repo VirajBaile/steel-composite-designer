@@ -41,7 +41,7 @@ def _record(key, title, formula, values, ratio, limits, cls) -> CalcRecord:
     return CalcRecord(
         key=key, title=title, clause=TABLE2, formula=formula, values=values,
         result=ratio, unit="", limit=semi,
-        verdict=Verdict.OK if cls <= SectionClass.SEMI_COMPACT else Verdict.NOT_OK,
+        verdict=Verdict.OK if cls <= SectionClass.SEMI_COMPACT else Verdict.WARN,
         note=f"{cls.label} (limits {limits[0]:.2f} / {limits[1]:.2f} / {limits[2]:.2f})")
 
 
@@ -86,6 +86,10 @@ def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[Ca
         r_tf.verdict = Verdict.OK
 
     c_w, r_w = classify_web(g.web_d, g.web_t, fy_w)
+    if c_w is SectionClass.SLENDER:
+        r_w.note = (f"Slender web. As per {cite('slender_web')} and {cite('web_revision')}, revise the section by "
+                    "removing the non-effective area of the web (see Revised web width); the revised section is "
+                    "then checked as Semi-Compact. " + r_w.note)
 
     _, r_bf = classify_outstand((bf_plate.b - g.web_t) / 2, g.t_bottom, fy_bf, g.flange_type,
                                 "class_bottom_flange", "Bottom flange outstand (tension)")

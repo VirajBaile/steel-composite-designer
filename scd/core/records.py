@@ -9,6 +9,7 @@ class Verdict(Enum):
     OK = "OK"
     NOT_OK = "NOT OK"
     INFO = "INFO"
+    WARN = "WARNING"   # not a failure: the code asks for an action (e.g. revise a slender section)
 
 
 @dataclass

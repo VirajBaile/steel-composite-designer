@@ -28,6 +28,7 @@ from scd.report.sketch import section_figure, web_revision_figure
 
 GREEN, RED, GREY = colors.HexColor("#1E7B34"), colors.HexColor("#B3261E"), colors.HexColor("#6B7280")
 HEAD_BG = colors.HexColor("#E8ECF1")
+AMBER = colors.HexColor("#B26A00")
 
 _ss = getSampleStyleSheet()
 H1 = ParagraphStyle("H1", parent=_ss["Heading1"], fontSize=15, spaceAfter=6)
@@ -287,11 +288,11 @@ def _section_props(reports: list[SectionReport]) -> list:
 
 def record_block(rec: CalcRecord) -> KeepTogether:
     vals = ", ".join(f"{k} = {fnum(v)} {'' if u == '-' else u}".strip() for k, (v, u) in rec.values.items())
-    colour = {Verdict.OK: GREEN, Verdict.NOT_OK: RED, Verdict.INFO: GREY}[rec.verdict]
+    colour = {Verdict.OK: GREEN, Verdict.NOT_OK: RED, Verdict.INFO: GREY, Verdict.WARN: AMBER}[rec.verdict]
     res = f"{fnum(rec.result)} {rec.unit}".strip()
     if rec.limit is not None:
         res += f"  (limit {fnum(rec.limit)})"
-    verdict = {Verdict.OK: "OK", Verdict.NOT_OK: "NOT OK", Verdict.INFO: "INFO"}[rec.verdict]
+    verdict = rec.verdict.value
     rows = [[Paragraph(f"<b>{rec.title}</b> &nbsp; <font size=8 color='{GREY.hexval()}'>{rec.clause}</font>", BODY), ""],
             [Paragraph("Formula", SMALL), Paragraph(rec.formula, BODY)],
             [Paragraph("Values", SMALL), Paragraph(vals or "-", BODY)],

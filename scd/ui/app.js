@@ -62,6 +62,7 @@ async function confirmDiscard() {
   return modal({title: 'Discard unsaved changes?', text: 'This project has changes that are not saved.', ok: 'Discard', danger: true});
 }
 const CMD = {
+  theme() { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem('scd-theme', d ? 'dark' : 'light'); renderChrome(); },
   async new() { if (!(await confirmDiscard())) return; await api('new', {}); await refresh(); go('dd:geometry', 'dd'); toast('New project started from the PP83-PP84 defaults.'); },
   async open(path) {
     if (!(await confirmDiscard())) return;
@@ -128,7 +129,8 @@ function ribbon() {
     p = grp('File', tb('new', 'new', 'New', 'Start a new project (Ctrl+N)') + tb('open', 'open', 'Open', 'Open a project (Ctrl+O)') + tb('save', 'save', 'Save', 'Save (Ctrl+S)') + tb('saveas', 'saveas', 'Save As', 'Save under a new name'))
       + grp('Learn', tb('example', 'example', 'Example', 'Open the PP83-PP84 worked example') + tb('go:welcome', 'home', 'Start page', 'Back to the start page'))
       + grp('Project', tb('go:info', 'info', 'Project info', 'Client, project and names on the report'))
-      + grp('Calculate', tb('run', 'run', 'Run all', 'Run all modules (F5)') + tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
+      + grp('Calculate', tb('run', 'run', 'Run all', 'Run all modules (F5)') + tb('pdf', 'pdf', 'Export PDF', 'Write the design note'))
+      + grp('View', tb('theme', 'theme', document.documentElement.classList.contains('dark') ? 'Light' : 'Dark', 'Switch between light and dark mode'));
   } else if (S.tab === 'dd') {
     p = grp('Inputs', tb('go:dd:geometry', 'geometry', 'Geometry', 'Spans, girders, deck width', S.page === 'dd:geometry') + tb('go:dd:deck', 'deck', 'Deck slab', 'Slab, deck sheet, modular ratios', S.page === 'dd:deck')
         + tb('go:dd:materials', 'steel', 'Materials', 'Concrete and structural steel', S.page === 'dd:materials') + tb('go:dd:connections', 'studs', 'Studs & welds', 'Shear studs, rebar and welds', S.page === 'dd:connections'))
@@ -376,14 +378,14 @@ function compCard(r, stages) {
   return `<div class="card"><h2>${icon('props', 18)} ${S.resView === 'revised' ? 'Revised section' : 'Section'} properties, part by part ${tabs}<span class="grow"></span><span class="hint">y from the bottom of steel${st.name.startsWith('Composite') ? '; slab b<sub>eff</sub>/m, IRC:22-2015 cl. 603.1, 603.2.1, 604.3' : ''}</span></h2>${tbl}${res}</div>`;
 }
 function recHtml(rec) {
-  const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : '<span class="pill info">INFO</span>';
+  const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : rec.verdict === 'WARNING' ? '<span class="pill warn">WARNING</span>' : '<span class="pill info">INFO</span>';
   const vals = rec.values.map(([k, v, un]) => `${esc(k)} = <b>${fnum(v)}</b> ${esc(u(un))}`).join(' &nbsp;·&nbsp; ');
   const util = rec.limit ? Math.min(rec.result / rec.limit, 1.4) : null;
   return `<div class="rec"><div class="rh">${pill}<span class="rt">${esc(rec.title)}</span><span class="grow"></span><span class="cl">${esc(rec.clause)}</span></div>
     <div class="fm">${esc(rec.formula)}</div><div class="vals">${vals}</div>
     <div class="vals" style="margin-top:4px">Result <b style="color:var(--fg)">${fnum(rec.result)} ${esc(u(rec.unit))}</b>${rec.limit != null ? ` &nbsp; limit ${fnum(rec.limit)}` : ''}</div>
-    ${util != null ? `<div class="bar"><i class="${rec.verdict === 'INFO' ? 'info' : util > 1 ? 'over' : ''}" style="width:${Math.min(util, 1) * 100}%"></i></div>` : ''}
-    ${rec.note ? `<div class="note">${esc(rec.note)}</div>` : ''}</div>`;
+    ${util != null ? `<div class="bar"><i class="${rec.verdict === 'INFO' ? 'info' : rec.verdict === 'WARNING' ? 'warn' : util > 1 ? 'over' : ''}" style="width:${Math.min(util, 1) * 100}%"></i></div>` : ''}
+    ${rec.note ? `<div class="note${rec.verdict === 'WARNING' ? ' warn' : ''}">${rec.verdict === 'WARNING' ? icon('warn', 14) + ' ' : ''}${esc(rec.note)}</div>` : ''}</div>`;
 }
 function pReport() {
   const i = S.st.project.info;

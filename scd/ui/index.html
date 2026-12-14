@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<script>if (localStorage.getItem("scd-theme") === "dark") document.documentElement.classList.add("dark");</script>
 <head>
 <meta charset="utf-8">
 <title>Steel Composite Designer</title>
@@ -13,6 +14,7 @@
   <div class="grow"></div>
   <div id="fileName"></div>
   <div class="grow"></div>
+  <button class="tbtn" data-cmd="theme" id="themeBtn" title="Switch between light and dark">☾</button>
   <button class="tbtn" data-cmd="save" title="Save (Ctrl+S)">Save</button>
   <button class="tbtn run" data-cmd="run" title="Run all checks (F5)">▶&nbsp; Run</button>
 </header>

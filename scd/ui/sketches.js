@@ -4,7 +4,7 @@ const SK = (() => {
         CONC = '#e7e3dc', CONC_D = '#a8a196', DIM = '#6e6e73', ACC = '#0071e3', OR = '#ff7a1a', RED = '#d9534f', GRN = '#3a9d5d';
   const f0 = (v) => Math.round(v).toLocaleString('en-US');
   const fm = (v) => (v / 1000).toLocaleString('en-US', {maximumFractionDigits: 3});
-  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 11}" fill="${o.fill || DIM}" text-anchor="${o.anchor || 'middle'}" font-family="Segoe UI Variable Text,Segoe UI,system-ui,sans-serif"${o.weight ? ` font-weight="${o.weight}"` : ''}${o.italic ? ' font-style="italic"' : ''}>${s}</text>`;
+  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 11}" fill="${o.fill || DIM}" text-anchor="${o.anchor || 'middle'}" font-family="Century Gothic,URW Gothic,Segoe UI,sans-serif"${o.weight ? ` font-weight="${o.weight}"` : ''}${o.italic ? ' font-style="italic"' : ''}>${s}</text>`;
   const arrowDefs = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L9 5 0 9" fill="none" stroke="${DIM}" stroke-width="1.4"/></marker>
     <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><path d="M0 0v6" stroke="${RED}" stroke-width="1.6"/></pattern>
     <pattern id="conc" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${CONC}"/><circle cx="3" cy="4" r=".9" fill="${CONC_D}"/><circle cx="10" cy="10" r=".7" fill="${CONC_D}"/><circle cx="11" cy="3" r=".5" fill="${CONC_D}"/></pattern>
@@ -18,7 +18,7 @@ const SK = (() => {
     const col = o.col || DIM, side = o.left ? -1 : 1;
     return `<g stroke="${col}" stroke-width="1"><path d="M${x - 5} ${y1}H${x + 5}M${x - 5} ${y2}H${x + 5}" opacity=".6"/>
       <path d="M${x} ${y1 + 1}V${y2 - 1}" marker-start="url(#ar)" marker-end="url(#ar)"/></g>` +
-      `<text x="${x + side * 6}" y="${(y1 + y2) / 2 + 4}" font-size="11" fill="${col}" text-anchor="${o.left ? 'end' : 'start'}" font-family="Segoe UI,system-ui">${label}</text>`;
+      `<text x="${x + side * 6}" y="${(y1 + y2) / 2 + 4}" font-size="11" fill="${col}" text-anchor="${o.left ? 'end' : 'start'}" font-family="Century Gothic,URW Gothic,Segoe UI,sans-serif">${label}</text>`;
   }
   const iShape = (x, y, s, g, fill, stroke) => {     // x = centre line, y = top of steel, scale s (px/mm)
     let out = '', yy = y;
@@ -172,7 +172,7 @@ const SK = (() => {
     }
     const xd = Math.max(26, xc - maxW * s / 2 - 22);
     out += `<g stroke="${DIM}" stroke-width="1"><path d="M${xd - 5} ${yT}H${xd + 5}M${xd - 5} ${yT + gd * s}H${xd + 5}" opacity=".6"/><path d="M${xd} ${yT + 1}V${yT + gd * s - 1}" marker-start="url(#ar)" marker-end="url(#ar)"/></g>`
-      + `<text transform="translate(${xd - 6} ${yT + gd * s / 2}) rotate(-90)" font-size="11" fill="${DIM}" text-anchor="middle" font-family="Segoe UI,system-ui">depth ${f0(gd)}</text>`;
+      + `<text transform="translate(${xd - 6} ${yT + gd * s / 2}) rotate(-90)" font-size="11" fill="${DIM}" text-anchor="middle" font-family="Century Gothic,URW Gothic,Segoe UI,sans-serif">depth ${f0(gd)}</text>`;
     return out + '</svg>';
   }
 
@@ -231,7 +231,7 @@ const SK = (() => {
       <g transform="translate(250 52)"><rect width="40" height="12" rx="5" fill="#34c759"/><rect x="8" y="-6" width="22" height="9" rx="3" fill="#34c759"/><circle cx="9" cy="13" r="3.6" fill="#3a3a3c"/><circle cx="31" cy="13" r="3.6" fill="#3a3a3c"/></g>
       <g transform="translate(820 52)"><rect width="40" height="12" rx="5" fill="#0a84ff"/><rect x="10" y="-6" width="20" height="9" rx="3" fill="#0a84ff"/><circle cx="9" cy="13" r="3.6" fill="#3a3a3c"/><circle cx="31" cy="13" r="3.6" fill="#3a3a3c"/></g>`;
     // section bubble
-    o += `<g transform="translate(905 6)"><rect width="150" height="54" rx="12" fill="#fff" opacity=".92" stroke="rgba(60,60,67,.12)"/><rect x="18" y="12" width="64" height="6" fill="url(#hc)" stroke="#a8a196"/><path d="M36 18h28v3h-12.5v18H64v3H36v-3h12.5V21H36z" fill="#0a84ff"/><text x="92" y="27" font-size="10.5" fill="#1d1d1f" font-family="Segoe UI,system-ui" font-weight="600">IRC 22</text><text x="92" y="41" font-size="10" fill="#6e6e73" font-family="Segoe UI,system-ui">composite</text></g>`;
+    o += `<g transform="translate(905 6)"><rect width="150" height="54" rx="12" fill="#fff" opacity=".92" stroke="rgba(60,60,67,.12)"/><rect x="18" y="12" width="64" height="6" fill="url(#hc)" stroke="#a8a196"/><path d="M36 18h28v3h-12.5v18H64v3H36v-3h12.5V21H36z" fill="#0a84ff"/><text x="92" y="27" font-size="10.5" fill="#1d1d1f" font-family="Century Gothic,URW Gothic,Segoe UI,sans-serif" font-weight="600">IRC 22</text><text x="92" y="41" font-size="10" fill="#6e6e73" font-family="Century Gothic,URW Gothic,Segoe UI,sans-serif">composite</text></g>`;
     return o + '</svg>';
   }
 

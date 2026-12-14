@@ -1,6 +1,7 @@
 /* Two-tone 24x24 icons in the SOFiSTiK Viewer style. icon(name, size) -> SVG markup. */
 const C = {b:'#0a84ff', bd:'#0060c7', g:'#48484a', l:'#aeaeb2', ll:'#e5e5ea', o:'#ff7a1a', r:'#d9534f', gr:'#3a9d5d', y:'#f4c542', yd:'#b8901c', c:'#c7c2b8', cd:'#8d877b'};
 const ICONS = {
+  theme: `<circle cx="12" cy="12" r="8.5" fill="${C.ll}" stroke="${C.g}" stroke-width="1.3"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="#1d1d1f"/><path d="M15.5 8.2a4.2 4.2 0 1 0 0 7.6 5 5 0 0 1 0-7.6z" fill="${C.y}"/>`,
   new: `<path d="M6 2.5h8l4.5 4.5v14.5H6z" fill="#fff" stroke="${C.g}" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 2.5V7h4.5" fill="${C.ll}" stroke="${C.g}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="17.5" cy="17.5" r="5" fill="${C.gr}"/><path d="M17.5 15v5M15 17.5h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
   open: `<path d="M2.5 6.5a1.5 1.5 0 0 1 1.5-1.5h5l2 2h8.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5z" fill="${C.y}" stroke="${C.yd}" stroke-width="1.2"/><path d="M2.5 10h19" stroke="${C.yd}" stroke-width="1.2"/>`,
   save: `<rect x="3" y="3" width="18" height="18" rx="2.5" fill="${C.b}"/><rect x="7" y="3" width="10" height="6" fill="#fff" opacity=".9"/><rect x="6" y="13" width="12" height="8" rx="1" fill="#fff"/><path d="M8 16h8M8 18.5h5" stroke="${C.l}" stroke-width="1.2"/>`,
