@@ -51,3 +51,23 @@ class IGirder:
         if self.flange_type not in ("welded", "rolled"):
             errors.append("Flange type must be 'welded' or 'rolled'.")
         return errors
+
+
+@dataclass
+class Deck:
+    """Concrete deck slab acting compositely with one girder."""
+    b_eff: float          # effective width, mm
+    t: float              # slab thickness, mm
+    haunch: float = 0.0   # gap between top of steel and soffit of slab, mm
+    fck: float = 45.0     # MPa
+    Ecm: float = 34000.0  # MPa
+
+    def validate(self) -> list[str]:
+        errors = []
+        if self.b_eff <= 0:
+            errors.append("Effective deck width must be greater than 0 mm.")
+        if self.t <= 0:
+            errors.append("Deck thickness must be greater than 0 mm.")
+        if self.haunch < 0:
+            errors.append("Haunch cannot be negative.")
+        return errors

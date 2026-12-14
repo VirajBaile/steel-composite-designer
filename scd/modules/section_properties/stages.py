@@ -1,7 +1,7 @@
 """Section properties for each construction/service stage."""
 from __future__ import annotations
 
-from .geometry import IGirder
+from .geometry import Deck, IGirder
 from .properties import Rect, SectionProps, rect_props
 
 
@@ -42,3 +42,17 @@ def steel_rects(g: IGirder, web_hole: tuple[float, float] | None = None) -> list
 def steel_props(g: IGirder, web_hole: tuple[float, float] | None = None) -> SectionProps:
     _check(g)
     return rect_props(steel_rects(g, web_hole), g.depth)
+
+
+def composite_props(g: IGirder, deck: Deck, m: float,
+                    web_hole: tuple[float, float] | None = None) -> SectionProps:
+    """Transformed composite section; slab width b_eff/m. Moduli in steel units."""
+    _check(g)
+    errors = deck.validate()
+    if m <= 0:
+        errors.append("Modular ratio must be greater than 0.")
+    if errors:
+        raise ValueError(" ".join(errors))
+    soffit = g.depth + deck.haunch
+    rects = steel_rects(g, web_hole) + [Rect("deck", deck.b_eff / m, deck.t, soffit + deck.t / 2)]
+    return rect_props(rects, g.depth, deck_top=soffit + deck.t)
