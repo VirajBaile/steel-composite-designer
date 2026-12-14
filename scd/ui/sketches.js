@@ -333,5 +333,81 @@ const SK = (() => {
     return o + '</svg>';
   }
 
-  return {forceAxes, webRevision, deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
+  /* 3D view: girder on bearings, cut open near mid-span to show the axes and section forces. */
+  function forces3d(W = 1140, H = 600) {
+    const ex = [0.62, 0.36], ey = [-0.85, 0.25], ez = [0, -1], O = [235, 210];
+    const P = (x, y, z) => [O[0] + x * ex[0] + y * ey[0], O[1] + x * ex[1] + y * ey[1] + z * ez[1]];
+    const pts = (a) => a.map(([x, y, z]) => P(x, y, z).map((v) => v.toFixed(1)).join(' ')).join(' L');
+    const poly = (a, fill, stroke = STEEL_D, sw = .8, extra = '') => `<path d="M${pts(a)}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"${extra}/>`;
+    // box [x0,x1]x[y0,y1]x[z0,z1]: visible faces bottom-up: +z top, +y front, +x end
+    const box = (x0, x1, y0, y1, z0, z1, c, o = {}) => {
+      let s = '';
+      if (!o.noTop) s += poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], c.top, c.edge);
+      if (!o.noFront) s += poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], c.front, c.edge);
+      if (!o.noEnd) s += poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], o.endFill || c.end, c.edge);
+      return s;
+    };
+    const ST = {top: '#7fb8ff', front: '#3d8fea', end: '#1f6fcf', edge: STEEL_D};
+    const CU = {top: '#7fb8ff', front: '#3d8fea', end: 'url(#cut)', edge: STEEL_D};
+    const CC = {top: '#eeeae2', front: '#d9d3c7', end: '#cbc4b6', edge: CONC_D};
+    const BR = {top: '#f2f2f5', front: '#c7c7cc', end: '#aeaeb2', edge: '#6e6e73'};
+    const g = {bt: 110, tb: 11, wd: 120, tw: 10, tt: 90, tf: 9, sw: 230, st: 24};
+    const zW0 = g.tb, zW1 = g.tb + g.wd, zTF = zW1 + g.tf, zTop = zTF + g.st;
+    const girder = (x0, x1, cut) => {
+      const c = cut ? CU : ST, cc = cut ? {...CC, end: 'url(#cutc)'} : CC;
+      return box(x0, x1, -g.bt / 2, g.bt / 2, 0, g.tb, c)
+        + box(x0, x1, -g.tw / 2, g.tw / 2, zW0, zW1, c, {noTop: true})
+        + box(x0, x1, g.tw / 2, g.bt / 2, 0, g.tb, c, {noFront: true, noEnd: true})   // front half of flange top over web foot
+        + box(x0, x1, -g.tt / 2, g.tt / 2, zW1, zTF, c)
+        + box(x0, x1, -g.sw / 2, g.sw / 2, zTF, zTop, cc);
+    };
+    const L = 760, c = 360, gap = 150;
+    const cutDefs = `<pattern id="cut" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#ffd9c2"/><path d="M0 0v5" stroke="${OR}" stroke-width="1.4"/></pattern>
+      <pattern id="cutc" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1e6d6"/><path d="M0 0v6" stroke="#b9a27f" stroke-width="1"/></pattern>`;
+    const mk = (id, col) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="${col}"/></marker>`;
+    const COL = {N: GRN, Vz: STEEL, Vy: '#b4530a', Mx: '#8e44ad', My: RED, Mz: '#c27c0e'};
+    let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg"><defs>${Object.entries(COL).map(([k, v]) => mk('m' + k, v)).join('')}${mk('mK', '#1d1d1f')}${cutDefs}</defs>${arrowDefs}`;
+    const A = (a, b, col, id, w = 2.4) => { const [x1, y1] = P(...a), [x2, y2] = P(...b); return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${col}" stroke-width="${w}" marker-end="url(#${id})"/>`; };
+    const ring = (f, t0, t1, col, id) => { let d = ''; for (let i = 0; i <= 24; i++) { const t = (t0 + (t1 - t0) * i / 24) * Math.PI / 180; const [x, y] = P(...f(t)); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" marker-end="url(#${id})"/>`; };
+    const lab = (pt, t, col, o2 = {}) => { const [x, y] = P(...pt); return T(x + (o2.dx || 0), y + (o2.dy || 0), t, {fill: col, size: o2.size || 14, weight: 700, anchor: o2.anchor || 'middle'}); };
+
+    // ground, piers and bearings
+    for (const xb of [30, L - 30]) {
+      o += box(xb - 34, xb + 34, -80, 80, -70, -22, {top: '#e7e3dc', front: '#d2ccc1', end: '#bdb6aa', edge: CONC_D});
+      o += box(xb - 16, xb + 16, -40, 40, -22, -8, BR) + box(xb - 20, xb + 20, -46, 46, -8, 0, {top: '#3a3a3c', front: '#2c2c2e', end: '#1d1d1f', edge: '#1d1d1f'});
+    }
+    o += lab([30, 80, -70], 'bearing', '#6e6e73', {size: 11, dy: 18}) + lab([L - 30, 80, -70], 'bearing', '#6e6e73', {size: 11, dy: 18});
+    // deflected shape (sagging) under the girder
+    let d = ''; for (let i = 0; i <= 30; i++) { const x = 30 + (L - 60) * i / 30; const [sx, sy] = P(x, g.bt / 2 + 30, -34 * Math.sin(Math.PI * i / 30)); d += (i ? 'L' : 'M') + sx.toFixed(1) + ' ' + sy.toFixed(1); }
+    o += `<path d="${d}" fill="none" stroke="${RED}" stroke-width="1.3" stroke-dasharray="6 4" opacity=".7"/>` + lab([L / 2 - 40, g.bt / 2 + 30, -34], 'sagging under load', RED, {size: 11, dy: 18});
+    // girder: left part (cut face visible), then the right part
+    o += girder(0, c, true) + girder(c + gap, L, false);
+    // traffic load arrows on the deck
+    for (const x of [90, 180, 270, c + gap + 60, c + gap + 150]) o += A([x, -60, zTop + 45], [x, -60, zTop + 4], '#48484a', 'mK', 1.4);
+    o += lab([180, -60, zTop + 45], 'loads on the deck', '#48484a', {size: 11, dy: -8});
+    // forces at the centroid of the cut face (x = c)
+    const zc = 85, F = [c, 0, zc];
+    o += `<circle cx="${P(...F)[0]}" cy="${P(...F)[1]}" r="4" fill="#1d1d1f"/>`;
+    o += A(F, [c + 120, 0, zc], COL.N, 'mN') + lab([c + 132, 0, zc], 'N', COL.N, {dy: 5, anchor: 'start'});
+    o += A([c + 40, 0, zc + 40], [c + 40, 0, zc - 70], COL.Vz, 'mVz') + lab([c + 40, 0, zc - 80], 'Vz', COL.Vz, {dy: 12});
+    o += A(F, [c, 150, zc], COL.Vy, 'mVy') + lab([c, 160, zc], 'Vy', COL.Vy, {dy: 14});
+    o += ring((t) => [c + 75 * Math.cos(t), 0, zc - 20 + 75 * Math.sin(t)], -70, 40, COL.My, 'mMy') + lab([c + 85, 0, zc - 60], 'My', COL.My, {dx: 10, anchor: 'start'});
+    o += ring((t) => [c + 150, 70 * Math.cos(t), zc + 70 * Math.sin(t)], 200, 470, COL.Mx, 'mMx') + lab([c + 150, -70, zc + 70], 'Mx', COL.Mx, {dx: 14});
+    o += `<path d="M${P(c, 0, zc)[0]} ${P(c, 0, zc)[1]}L${P(c, 0, zTop + 95)[0]} ${P(c, 0, zTop + 95)[1]}" stroke="#c27c0e" stroke-width="1" stroke-dasharray="4 3"/>` + ring((t) => [c + 40 * Math.cos(t), 40 * Math.sin(t), zTop + 80], 150, 420, COL.Mz, 'mMz') + lab([c, -45, zTop + 80], 'Mz', COL.Mz, {dx: -16});
+    // axis triad
+    const tx = 70, ty = 520, k = 60, ax = (v, t) => `<path d="M${tx} ${ty}l${(v[0] * k).toFixed(1)} ${(v[1] * k).toFixed(1)}" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#mK)"/>` + T(tx + v[0] * k * 1.25, ty + v[1] * k * 1.25 + 4, t, {fill: '#1d1d1f', size: 14, weight: 700});
+    o += ax([0.62 / 0.72, 0.36 / 0.72], 'x') + ax([-0.4, 0.12], 'y') + ax([0, -1], 'z') + T(tx + 90, ty - 40, 'x along the span · y across the deck · z up', {anchor: 'start', size: 11});
+    // legend
+    const lx = 880; let ly = 70;
+    o += `<rect x="${lx - 16}" y="${ly - 30}" width="250" height="300" rx="12" fill="#fff" stroke="rgba(60,60,67,.15)"/>` + T(lx, ly - 8, 'Section forces at a cut', {anchor: 'start', fill: '#1d1d1f', size: 13, weight: 700});
+    for (const [k, t1, t2] of [['N', 'axial force along x', 'tension +'], ['Vz', 'vertical shear', 'used for the web'], ['Vy', 'lateral shear', 'across the deck'],
+      ['My', 'main bending about y', 'sagging + (bottom in tension)'], ['Mz', 'lateral bending about z', 'small in a grillage'], ['Mx', 'torsion about x', 'twist of the girder']]) {
+      ly += 42;
+      o += T(lx, ly, k, {anchor: 'start', fill: COL[k], size: 15, weight: 700}) + T(lx + 40, ly - 4, t1, {anchor: 'start', fill: '#1d1d1f', size: 12}) + T(lx + 40, ly + 11, t2, {anchor: 'start', size: 10.5});
+    }
+    o += T(lx, ly + 40, 'Units: kN and kNm', {anchor: 'start', size: 11});
+    return o + '</svg>';
+  }
+
+  return {forces3d, forceAxes, webRevision, deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
 })();
