@@ -1,0 +1,94 @@
+{
+  "schema": 2,
+  "app": "Steel Composite Designer",
+  "info": {
+    "client": "Dineshchandra R. Agarwal Infracon Pvt Ltd",
+    "project": "Ahmedabad station redevelopment, ROB-3",
+    "structure": "PP83-PP84 inner girder",
+    "designed_by": "",
+    "checked_by": "",
+    "logo_path": ""
+  },
+  "sections": {
+    "End": {
+      "top": [
+        {
+          "b": 600.0,
+          "t": 25.0
+        }
+      ],
+      "web_d": 2275.0,
+      "web_t": 20.0,
+      "bottom": [
+        {
+          "b": 800.0,
+          "t": 25.0
+        }
+      ],
+      "grade": "E350",
+      "flange_type": "welded"
+    },
+    "Mid": {
+      "top": [
+        {
+          "b": 600.0,
+          "t": 25.0
+        }
+      ],
+      "web_d": 2275.0,
+      "web_t": 20.0,
+      "bottom": [
+        {
+          "b": 800.0,
+          "t": 25.0
+        },
+        {
+          "b": 750.0,
+          "t": 25.0
+        }
+      ],
+      "grade": "E350",
+      "flange_type": "welded"
+    }
+  },
+  "design": {
+    "span_total": 59074.0,
+    "span_eff": 57045.0,
+    "n_girders": 11,
+    "spacing": 2250.0,
+    "bearing_to_ej": 950.0,
+    "bearing_to_end": 500.0,
+    "cantilever": 1500.0,
+    "deck_width": 25500.0,
+    "cb_width": 500.0,
+    "cb_height": 1200.0,
+    "cb_area": 320000.0,
+    "n_cb": 2,
+    "slab_t": 200.0,
+    "deck_sheet_t": 75.0,
+    "haunch": 0.0,
+    "wc_t": 50.0,
+    "wc_density": 22.0,
+    "overlay": 0.0,
+    "b_eff_override": 0.0,
+    "m_long": 15.0,
+    "m_short": 7.5,
+    "concrete_grade": "M45",
+    "Ecm": 34000.0,
+    "density_hard": 25.0,
+    "density_wet": 26.0,
+    "alpha": 1.2e-05,
+    "steel_grade": "E350",
+    "Es": 200000.0,
+    "G": 77000.0,
+    "nu": 0.3,
+    "steel_density": 78.54,
+    "stud_fu": 495.0,
+    "stud_fy": 385.0,
+    "stud_elongation": 18.0,
+    "rebar_fy": 550.0,
+    "weld_fu": 410.0,
+    "gamma_mw": 1.25
+  },
+  "girder": "inner"
+}

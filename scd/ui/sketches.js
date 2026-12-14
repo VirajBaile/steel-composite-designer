@@ -1,0 +1,243 @@
+/* Live engineering sketches (SVG). All inputs in mm. */
+const SK = (() => {
+  const STEEL = '#0a84ff', STEEL_D = '#0058b0', STEEL_L = '#d6dbe3', STEEL_LD = '#9aa3b0',
+        CONC = '#e7e3dc', CONC_D = '#a8a196', DIM = '#6e6e73', ACC = '#0071e3', OR = '#ff7a1a', RED = '#d9534f', GRN = '#3a9d5d';
+  const f0 = (v) => Math.round(v).toLocaleString('en-US');
+  const fm = (v) => (v / 1000).toLocaleString('en-US', {maximumFractionDigits: 3});
+  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 11}" fill="${o.fill || DIM}" text-anchor="${o.anchor || 'middle'}" font-family="Segoe UI Variable Text,Segoe UI,system-ui,sans-serif"${o.weight ? ` font-weight="${o.weight}"` : ''}${o.italic ? ' font-style="italic"' : ''}>${s}</text>`;
+  const arrowDefs = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L9 5 0 9" fill="none" stroke="${DIM}" stroke-width="1.4"/></marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><path d="M0 0v6" stroke="${RED}" stroke-width="1.6"/></pattern>
+    <pattern id="conc" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${CONC}"/><circle cx="3" cy="4" r=".9" fill="${CONC_D}"/><circle cx="10" cy="10" r=".7" fill="${CONC_D}"/><circle cx="11" cy="3" r=".5" fill="${CONC_D}"/></pattern>
+    <linearGradient id="stl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="${STEEL}"/></linearGradient></defs>`;
+  function hdim(x1, x2, y, label, o = {}) {
+    const ext = o.ext ?? 6, col = o.col || DIM;
+    return `<g stroke="${col}" stroke-width="1"><path d="M${x1} ${y - ext}V${y + ext}M${x2} ${y - ext}V${y + ext}" opacity=".6"/>
+      <path d="M${x1 + 1} ${y}H${x2 - 1}" marker-start="url(#ar)" marker-end="url(#ar)"/></g>` + T((x1 + x2) / 2, y + (o.below ? 14 : -5), label, {fill: col, size: o.size || 11, weight: o.weight});
+  }
+  function vdim(x, y1, y2, label, o = {}) {
+    const col = o.col || DIM, side = o.left ? -1 : 1;
+    return `<g stroke="${col}" stroke-width="1"><path d="M${x - 5} ${y1}H${x + 5}M${x - 5} ${y2}H${x + 5}" opacity=".6"/>
+      <path d="M${x} ${y1 + 1}V${y2 - 1}" marker-start="url(#ar)" marker-end="url(#ar)"/></g>` +
+      `<text x="${x + side * 6}" y="${(y1 + y2) / 2 + 4}" font-size="11" fill="${col}" text-anchor="${o.left ? 'end' : 'start'}" font-family="Segoe UI,system-ui">${label}</text>`;
+  }
+  const iShape = (x, y, s, g, fill, stroke) => {     // x = centre line, y = top of steel, scale s (px/mm)
+    let out = '', yy = y;
+    const tf = g.top.slice().reverse();      // outermost first from the top
+    for (const p of tf) { out += `<rect x="${x - p.b * s / 2}" y="${yy}" width="${p.b * s}" height="${Math.max(p.t * s, .8)}" fill="${fill}" stroke="${stroke}" stroke-width=".8"/>`; yy += p.t * s; }
+    out += `<rect x="${x - g.web_t * s / 2}" y="${yy}" width="${Math.max(g.web_t * s, .8)}" height="${g.web_d * s}" fill="${fill}" stroke="${stroke}" stroke-width=".6"/>`; yy += g.web_d * s;
+    for (const p of g.bottom) { out += `<rect x="${x - p.b * s / 2}" y="${yy}" width="${p.b * s}" height="${Math.max(p.t * s, .8)}" fill="${fill}" stroke="${stroke}" stroke-width=".8"/>`; yy += p.t * s; }
+    return out;
+  };
+  const depth = (g) => g.top.reduce((a, p) => a + p.t, 0) + g.web_d + g.bottom.reduce((a, p) => a + p.t, 0);
+  const barrier = (x, y, w, h, flip) => {   // x = outer face, y = top of slab; New Jersey profile
+    const d = flip ? -1 : 1, X = (f) => x + d * f * w;
+    return `<path d="M${X(0)} ${y}L${X(0)} ${y - h}L${X(.45)} ${y - h}L${X(.6)} ${y - h * .3}L${X(1)} ${y - h * .12}L${X(1)} ${y}Z" fill="url(#conc)" stroke="${CONC_D}" stroke-width=".9"/>`;
+  };
+
+  function effSides(d, girder) {
+    const Lo = d.span_eff, B = d.spacing, B0 = d.cantilever;
+    if (d.b_eff_override > 0) return girder === 'outer' ? [Math.min(B0, Lo / 8) / (Math.min(B0, Lo / 8) + Math.min(Lo / 8, B / 2)) * d.b_eff_override, 0].map((v, i, a) => i ? d.b_eff_override - a[0] : v) : [d.b_eff_override / 2, d.b_eff_override / 2];
+    return girder === 'outer' ? [Math.min(B0, Lo / 8), Math.min(Lo / 8, B / 2)] : [Math.min(Lo / 4, B) / 2, Math.min(Lo / 4, B) / 2];
+  }
+
+  /* Deck cross-section with all girders, barriers, b_eff of the girder being designed. */
+  function deckSection(d, girder, g, W = 900) {
+    const n = Math.max(1, Math.round(d.n_girders)), Wd = d.deck_width;
+    const gd = depth(g), padX = 40, s = (W - 2 * padX) / Math.max(Wd, 1);
+    const sv = s * 2;                   // vertical scale x2 so slab and girders read clearly
+    const topY = 70 + d.cb_height * sv, slabT = Math.max(d.slab_t * sv, 5), H = topY + slabT + gd * sv + 70;
+    let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}`;
+    const X = (mm) => padX + mm * s;
+    const hi = girder === 'outer' ? 0 : Math.floor((n - 1) / 2);
+    // b_eff band
+    const [l, r] = effSides(d, girder), xg = X(d.cantilever + hi * d.spacing);
+    o += `<rect x="${xg - l * s}" y="${topY - 16}" width="${(l + r) * s}" height="${slabT + 16}" rx="4" fill="${ACC}" opacity=".10"/>`;
+    o += `<path d="M${xg - l * s} ${topY - 16}V${topY + slabT}M${xg + r * s} ${topY - 16}V${topY + slabT}" stroke="${ACC}" stroke-width="1" stroke-dasharray="3 2"/>`;
+    o += T(xg, topY - 20, `b<tspan font-size="8" dy="2">eff</tspan><tspan dy="-2"> = ${f0(l + r)} mm</tspan>`, {fill: ACC, weight: 600});
+    // girders
+    for (let i = 0; i < n; i++) {
+      const x = X(d.cantilever + i * d.spacing), on = i === hi;
+      o += iShape(x, topY + slabT + (d.haunch || 0) * sv, sv, g, on ? 'url(#stl)' : STEEL_L, on ? STEEL_D : STEEL_LD);
+    }
+    // slab + wearing coat + barriers
+    o += `<rect x="${X(0)}" y="${topY}" width="${Wd * s}" height="${slabT}" fill="url(#conc)" stroke="${CONC_D}" stroke-width=".9"/>`;
+    const wc = Math.max(d.wc_t * sv, 2);
+    if (d.wc_t > 0) o += `<rect x="${X(d.cb_width)}" y="${topY - wc}" width="${(Wd - 2 * d.cb_width) * s}" height="${wc}" fill="#3a3a3c" opacity=".75"/>`;
+    if (d.n_cb >= 1) o += barrier(X(0), topY, d.cb_width * s, d.cb_height * sv, false);
+    if (d.n_cb >= 2) o += barrier(X(Wd), topY, d.cb_width * s, d.cb_height * sv, true);
+    // dims
+    const yb = topY + slabT + gd * sv + 24;
+    o += hdim(X(0), X(Wd), 22, `Total deck width ${fm(Wd)} m`);
+    o += hdim(X(d.cb_width), X(Wd - d.cb_width), topY - d.cb_height * sv * 0.35 - 22, `Carriageway ${fm(Wd - d.n_cb * d.cb_width)} m`, {col: '#3a3a3c'});
+    o += hdim(X(0), X(d.cantilever), yb, `B0 ${fm(d.cantilever)}`, {below: true});
+    if (n > 1) {
+      o += hdim(X(d.cantilever), X(d.cantilever + d.spacing), yb, `B ${fm(d.spacing)}`, {below: true});
+      if (n > 2) o += hdim(X(d.cantilever + d.spacing), X(d.cantilever + (n - 1) * d.spacing), yb, `${n - 2} × ${fm(d.spacing)} m`, {below: true});
+      o += hdim(X(d.cantilever + (n - 1) * d.spacing), X(Wd), yb, fm(Wd - d.cantilever - (n - 1) * d.spacing), {below: true});
+    }
+    o += T(W - padX, H - 8, 'vertical scale × 2', {anchor: 'end', size: 10, fill: '#8e8e93'});
+    o += T(xg, yb + 36, girder === 'outer' ? '▲ outer girder being designed' : '▲ inner girder being designed', {fill: ACC, weight: 600, size: 11.5});
+    return o + '</svg>';
+  }
+
+  /* Longitudinal elevation: girder, bearings, expansion joints, spans. */
+  function elevation(d, W = 900) {
+    const padX = 60, L = Math.max(d.span_total, 1), s = (W - 2 * padX) / L, H = 230, y0 = 70;
+    const X = (mm) => padX + mm * s, e = Math.max((L - d.span_eff) / 2, 0);
+    let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}`;
+    // ground / substructure
+    for (const xb of [e, L - e]) {
+      o += `<rect x="${X(xb) - 22}" y="${y0 + 44}" width="44" height="${H - y0 - 90}" rx="3" fill="url(#conc)" stroke="${CONC_D}" stroke-width=".8"/>`;
+    }
+    o += `<path d="M10 ${H - 46}H${W - 10}" stroke="#c7c2b8" stroke-width="2"/>`;
+    // girder + slab
+    o += `<rect x="${X(0)}" y="${y0}" width="${L * s}" height="9" fill="url(#conc)" stroke="${CONC_D}" stroke-width=".8"/>`;
+    o += `<rect x="${X(0)}" y="${y0 + 9}" width="${L * s}" height="22" fill="url(#stl)" stroke="${STEEL_D}" stroke-width=".8"/>`;
+    for (let k = 1; k < 12; k++) o += `<path d="M${X(L * k / 12)} ${y0 + 10}V${y0 + 30}" stroke="#fff" stroke-width="1" opacity=".55"/>`;
+    // bearings
+    const brg = (x, roller) => `<path d="M${x - 9} ${y0 + 40}L${x} ${y0 + 31}L${x + 9} ${y0 + 40}Z" fill="${OR}"/>` + (roller ? `<circle cx="${x - 4}" cy="${y0 + 42}" r="2" fill="${OR}"/><circle cx="${x + 4}" cy="${y0 + 42}" r="2" fill="${OR}"/>` : '');
+    o += brg(X(e), false) + brg(X(L - e), true);
+    // expansion joints
+    for (const [xb, dir] of [[e, -1], [L - e, 1]]) {
+      const xj = X(xb + dir * d.bearing_to_ej);
+      o += `<path d="M${xj} ${y0 - 12}V${y0 + 9}" stroke="${RED}" stroke-width="2" stroke-dasharray="3 2"/>`;
+    }
+    o += T(X(e - d.bearing_to_ej), y0 - 16, 'EJ', {fill: RED, size: 10, weight: 600}) + T(X(L - e + d.bearing_to_ej), y0 - 16, 'EJ', {fill: RED, size: 10, weight: 600});
+    o += hdim(X(0), X(L), 26, `Total span ${fm(L)} m`);
+    o += hdim(X(e), X(L - e), H - 12, `Effective span Lo = ${fm(d.span_eff)} m`, {col: ACC, weight: 600});
+    o += T(X(e) + 30, y0 + 58, `bearing · ${fm(d.bearing_to_end)} m to girder end`, {size: 10, anchor: 'start'}) + T(X(L - e) - 30, y0 + 58, `${fm(d.bearing_to_ej)} m to EJ · bearing`, {size: 10, anchor: 'end'});
+    return o + '</svg>';
+  }
+
+  /* Slab over one girder: slab, deck sheet, flange, b_eff and the equivalent widths b/m. */
+  function slabDetail(d, girder, g, W = 520) {
+    const [l, r] = effSides(d, girder), be = l + r, bf = g.top[g.top.length - 1].b;
+    const padX = 30, s = (W - 2 * padX) / Math.max(be * 1.12, 1), H = 250;
+    const xc = padX + (W - 2 * padX) * (l / Math.max(be, 1)) * 0.89 + (W - 2 * padX) * 0.055;
+    const X = (dx) => xc + dx * s, yS = 110, ts = Math.max(d.slab_t * s, 8), tdk = Math.max(d.deck_sheet_t * s, 4);
+    let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}`;
+    // slab with rib over flange
+    o += `<path d="M${X(-l)} ${yS}H${X(r)}V${yS + ts}H${X(bf / 2)}V${yS + ts + tdk}H${X(-bf / 2)}V${yS + ts}H${X(-l)}Z" fill="url(#conc)" stroke="${CONC_D}" stroke-width="1"/>`;
+    // deck sheet profile either side
+    const prof = (x1, x2) => { let p = `M${x1} ${yS + ts}`; const n = Math.max(2, Math.round(Math.abs(x2 - x1) / 26)); const w = (x2 - x1) / n;
+      for (let i = 0; i < n; i++) { const a = x1 + i * w; p += `L${a + w * .2} ${yS + ts + tdk}L${a + w * .55} ${yS + ts + tdk}L${a + w * .75} ${yS + ts}L${a + w} ${yS + ts}`; } return p; };
+    if (d.deck_sheet_t > 0) o += `<path d="${prof(X(-l), X(-bf / 2))}" fill="none" stroke="${DIM}" stroke-width="1.2"/><path d="${prof(X(bf / 2), X(r))}" fill="none" stroke="${DIM}" stroke-width="1.2"/>`;
+    // steel
+    const yF = yS + ts + tdk, tf = Math.max(g.top.reduce((a, p) => a + p.t, 0) * s, 4);
+    o += `<rect x="${X(-bf / 2)}" y="${yF}" width="${bf * s}" height="${tf}" fill="url(#stl)" stroke="${STEEL_D}"/>`;
+    o += `<rect x="${X(-g.web_t * s < 3 ? -1.5 / s : -g.web_t / 2)}" y="${yF + tf}" width="${Math.max(g.web_t * s, 3)}" height="${H - yF - tf - 6}" fill="url(#stl)" stroke="${STEEL_D}"/>`;
+    // studs
+    for (const dx of [-bf / 4, bf / 4]) o += `<path d="M${X(dx)} ${yF}V${yF - tdk - ts * .55}" stroke="${DIM}" stroke-width="2.2"/><path d="M${X(dx) - 4} ${yF - tdk - ts * .55}H${X(dx) + 4}" stroke="${DIM}" stroke-width="2.6" stroke-linecap="round"/>`;
+    // dims
+    o += hdim(X(-l), X(r), yS - 14, `b<tspan font-size="8" dy="2">eff</tspan><tspan dy="-2"> = ${f0(be)}</tspan>`, {col: ACC, weight: 600});
+    const wl = be / d.m_long, ws = be / d.m_short;
+    o += `<rect x="${xc - ws * s / 2}" y="${yS - 64}" width="${ws * s}" height="9" rx="3" fill="${OR}" opacity=".85"/>` + T(xc, yS - 70, `b/m transient = ${f0(ws)} (m = ${d.m_short})`, {fill: '#a64b00', size: 10.5});
+    o += `<rect x="${xc - wl * s / 2}" y="${yS - 42}" width="${wl * s}" height="9" rx="3" fill="${GRN}" opacity=".85"/>` + T(xc, yS - 46, `b/m permanent = ${f0(wl)} (m = ${d.m_long})`, {fill: '#1f6b34', size: 10.5}).replace(`y="${yS - 46}"`, `y="${yS - 47}"`);
+    o += vdim(X(r) + 14, yS, yS + ts, `${f0(d.slab_t)}`);
+    if (d.deck_sheet_t > 0) o += vdim(X(bf / 2) + 14, yS + ts, yS + ts + tdk, `${f0(d.deck_sheet_t)} deck sheet`);
+    o += T(X(0), yF + tf + 16, `top flange ${f0(bf)}`, {size: 10.5, fill: STEEL_D, anchor: 'start'}).replace(`x="${X(0)}"`, `x="${X(0) + 8}"`);
+    return o + '</svg>';
+  }
+
+  /* One girder section to scale, with plate labels, optional deck, ineffective web strip and NA. */
+  function girder(g, o = {}) {
+    const W = o.width || 420, Hmax = o.height || 420, deck = o.deck, hole = o.hole;
+    const gd = depth(g), deckH = deck ? deck.t + (deck.haunch || 0) : 0, totH = gd + deckH;
+    const maxW = Math.max(...g.top.map(p => p.b), ...g.bottom.map(p => p.b), deck ? deck.b_eff : 0);
+    const s = Math.min((Hmax - 60) / totH, (W - 170) / maxW);
+    const xc = (deck ? (W - 120) / 2 + 10 : W / 2 - 40), y0 = 30;
+    let out = `<svg viewBox="0 0 ${W} ${Hmax}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}`;
+    if (deck) out += `<rect x="${xc - deck.b_eff * s / 2}" y="${y0}" width="${deck.b_eff * s}" height="${deck.t * s}" fill="url(#conc)" stroke="${CONC_D}"/>` +
+      T(xc, y0 - 6, `deck b<tspan font-size="8" dy="2">eff</tspan><tspan dy="-2"> ${f0(deck.b_eff)} × ${f0(deck.t)}</tspan>`, {size: 10.5});
+    const yT = y0 + deckH * s;
+    out += iShape(xc, yT, s, g, 'url(#stl)', STEEL_D);
+    // labels to the right
+    let yy = yT, lx = xc + Math.max(...g.top.map(p => p.b), ...g.bottom.map(p => p.b)) * s / 2 + 14;
+    const lab = (y, text, x) => `<path d="M${x} ${y}H${lx - 3}" stroke="${DIM}" stroke-width=".7" stroke-dasharray="2 2"/>` + T(lx, y + 4, text, {anchor: 'start', size: 11, fill: '#1d1d1f'});
+    const tops = g.top.slice().reverse(); const labs = [];
+    tops.forEach((p, i) => { labs.push([yy + p.t * s / 2, `${f0(p.b)} × ${f0(p.t)}`, xc + p.b * s / 2]); yy += p.t * s; });
+    const yW = yy; yy += g.web_d * s;
+    labs.push([(yW + yy) / 2, `web ${f0(g.web_d)} × ${f0(g.web_t)}`, xc + Math.max(g.web_t * s, 1) / 2]);
+    g.bottom.forEach((p) => { labs.push([yy + p.t * s / 2, `${f0(p.b)} × ${f0(p.t)}`, xc + p.b * s / 2]); yy += p.t * s; });
+    let last = -1e9;
+    for (const [y, t, x] of labs) { const yy2 = Math.max(y, last + 14); out += lab(yy2, t, x); last = yy2; }
+    if (hole) {
+      const [st, L] = hole;
+      out += `<rect x="${xc - 7}" y="${yW + st * s}" width="14" height="${L * s}" fill="url(#hatch)" stroke="${RED}" stroke-width=".8"/>`;
+      out += T(xc - 12, yW + (st + L / 2) * s + 4, `ineffective ${f0(L)}`, {anchor: 'end', fill: RED, size: 10.5, weight: 600});
+    }
+    if (o.yna != null) {
+      const yn = yT + (gd - o.yna) * s;
+      out += `<path d="M${xc - maxW * s / 2 - 10} ${yn}H${xc + 40}" stroke="${GRN}" stroke-width="1" stroke-dasharray="6 3"/>` + T(xc - maxW * s / 2 - 12, yn + 4, 'NA', {anchor: 'end', fill: GRN, italic: true, size: 10.5});
+    }
+    const xd = Math.max(26, xc - maxW * s / 2 - 22);
+    out += `<g stroke="${DIM}" stroke-width="1"><path d="M${xd - 5} ${yT}H${xd + 5}M${xd - 5} ${yT + gd * s}H${xd + 5}" opacity=".6"/><path d="M${xd} ${yT + 1}V${yT + gd * s - 1}" marker-start="url(#ar)" marker-end="url(#ar)"/></g>`
+      + `<text transform="translate(${xd - 6} ${yT + gd * s / 2}) rotate(-90)" font-size="11" fill="${DIM}" text-anchor="middle" font-family="Segoe UI,system-ui">depth ${f0(gd)}</text>`;
+    return out + '</svg>';
+  }
+
+  function fyBars(bands, fu, W = 300) {
+    const H = 120, max = fu * 1.05, bw = 54, gap = 22, x0 = 24, sc = (H - 34) / max;
+    let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">`;
+    const items = [['t < 20', bands[0], STEEL], ['20–40', bands[1], STEEL], ['t > 40', bands[2], STEEL], ['fu', fu, OR]];
+    items.forEach(([lab, v, c], i) => { const x = x0 + i * (bw + gap), h = v * sc;
+      o += `<rect x="${x}" y="${H - 20 - h}" width="${bw}" height="${h}" rx="5" fill="${c}" opacity="${i === 3 ? .85 : .55 + i * .12}"/>` + T(x + bw / 2, H - 24 - h, `${v}`, {fill: '#1d1d1f', weight: 600}) + T(x + bw / 2, H - 6, lab, {size: 10.5}); });
+    return o + '</svg>';
+  }
+
+  function concreteCube(c, W = 300) {
+    const H = 120;
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}
+      <path d="M40 34l40-18 40 18v52l-40 18-40-18z" fill="url(#conc)" stroke="${CONC_D}"/><path d="M40 34l40 18 40-18M80 52v52" fill="none" stroke="${CONC_D}"/>
+      ${T(80, 116, c.grade, {weight: 700, fill: '#1d1d1f', size: 12})}
+      ${T(150, 40, `fck  ${c.fck} MPa`, {anchor: 'start', fill: '#1d1d1f', size: 12})}${T(150, 62, `fctm  ${c.fctm} MPa`, {anchor: 'start', size: 12})}
+      ${T(150, 84, `Ecm  ${f0(c.Ecm)} MPa`, {anchor: 'start', size: 12})}${T(150, 104, 'IRC:112 Table 6.5', {anchor: 'start', size: 10})}</svg>`;
+  }
+
+  function studWeld(d, W = 300) {
+    const H = 130;
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}
+      <rect x="14" y="96" width="120" height="12" fill="url(#stl)" stroke="${STEEL_D}"/>
+      <path d="M50 96V40M98 96V40" stroke="#6e6e73" stroke-width="7"/><rect x="40" y="32" width="20" height="9" rx="2" fill="#6e6e73"/><rect x="88" y="32" width="20" height="9" rx="2" fill="#6e6e73"/>
+      ${T(74, 22, `studs fu ${d.stud_fu} · fy ${d.stud_fy}`, {size: 10.5, fill: '#1d1d1f'})}
+      <rect x="170" y="96" width="120" height="12" fill="url(#stl)" stroke="${STEEL_D}"/><rect x="224" y="24" width="12" height="72" fill="url(#stl)" stroke="${STEEL_D}"/>
+      <path d="M224 96l-14 0 14-14zM236 96l14 0-14-14z" fill="${OR}"/>
+      ${T(230, 16, `fillet weld fu ${d.weld_fu} · γmw ${d.gamma_mw}`, {size: 10.5, fill: '#1d1d1f'})}</svg>`;
+  }
+
+  /* Welcome illustration: composite girder bridge over a river. */
+  function hero(W = 1100) {
+    const H = 250;
+    let o = `<svg class="art" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax slice">
+      <defs><linearGradient id="hs" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eaf3ff" stop-opacity="0"/><stop offset="1" stop-color="#dcebff"/></linearGradient>
+      <linearGradient id="riv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9cc7f5"/><stop offset="1" stop-color="#5fa0e8"/></linearGradient>
+      <linearGradient id="gird" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3d9bff"/><stop offset="1" stop-color="#0060c7"/></linearGradient>
+      <pattern id="hc" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#ebe7e0"/><circle cx="3" cy="4" r=".9" fill="#b9b2a6"/><circle cx="10" cy="10" r=".7" fill="#b9b2a6"/></pattern></defs>
+      <rect width="${W}" height="${H}" fill="url(#hs)"/>
+      <path d="M0 175 C150 130 260 150 380 160 S640 120 760 150 S980 140 ${W} 150 V${H} H0z" fill="#d9e8d4"/>
+      <path d="M0 195 C200 170 330 185 470 190 S760 170 900 185 S1040 180 ${W} 182 V${H} H0z" fill="#c4dcbc"/>
+      <path d="M260 ${H} C320 215 420 205 550 205 S800 215 860 ${H}z" fill="url(#riv)"/>
+      <path d="M330 232 h60 M470 222 h80 M640 236 h50" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
+    // piers
+    for (const x of [380, 720]) o += `<path d="M${x - 16} 120h32l-6 ${H - 120}h-20z" fill="url(#hc)" stroke="#a8a196"/><rect x="${x - 28}" y="112" width="56" height="10" rx="2" fill="url(#hc)" stroke="#a8a196"/>`;
+    o += `<path d="M60 112h48v${H - 112}h-48z M992 112h48v${H - 112}h-48z" fill="url(#hc)" stroke="#a8a196"/>`;
+    // girders + deck
+    o += `<rect x="60" y="86" width="980" height="26" fill="url(#gird)"/>`;
+    for (let x = 90; x < 1040; x += 38) o += `<path d="M${x} 88v22" stroke="#fff" stroke-width="1.2" opacity=".45"/>`;
+    o += `<rect x="50" y="76" width="1000" height="11" rx="2" fill="url(#hc)" stroke="#a8a196"/><rect x="50" y="64" width="1000" height="12" fill="none" stroke="#a8a196"/>`;
+    for (let x = 58; x < 1050; x += 22) o += `<path d="M${x} 64v12" stroke="#b9b2a6" stroke-width="1.5"/>`;
+    // vehicles
+    o += `<g transform="translate(520 42)"><rect width="62" height="22" rx="3" fill="#ff7a1a"/><rect x="62" y="6" width="22" height="16" rx="3" fill="#ff9a4d"/><rect x="66" y="9" width="10" height="6" rx="1" fill="#fff" opacity=".8"/><circle cx="14" cy="23" r="5" fill="#3a3a3c"/><circle cx="48" cy="23" r="5" fill="#3a3a3c"/><circle cx="74" cy="23" r="5" fill="#3a3a3c"/></g>
+      <g transform="translate(250 52)"><rect width="40" height="12" rx="5" fill="#34c759"/><rect x="8" y="-6" width="22" height="9" rx="3" fill="#34c759"/><circle cx="9" cy="13" r="3.6" fill="#3a3a3c"/><circle cx="31" cy="13" r="3.6" fill="#3a3a3c"/></g>
+      <g transform="translate(820 52)"><rect width="40" height="12" rx="5" fill="#0a84ff"/><rect x="10" y="-6" width="20" height="9" rx="3" fill="#0a84ff"/><circle cx="9" cy="13" r="3.6" fill="#3a3a3c"/><circle cx="31" cy="13" r="3.6" fill="#3a3a3c"/></g>`;
+    // section bubble
+    o += `<g transform="translate(905 6)"><rect width="150" height="54" rx="12" fill="#fff" opacity=".92" stroke="rgba(60,60,67,.12)"/><rect x="18" y="12" width="64" height="6" fill="url(#hc)" stroke="#a8a196"/><path d="M36 18h28v3h-12.5v18H64v3H36v-3h12.5V21H36z" fill="#0a84ff"/><text x="92" y="27" font-size="10.5" fill="#1d1d1f" font-family="Segoe UI,system-ui" font-weight="600">IRC 22</text><text x="92" y="41" font-size="10" fill="#6e6e73" font-family="Segoe UI,system-ui">composite</text></g>`;
+    return o + '</svg>';
+  }
+
+  function emptyArt() {
+    return `<svg class="art" width="160" height="96" viewBox="0 0 160 96"><rect x="10" y="30" width="140" height="10" rx="2" fill="#ebe7e0" stroke="#a8a196"/><rect x="10" y="40" width="140" height="16" fill="#0a84ff" opacity=".85"/><path d="M30 56l-8 14h16zM130 56l-8 14h16z" fill="#ff7a1a"/><circle cx="128" cy="22" r="14" fill="#34c759"/><path d="M121 22l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+  }
+
+  return {deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
+})();

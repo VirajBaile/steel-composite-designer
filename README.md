@@ -25,9 +25,10 @@ Each module has its own tests and a QA pack (calc-sheet PDF + Excel comparison):
     python -m venv .venv && .venv\Scripts\activate
     pip install -e .[dev]
     pytest -q
-    python -m scd.gui.app
+    python -m scd.app.main            # app window (Edge WebView2)
+    python -m scd.app.main --browser  # same UI in your browser
 
-Use the python.org Python (3.11 to 3.14), not Anaconda: Anaconda's MSVC runtime stops PySide6 loading.
+Use the python.org Python (3.11 to 3.14), not Anaconda. The window is Edge WebView2 through pywebview, the same as SOFiSTiK Viewer.
 
 ## Build the .exe (Windows)
 
