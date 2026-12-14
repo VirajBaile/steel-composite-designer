@@ -211,4 +211,4 @@ def test_meta_lists_check_modules_ready():
     from scd.app.session import Session
     m = Session().meta()
     ready = [x["number"] for x in m["modules"] if x["ready"]]
-    assert ready == list(range(1, 11)) and m["check_groups"]
+    assert ready == list(range(1, 16)) and m["check_groups"]

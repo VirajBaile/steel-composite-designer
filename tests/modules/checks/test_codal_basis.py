@@ -31,7 +31,7 @@ def test_empty_and_hogging_records_also_cite_and_justify():
     loc.combos["Rare"] = []
     loc.combos["Fatigue"] = []
     r = run_checks(p)
-    recs = [x for locs in r.results.values() for x in locs[loc.name]]
+    recs = [x for locs in r.results.values() for x in locs.get(loc.name, [])]
     keys = {x.key for x in recs}
     assert {"sls_none", "fat_none", "flex_uls"} <= keys
     for x in recs:

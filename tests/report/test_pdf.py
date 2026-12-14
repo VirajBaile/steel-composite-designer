@@ -70,7 +70,7 @@ def test_pdf_design_forces_chapter(tmp_path):
     text = "\n".join(pg.extract_text() for pg in PdfReader(out).pages)
     for s in ("4. Design forces", "Moment-y", "Mid span: section Mid", "12,345.0", "8,765.0",
               "4,245.0",            # 12345 - 1.35*4000 - 1.35*2000
-              "No combination forces entered", "13. Code references",
+              "No combination forces entered", "18. Code references",
               "PP83-PP84  |  Steel Composite Designer v"):
         assert s in text, s
 

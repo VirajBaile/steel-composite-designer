@@ -1,0 +1,117 @@
+"""Module 14: intermediate cross-frame bracing, two equal angles back to back (IRC:24-2010 cl. 506, 507, 509.3.4)."""
+from __future__ import annotations
+
+import math
+
+from scd.core.records import CalcRecord
+from scd.materials.is2062 import fy as fy_of
+
+from . import formulas as F
+from .bolts import bolt_values
+from .common import chk, info
+
+NAME = "Intermediate cross frame"
+ALPHA_C = 0.49   # buckling class c for angles (IRC:24 Table 10)
+
+
+def angle_props(b: float, t: float) -> dict:
+    """Equal angle from its leg and thickness (root radius ignored): area, centroid and I about the leg axes."""
+    A = t * (2 * b - t)
+    c = (b * b + b * t - t * t) / (2 * (2 * b - t))
+    I = (t * (b - c) ** 3 + b * c ** 3 - (b - t) * (c - t) ** 3) / 3
+    return {"A": A, "c": c, "I": I}
+
+
+def double_angle(b: float, t: float, gap: float) -> dict:
+    a = angle_props(b, t)
+    A = 2 * a["A"]
+    Ix = 2 * a["I"]                                      # axis normal to the gusset (legs in line)
+    Iy = 2 * (a["I"] + a["A"] * (a["c"] + gap / 2) ** 2)  # axis through the gusset
+    return {"A1": a["A"], "c": a["c"], "I1": a["I"], "A": A, "rx": math.sqrt(Ix / A), "ry": math.sqrt(Iy / A),
+            "rmin": math.sqrt(min(Ix, Iy) / A)}
+
+
+def forces(inp, flange_area: float, fy_flange: float) -> dict:
+    pz = inp.br_pz33 * (inp.br_vb / 33.0) ** 2
+    wind = pz * inp.br_G * inp.br_Cd * inp.br_depth / 1e3 * inp.br_spacing / 1e3 / 1e3     # kN per frame
+    Pf = flange_area * fy_flange / inp.gamma_m0 / 1e3
+    restraint = 0.025 * Pf
+    total = inp.br_centrifugal + inp.br_gamma_r * restraint + inp.br_gamma_w * wind
+    theta = math.atan(inp.br_frame_h / inp.br_girder_spacing)
+    diag = total / (max(inp.br_diagonals, 1) * math.cos(theta))
+    return {"pz": pz, "wind": wind, "Pf": Pf, "restraint": restraint, "total": total, "theta": math.degrees(theta),
+            "diag": diag}
+
+
+def _member(key: str, title: str, inp, N: float, L: float, E: float) -> list[CalcRecord]:
+    b, t = inp.br_angle_b, inp.br_angle_t
+    da = double_angle(b, t, inp.br_gusset_t)
+    fy, fu, gm0, gm1 = inp.br_fy, inp.br_fu, inp.gamma_m0, inp.gamma_m1
+    lam = L / da["rmin"]
+    fcd = F.fcd(fy, lam, E, ALPHA_C, gm0)
+    Pd = da["A"] * fcd / 1e3
+    recs = [chk(f"{key}_comp", f"{title}: compression (buckling)", ("compression_design", "slenderness"),
+                "P ≤ Pd = Ae fcd; fcd for class c, KL = L",
+                {"2 ISA": (b, "mm"), "t": (t, "mm"), "A": (da["A"], "mm2"), "r min": (da["rmin"], "mm"), "KL": (L, "mm"),
+                 "KL/r": (lam, ""), "fcd": (fcd, "MPa")}, N, "kN", Pd,
+                note="Angle properties from b and t (root radius ignored, within about 2 percent of IS 808).",
+                basis="IRC:24 cl. 507.1.2: fcd = χ fy/γm0 with the imperfection factor of buckling class c for angles "
+                      "(Table 10); K = 1.0 for a bolted member pinned at both ends (cl. 507.2); r about the weaker axis of the "
+                      "pair with the gusset between the angles.")]
+    Tdg = da["A"] * fy / gm0 / 1e3
+    recs.append(chk(f"{key}_ten_y", f"{title}: tension, yielding of gross section", ("tension_yield",), "T ≤ Ag fy / γm0",
+                    {"Ag": (da["A"], "mm2"), "fy": (fy, "MPa")}, N, "kN", Tdg,
+                    basis="IRC:24 cl. 506.1.1 (the bracing is reversible: wind acts from either side)."))
+    do = inp.bolt_d + inp.hole_clear
+    An = da["A"] - 2 * do * t
+    nb = int(inp.br_bolts)
+    alpha = 0.6 if nb <= 2 else (0.7 if nb == 3 else 0.8)
+    Tdn = alpha * An * fu / gm1 / 1e3
+    recs.append(chk(f"{key}_ten_r", f"{title}: tension, rupture of net section", ("tension_rupture",),
+                    "T ≤ α An fu / γm1; α = 0.6 (1-2 bolts), 0.7 (3), 0.8 (≥ 4)",
+                    {"An": (An, "mm2"), "bolts in line": (nb, ""), "α": (alpha, ""), "fu": (fu, "MPa")}, N, "kN", Tdn,
+                    basis="IRC:24 cl. 506.1.2.3/506.1.2.4: angles connected by one leg, preliminary rupture strength with α "
+                          "for the number of bolts in the end connection; An = gross area less one hole in each angle."))
+    bv = bolt_values(inp, inp.bolt_d, min(inp.br_gusset_t, 2 * t), 40.0, 2.5 * inp.bolt_d + 5, fu)
+    recs.append(chk(f"{key}_bolts", f"{title}: end bolts (bearing type)", ("bolt_shear", "bolt_bearing"),
+                    "P ≤ n Vdb", {"bolts": (nb, ""), "Vdsb": (bv["Vdsb"], "kN"), "Vdpb": (bv["Vdpb"], "kN")}, N, "kN",
+                    nb * bv["Vdb"],
+                    basis="IRC:24 cl. 512.5.5: double shear through the gusset; bearing on the thinner of the gusset and "
+                          "the two angle legs, e = 40 mm."))
+    Ag_g = 2 * (b + 20) * inp.br_gusset_t
+    An_g = (2 * b - 2 * do) * inp.br_gusset_t
+    fyg = fy_of("E250", inp.br_gusset_t) if inp.br_fy <= 250 else inp.br_fy
+    Tg = min(Ag_g * fyg / gm0, 0.9 * An_g * inp.br_fu / gm1) / 1e3
+    recs.append(chk(f"{key}_gusset", f"{title}: gusset plate", ("tension_yield", "tension_rupture"),
+                    "T ≤ min(Ag fy/γm0, 0.9 An fu/γm1)", {"t": (inp.br_gusset_t, "mm"), "Ag": (Ag_g, "mm2"), "An": (An_g, "mm2")},
+                    N, "kN", Tg,
+                    basis="IRC:24 cl. 506.1.1 and 506.1.2.1 on the gusset section across the angle legs (as the design "
+                          "note)."))
+    return recs
+
+
+def run_bracing(inp, design, flange_area: float, fy_flange: float) -> list[CalcRecord]:
+    f = forces(inp, flange_area, fy_flange)
+    recs = [info("br_forces", "Lateral force on each cross frame", ("restraint_force", "lateral_bracing", "wind_load", "load_factors"),
+                 "F = Fc + γr x 2.5 % Pf + γw x Pz G CD h s; Pz = Pz(33) (Vb/33)²",
+                 {"Pz": (f["pz"], "N/m2"), "G": (inp.br_G, ""), "CD": (inp.br_Cd, ""), "h": (inp.br_depth, "mm"),
+                  "s": (inp.br_spacing, "mm"), "wind per frame": (f["wind"], "kN"), "Pf = Af fy/γm0": (f["Pf"], "kN"),
+                  "2.5 % Pf": (f["restraint"], "kN"), "γr": (inp.br_gamma_r, ""), "γw": (inp.br_gamma_w, ""),
+                  "centrifugal": (inp.br_centrifugal, "kN")}, f["total"], "kN",
+                 basis="IRC:24 cl. 509.3.4 / 508.11.4: a lateral restraint resists 2.5 percent of the maximum force in the "
+                       "compression flange (taken as the flange capacity Af fy/γm0, which bounds it). Wind on the "
+                       "superstructure by IRC:6 cl. 209.3 (F = Pz A G CD, Pz scaled from the 33 m/s table by (Vb/33)²) on the "
+                       "exposed depth over one frame spacing. Factors as the design note (1.5 on wind, 1.15 on the "
+                       "restraint force).")]
+    recs += _member("br_top", "Top lateral member", inp, f["total"], inp.br_girder_spacing, design.Es)
+    L_d = math.hypot(inp.br_girder_spacing, inp.br_frame_h)
+    recs.append(info("br_diag_force", "Force in each diagonal", ("geometry",), "N = F / (n cos θ)",
+                     {"F": (f["total"], "kN"), "n": (inp.br_diagonals, ""), "θ": (f["theta"], "deg"), "L": (L_d, "mm")},
+                     f["diag"], "kN",
+                     basis="Statics of the frame: the diagonals carry the horizontal shear F between the girders; with an X "
+                           "frame both diagonals share it (n = 2), one in tension and one in compression."))
+    recs += _member("br_diag", "Diagonal", inp, f["diag"], L_d, design.Es)
+    return recs
+
+
+__all__ = ["run_bracing", "angle_props", "double_angle", "forces", "NAME"]

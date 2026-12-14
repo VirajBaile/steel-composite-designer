@@ -1,4 +1,4 @@
-"""Design checks of the composite I-girder: Modules 4 to 10 (IRC:22-2015, IRC:SP:120-2018, IRC:24-2010)."""
+"""Design checks of the composite I-girder: Modules 4 to 15 (IRC:22-2015, IRC:SP:120-2018, IRC:24-2010)."""
 from scd.core.module import ModuleInfo, ModuleStatus
 from scd.core.references import cite
 
@@ -15,4 +15,9 @@ MODULES = (
     _m("shear_studs", "Shear Connectors", "connector_static", "connector_uls", "transverse_shear"),
     _m("stiffeners", "Web Stiffeners", "int_stiffener", "bearing_stiffener"),
     _m("welds", "Web-Flange Welds", "weld_shear_flow"),
+    _m("splice", "Splices", "flange_splice", "web_splice", "hsfg"),
+    _m("tension_flange", "Tension Flange at Splice", "holes_tension"),
+    _m("cross_girder", "End Cross Girder", "shear_steel", "ltb_strength", "bearing_stiffener"),
+    _m("bracing", "Cross Frame Bracing", "restraint_force", "compression_design", "wind_load"),
+    _m("seismic_stopper", "Seismic Stoppers", "seismic_coeff", "shear_steel", "weld_combined"),
 )

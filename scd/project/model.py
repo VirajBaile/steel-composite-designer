@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from scd.modules.checks.inputs import CheckInputs
 from scd.modules.design_data.model import DesignData
 from scd.modules.forces.model import Forces, default_forces
+from scd.modules.forces.pp83 import placeholder_forces
 from scd.modules.section_properties.geometry import Deck, IGirder, Plate
 
 
@@ -50,5 +51,6 @@ class Project:
                 "Mid": IGirder([Plate(600, 25)], 2275, 20, [Plate(800, 25), Plate(750, 25)]),
             },
         )
-        p.forces = default_forces(p.sections)
+        # Placeholder forces from the PP83-PP84-A design note, so a new project shows working tables and checks.
+        p.forces = placeholder_forces() if set(p.sections) >= {"End", "Mid"} else default_forces(p.sections)
         return p

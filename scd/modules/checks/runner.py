@@ -1,9 +1,10 @@
-"""Runs Modules 4 to 10 for every force location of a project."""
+"""Runs Modules 4 to 15: per force location, then the components that are not tied to a location."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from scd.core.records import CalcRecord, Verdict
+from scd.materials.is2062 import fy as fy_of
 
 from . import MODULES
 from .connectors import is_end_zone, run_connectors
@@ -13,6 +14,11 @@ from .sls import run_sls
 from .stiffeners import run_bearing, run_intermediate, run_web_thickness
 from .uls import run_flexure, run_shear, shear_strength
 from .welds import run_welds
+from .bracing import NAME as BRACING, run_bracing
+from .cross_girder import NAME as CROSS_GIRDER, run_cross_girder
+from .splice import is_splice, run_splice, splice_set
+from .stopper import run_stoppers
+from .tension_flange import run_tension_flange
 
 ORDER = [m.key for m in MODULES]
 
@@ -22,6 +28,7 @@ class ChecksResult:
     locations: list[str]
     results: dict[str, dict[str, list[CalcRecord]]] = field(default_factory=dict)   # module -> location -> records
     errors: list[str] = field(default_factory=list)
+    components: list[str] = field(default_factory=list)   # result keys that are not force locations
 
     def summary(self) -> list[dict]:
         """Worst utilisation per module and location."""
@@ -56,12 +63,14 @@ def _deflection_location(locs):
 def run_checks(project) -> ChecksResult:
     f = project.forces
     locs = [l for l in f.locations if l.section in project.sections]
-    res = ChecksResult([l.name for l in locs], {k: {} for k in ORDER})
+    res = ChecksResult([l.name for l in locs], {k: {} for k in ORDER},
+                       components=[CROSS_GIRDER, BRACING, "Longitudinal stoppers", "Transverse stoppers"])
     if not locs:
         res.errors.append("Add at least one force location in Design Forces.")
         return res
     inp = project.checks
     sup, dfl = _support_location(locs), _deflection_location(locs)
+    splices = [l for l in locs if is_splice(l.name)]
     reaction = inp.support_reaction or max(
         (abs(l.design_row(r).Vz) for l in locs for t in ("ULS", "Seismic") for r in l.combos.get(t, [])), default=0.0)
     for loc in locs:
@@ -77,8 +86,27 @@ def run_checks(project) -> ChecksResult:
                 st += run_bearing(ctx, reaction)
             res.results["stiffeners"][loc.name] = st
             res.results["welds"][loc.name] = run_welds(ctx)
+            if is_splice(loc.name):
+                k = splice_set(splices.index(loc))
+                res.results["splice"][loc.name] = run_splice(ctx, k)
+                res.results["tension_flange"][loc.name] = run_tension_flange(ctx, k, project.design)
         except (ValueError, ZeroDivisionError) as e:
             res.errors.append(f"{loc.name}: {e}")
+    grade = next(iter(project.sections.values())).grade
+    try:
+        res.results["cross_girder"][CROSS_GIRDER] = run_cross_girder(inp, project.design, grade)
+    except (ValueError, ZeroDivisionError) as e:
+        res.errors.append(f"{CROSS_GIRDER}: {e}")
+    try:
+        g = project.sections[dfl.section]
+        res.results["bracing"][BRACING] = run_bracing(inp, project.design, sum(p.b * p.t for p in g.top),
+                                                      fy_of(g.grade, g.t_top))
+    except (ValueError, ZeroDivisionError) as e:
+        res.errors.append(f"{BRACING}: {e}")
+    try:
+        res.results["seismic_stopper"].update(run_stoppers(inp, project.design, grade))
+    except (ValueError, ZeroDivisionError) as e:
+        res.errors.append(f"Seismic stoppers: {e}")
     return res
 
 

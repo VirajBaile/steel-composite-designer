@@ -28,8 +28,7 @@ from scd.project.model import Project, ProjectInfo
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "pp83_84a.sbd"
 
-PLANNED = [("splice", "Splices"), ("tension_flange", "Tension Flange at Splice"), ("cross_girder", "End Cross Girder"),
-           ("bracing", "Cross Frame Bracing"), ("seismic_stopper", "Seismic Stopper")]
+PLANNED: list[tuple[str, str]] = []   # every planned module of the I-girder is built (v0.8.0)
 
 
 def _fin(x):
@@ -235,9 +234,9 @@ class Session:
         p = self.project
         errs = p.forces.validate(p.sections) + p.checks.validate()
         if errs:
-            return {"errors": errs, "locations": [], "results": {}, "summary": []}
+            return {"errors": errs, "locations": [], "components": [], "results": {}, "summary": []}
         r = run_checks(p)
-        return {"errors": r.errors, "locations": r.locations, "summary": r.summary(),
+        return {"errors": r.errors, "locations": r.locations, "components": r.components, "summary": r.summary(),
                 "results": {mk: {loc: [record_dict(x) for x in recs] for loc, recs in by.items()}
                             for mk, by in r.results.items()}}
 
