@@ -285,5 +285,5 @@ html.dark .banner.bad{--badfg:#ff8a80}
 
 .rec .basis{margin-top:6px;padding:6px 10px;border-left:3px solid var(--acc,#4c8bf5);background:color-mix(in srgb,var(--acc,#4c8bf5) 7%,transparent);border-radius:4px;font-size:12px;line-height:1.5;color:var(--mut,#667)}
 .rec .basis b{color:var(--fg);margin-right:4px}
-.basis-t td{vertical-align:top;font-size:12.5px;line-height:1.45}
-.basis-t td:nth-child(1){width:26%} .basis-t td:nth-child(2){width:20%}
+.basis-t{width:100%;table-layout:fixed} .basis-t td,.basis-t th{white-space:normal;text-align:left;vertical-align:top;font-size:12.5px;line-height:1.45} .basis-t td:nth-child(4),.basis-t th:nth-child(4){width:110px;text-align:center}
+.basis-t th:nth-child(1){width:28%} .basis-t th:nth-child(2){width:20%}
