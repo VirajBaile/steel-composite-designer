@@ -1,6 +1,7 @@
 """Plate I-girder geometry inputs."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 
@@ -34,6 +35,9 @@ class IGirder:
 
     def validate(self) -> list[str]:
         errors: list[str] = []
+        nums = [self.web_d, self.web_t] + [v for p in self.top + self.bottom for v in (p.b, p.t)]
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in nums):
+            return ["All dimensions must be finite numbers."]
         if not self.top:
             errors.append("Add at least one top flange plate.")
         if not self.bottom:
@@ -64,6 +68,8 @@ class Deck:
 
     def validate(self) -> list[str]:
         errors = []
+        if not all(math.isfinite(v) for v in (self.b_eff, self.t, self.haunch, self.fck, self.Ecm)):
+            return ["Deck values must be finite numbers."]
         if self.b_eff <= 0:
             errors.append("Effective deck width must be greater than 0 mm.")
         if self.t <= 0:

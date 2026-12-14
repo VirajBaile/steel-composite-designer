@@ -64,3 +64,49 @@ def test_save_roundtrip(qtbot, pp83_file, tmp_path):
     w.save_project(out)
     assert not w.windowTitle().endswith("*")
     assert out.exists()
+
+
+def test_export_after_edit_uses_current_inputs(qtbot, pp83_file, tmp_path):
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.open_project(pp83_file)
+    w.run_calcs()
+    w.show_section("Mid")
+    w.section_form.web_t.setValue(30)
+    w.export_pdf(tmp_path / "n.pdf")
+    mid = next(r for r in w.reports if r.label == "Mid")
+    assert mid.girder.web_t == 30
+
+
+def test_run_refused_while_form_invalid(qtbot):
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.show_section("Mid")
+    w.section_form.web_t.setValue(0)
+    w.run_calcs()
+    assert w.reports == []
+    assert "Mid" in w.statusBar().currentMessage()
+
+
+def test_bad_types_in_file_do_not_crash(qtbot, pp83_file, monkeypatch):
+    import json
+    d = json.loads(pp83_file.read_text())
+    d["m_short"] = None
+    pp83_file.write_text(json.dumps(d))
+    warned = []
+    monkeypatch.setattr("scd.gui.main_window.QMessageBox.warning", lambda *a: warned.append(a[2]))
+    w = MainWindow()
+    qtbot.addWidget(w)
+    before = w.project
+    w.open_project(pp83_file)
+    assert warned and w.project is before
+
+
+def test_export_to_locked_path_shows_error(qtbot, tmp_path, monkeypatch):
+    warned = []
+    monkeypatch.setattr("scd.gui.main_window.QMessageBox.warning", lambda *a: warned.append(a[2]))
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.export_pdf(tmp_path / "no_such_dir" / "x.pdf")
+    w.save_project(tmp_path / "no_such_dir" / "x.sbd")
+    assert len(warned) == 2

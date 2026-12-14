@@ -53,3 +53,23 @@ def test_bad_json_refused(tmp_path):
 
 def test_default_project_has_end_and_mid():
     assert list(Project.default().sections) == ["End", "Mid"]
+
+
+@pytest.mark.parametrize("patch", [{"m_short": None}, {"m_short": "abc"}])
+def test_wrong_types_refused(tmp_path, patch):
+    f = tmp_path / "a.sbd"
+    save(_pp83(), f)
+    d = json.loads(f.read_text())
+    d.update(patch)
+    f.write_text(json.dumps(d))
+    with pytest.raises(ProjectFileError):
+        load(f)
+
+
+def test_numeric_strings_converted(tmp_path):
+    f = tmp_path / "a.sbd"
+    save(_pp83(), f)
+    d = json.loads(f.read_text())
+    d["sections"]["Mid"]["web_d"] = "2275"
+    f.write_text(json.dumps(d))
+    assert load(f).sections["Mid"].web_d == 2275.0

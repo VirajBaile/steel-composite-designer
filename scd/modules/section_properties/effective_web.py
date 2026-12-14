@@ -12,9 +12,10 @@ def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
 
     excess = d - 126 e tw; dc = ytop_steel - excess - t_top; strip starts at 0.4 dc.
     """
-    limit = 126.0 * epsilon(fy) * tw
-    if d <= limit:
+    from .classification import SectionClass, classify_web
+    if classify_web(d, tw, fy)[0] is not SectionClass.SLENDER:
         return None
+    limit = 126.0 * epsilon(fy) * tw
     excess = d - limit
     dc = ytop_steel - excess - t_top
     if dc <= 0:

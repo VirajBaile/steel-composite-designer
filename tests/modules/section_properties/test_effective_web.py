@@ -37,3 +37,15 @@ def test_revised_mid_steel():  # rows 450-458
 def test_revised_mid_composite():  # summary rows 724-731
     assert composite_props(MID, DECK, 15, HOLE_MID).I == pytest.approx(0.1385415312312786e12, rel=1e-9)
     assert composite_props(MID, DECK, 7.5, HOLE_MID).Ztop_deck == pytest.approx(0.16266464949089668e9, rel=1e-9)
+
+
+@pytest.mark.parametrize("tw,grade", [(12, "E350"), (25, "E410"), (16, "E250")])
+def test_web_exactly_at_limit_class_and_hole_agree(tw, grade):
+    from scd.materials.is2062 import epsilon, fy
+    from scd.modules.section_properties.classification import classify_web, SectionClass
+    f = fy(grade, tw)
+    d = 126 * epsilon(f) * tw
+    g = IGirder([Plate(600, 25)], d, tw, [Plate(800, 25)], grade=grade)
+    cls, _ = classify_web(d, tw, f)
+    hole = effective_web_hole(g, d / 2)
+    assert (cls is SectionClass.SLENDER) == (hole is not None)

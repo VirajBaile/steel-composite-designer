@@ -22,11 +22,28 @@ def _known(cls, d: dict) -> dict:
     return {k: v for k, v in d.items() if k in names}
 
 
+def _num(v) -> float:
+    if isinstance(v, bool) or v is None:
+        raise ValueError(f"expected a number, got {v!r}")
+    return float(v)
+
+
+def _plate(d: dict) -> Plate:
+    return Plate(b=_num(d["b"]), t=_num(d["t"]))
+
+
 def _girder(d: dict) -> IGirder:
     d = _known(IGirder, d)
-    d["top"] = [Plate(**_known(Plate, p)) for p in d.get("top", [])]
-    d["bottom"] = [Plate(**_known(Plate, p)) for p in d.get("bottom", [])]
+    d["top"] = [_plate(p) for p in d.get("top", [])]
+    d["bottom"] = [_plate(p) for p in d.get("bottom", [])]
+    d["web_d"], d["web_t"] = _num(d["web_d"]), _num(d["web_t"])
+    d["grade"] = str(d.get("grade", "E350"))
+    d["flange_type"] = str(d.get("flange_type", "welded"))
     return IGirder(**d)
+
+
+def _deck(d: dict) -> Deck:
+    return Deck(**{k: _num(v) for k, v in _known(Deck, d).items()})
 
 
 def save(p: Project, path: Path) -> None:
@@ -52,13 +69,13 @@ def load(path: Path) -> Project:
     try:
         base = Project.default()
         return Project(
-            info=ProjectInfo(**_known(ProjectInfo, d.get("info", {}))),
+            info=ProjectInfo(**{k: str(v) for k, v in _known(ProjectInfo, d.get("info") or {}).items()}),
             sections={k: _girder(v) for k, v in d.get("sections", {}).items()} or base.sections,
-            deck=Deck(**_known(Deck, d["deck"])) if "deck" in d else base.deck,
-            m_short=d.get("m_short", base.m_short),
-            m_long=d.get("m_long", base.m_long),
-            span_eff=d.get("span_eff", base.span_eff),
-            girder_spacing=d.get("girder_spacing", base.girder_spacing),
+            deck=_deck(d["deck"]) if "deck" in d else base.deck,
+            m_short=_num(d.get("m_short", base.m_short)),
+            m_long=_num(d.get("m_long", base.m_long)),
+            span_eff=_num(d.get("span_eff", base.span_eff)),
+            girder_spacing=_num(d.get("girder_spacing", base.girder_spacing)),
         )
-    except (TypeError, KeyError, AttributeError) as e:
+    except (TypeError, KeyError, AttributeError, ValueError) as e:
         raise ProjectFileError(f"{path.name} has missing or invalid data: {e}") from e

@@ -84,6 +84,7 @@ class MainWindow(QMainWindow):
         self.dirty = False
         self.reports: list[SectionReport] = []
         self.current_section: str | None = None
+        self.invalid: dict[str, str] = {}   # form name -> first error
 
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
@@ -96,7 +97,7 @@ class MainWindow(QMainWindow):
         for w in (self.info_form, self.section_form, self.deck_form, self.results_view):
             self.stack.addWidget(w)
         self.section_form.changed.connect(self._section_changed)
-        self.section_form.invalid.connect(lambda m: self.statusBar().showMessage(m))
+        self.section_form.invalid.connect(self._section_invalid)
 
         split = QSplitter()
         split.addWidget(self.tree)
@@ -191,12 +192,24 @@ class MainWindow(QMainWindow):
         self.section_form.set_girder(self.project.sections[name], self.project.deck)
         self.stack.setCurrentWidget(self.section_form)
 
+    def _section_invalid(self, msg: str):
+        if self.current_section is not None:
+            self.invalid[f"section {self.current_section}"] = msg
+        self.statusBar().showMessage(msg)
+
+    def _changed(self):
+        """Inputs changed: earlier results no longer describe the project."""
+        self.reports = []
+        self.results_view.show_reports([])
+        self._set_dirty(True)
+
     def _section_changed(self, g):
         if self.current_section is None:
             return
+        self.invalid.pop(f"section {self.current_section}", None)
         self.project.sections[self.current_section] = copy.deepcopy(g)
         self.statusBar().clearMessage()
-        self._set_dirty(True)
+        self._changed()
 
     def _info_changed(self):
         info = self.info_form.info()
@@ -209,13 +222,15 @@ class MainWindow(QMainWindow):
         deck = Deck(b_eff=f.b_eff.value(), t=f.t.value(), haunch=f.haunch.value(), fck=f.fck.value(), Ecm=f.Ecm.value())
         errs = deck.validate() + (["Modular ratios must be greater than 0."] if min(f.m_short.value(), f.m_long.value()) <= 0 else [])
         if errs:
+            self.invalid["deck"] = errs[0]
             self.statusBar().showMessage(errs[0])
             return
+        self.invalid.pop("deck", None)
         p = self.project
         p.deck, p.m_short, p.m_long = deck, f.m_short.value(), f.m_long.value()
         p.span_eff, p.girder_spacing = f.span.value(), f.spacing.value()
         self.statusBar().clearMessage()
-        self._set_dirty(True)
+        self._changed()
 
     # ----- sections
     def _add_section(self):
@@ -224,7 +239,7 @@ class MainWindow(QMainWindow):
             src = self.project.sections[self.current_section or next(iter(self.project.sections))]
             self.project.sections[name] = copy.deepcopy(src)
             self._build_tree()
-            self._set_dirty(True)
+            self._changed()
 
     def _rename_section(self):
         old = self.current_section
@@ -235,53 +250,68 @@ class MainWindow(QMainWindow):
             self.project.sections = {(new if k == old else k): v for k, v in self.project.sections.items()}
             self.current_section = new
             self._build_tree()
-            self._set_dirty(True)
+            self._changed()
 
     def _delete_section(self):
         if self.current_section and len(self.project.sections) > 1:
             del self.project.sections[self.current_section]
             self.current_section = None
             self._build_tree()
-            self._set_dirty(True)
+            self._changed()
 
     # ----- actions
-    def run_calcs(self):
+    def run_calcs(self) -> bool:
         p = self.project
+        if self.invalid:
+            where, msg = next(iter(self.invalid.items()))
+            self.statusBar().showMessage(f"Cannot run: fix {where} first. {msg}")
+            return False
         try:
             self.reports = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()]
         except ValueError as e:
+            self.reports = []
             self.statusBar().showMessage(f"Cannot run: {e}")
-            return
+            return False
         self.results_view.show_reports(self.reports)
         self.stack.setCurrentWidget(self.results_view)
         self.statusBar().showMessage("Section Properties calculated.", 5000)
+        return True
 
     def new_project(self):
         if self._confirm_discard():
-            self.project, self.path = Project.default(), None
+            self.project, self.path, self.invalid = Project.default(), None, {}
             self._load_into_ui()
 
     def open_project(self, path: Path):
         try:
-            self.project = load(Path(path))
+            project = load(Path(path))
         except ProjectFileError as e:
             QMessageBox.warning(self, APP_NAME, str(e))
             return
-        self.path = Path(path)
+        self.project, self.path, self.invalid = project, Path(path), {}
         self._load_into_ui()
         self._remember(self.path)
 
     def save_project(self, path: Path):
-        save(self.project, Path(path))
+        try:
+            save(self.project, Path(path))
+        except OSError as e:
+            QMessageBox.warning(self, APP_NAME, f"Could not save {Path(path).name}: {e}")
+            return
         self.path = Path(path)
         self._set_dirty(False)
         self._remember(self.path)
 
     def export_pdf(self, path: Path):
         from scd.report.pdf import build_pdf
-        if not self.reports:
-            self.run_calcs()
-        build_pdf(self.project, self.reports, Path(path))
+        if not self.run_calcs():   # always from the current inputs
+            QMessageBox.warning(self, APP_NAME, self.statusBar().currentMessage())
+            return
+        try:
+            build_pdf(self.project, self.reports, Path(path))
+        except OSError as e:
+            QMessageBox.warning(self, APP_NAME, f"Could not write {Path(path).name}: {e}")
+            return
         self.statusBar().showMessage(f"Report written to {path}", 5000)
 
     # ----- dialogs

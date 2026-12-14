@@ -50,3 +50,8 @@ def test_zero_web_thickness_is_rejected():
 
 def test_missing_flange_is_rejected():
     assert IGirder([], 2275, 20, [Plate(800, 25)]).validate()
+
+
+def test_nan_plate_rejected():
+    g = IGirder([Plate(float("nan"), 25)], 2275, 20, [Plate(800, 25)])
+    assert g.validate()
