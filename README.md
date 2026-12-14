@@ -26,6 +26,8 @@ Each module has its own tests and a QA pack (calc-sheet PDF + Excel comparison):
     pytest -q
     python -m scd.gui.app
 
+Use the python.org Python (3.11 to 3.14), not Anaconda: Anaconda's MSVC runtime stops PySide6 loading.
+
 ## Build the .exe (Windows)
 
     powershell -ExecutionPolicy Bypass -File packaging\build.ps1
