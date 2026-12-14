@@ -133,7 +133,7 @@ function ribbon() {
     p = grp('Inputs', tb('go:dd:geometry', 'geometry', 'Geometry', 'Spans, girders, deck width', S.page === 'dd:geometry') + tb('go:dd:deck', 'deck', 'Deck slab', 'Slab, deck sheet, modular ratios', S.page === 'dd:deck')
         + tb('go:dd:materials', 'steel', 'Materials', 'Concrete and structural steel', S.page === 'dd:materials') + tb('go:dd:connections', 'studs', 'Studs & welds', 'Shear studs, rebar and welds', S.page === 'dd:connections'))
       + grp('Girder being designed', tb('girder:inner', 'inner', 'Inner', 'Design an inner girder', g === 'inner') + tb('girder:outer', 'outer', 'Outer', 'Design an outer (edge) girder', g === 'outer'))
-      + grp('Codes', `<div class="rnote">Effective width to <b>IRC:22 cl. 603.2.1</b>, concrete to <b>IRC:112 Table 6.5</b>, steel to <b>IS 2062</b>, welds to <b>IRC:24 cl. 512.4.5</b>. Values update as you type.</div>`);
+      + grp('Codes', `<div class="rnote">Effective width to <b>IRC:22 cl. 603.2.1</b>, concrete to <b>IRC:112 Table 6.5</b>, steel to <b>IS 2062 Table 2</b>, welds to <b>IRC:24 cl. 512.4.5.1.1</b>, modular ratios to <b>IRC:22 cl. 604.3</b>. Values update as you type.</div>`);
   } else if (S.tab === 'sec') {
     const names = Object.keys(st.project.sections), cur = curSection();
     p = grp('Sections', names.map((n) => tb('go:sec:' + n, 'section', n, 'Edit section ' + n, S.page === 'sec:' + n)).join(''))
@@ -143,7 +143,7 @@ function ribbon() {
     const res = st.results;
     p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
       + (res ? grp('Section', res.sections.map((r) => tb('res:' + r.label, 'section', r.label, 'Results for ' + r.label, S.resSec === r.label)).join('')) : '')
-      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22 Fig. 4b)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
+      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'report') {
     p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
@@ -306,7 +306,7 @@ function pResults() {
   return head('results', 'Results', 'Module 2 · Section properties and classification', chips)
     + `<div class="grid2" style="grid-template-columns:1fr 1.25fr">
       <div class="card"><h2>${icon('section', 18)} ${esc(r.label)} section</h2><div class="sketch">${SK.girder(r.girder, {deck: r.deck, hole: S.resView === 'revised' ? r.hole : null, yna: steel.yna, width: 430, height: 430})}</div>
-        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22 Fig. 4b). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
+        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
       <div><div class="card"><h2>${icon('classify', 18)} Classification</h2><div class="bigclass"><div><div class="mut">Section class for design</div><div class="cls">${r.class}</div></div>
           ${r.class !== r.class_original ? `<span class="pill info">as built: ${r.class_original}</span>` : ''}</div>
           <div class="ladder">${LADDER.map((l) => `<span class="${l === r.class ? 'on' : ''}">${l}</span>`).join('')}</div>
@@ -331,13 +331,13 @@ function classCard(r) {
       body += `<tr class="${x.applies ? 'gov' : 'ref'}">${i === 0 ? `<td rowspan="${rows.length}" class="el">${el}</td>` : ''}${firstOfPart ? `<td rowspan="${partSpan}" class="pt">${x.part}</td>` : ''}<td>${x.case}${x.applies ? ' <span class="pill ok" style="margin-left:4px">used</span>' : ''}</td><td class="c">${x.ratio}</td>${lim}</tr>`;
     });
   }
-  const tbl = `<table class="tbl ctbl"><thead><tr><th rowspan="2">Element</th><th rowspan="2" colspan="2" class="c">Compression element</th><th rowspan="2" class="c">Ratio</th><th colspan="3" class="c">Limit for class (IRC:24 Table 2)</th></tr>
+  const tbl = `<table class="tbl ctbl"><thead><tr><th rowspan="2">Element</th><th rowspan="2" colspan="2" class="c">Compression element</th><th rowspan="2" class="c">Ratio</th><th colspan="3" class="c">Limit for class (IRC:22-2015 Table 2)</th></tr>
     <tr><th>1 · Plastic</th><th>2 · Compact</th><th>3 · Semi-Compact</th></tr></thead><tbody>${body}</tbody></table>`;
   const sum = `<table class="tbl" style="margin-top:14px"><thead><tr><th>Element</th><th>t <span class="u">mm</span></th><th>f<sub>y</sub> <span class="u">MPa</span></th><th>ε</th><th>b or d <span class="u">mm</span></th><th>b/t</th><th class="c">Steel stage</th><th class="c">Composite stage</th></tr></thead><tbody>`
     + t.summary.map((x) => `<tr><td>${x.element}</td><td>${f0(x.t)}</td><td>${f0(x.fy)}</td><td>${f4(x.eps)}</td><td>${f1(x.b)}</td><td>${f2(x.ratio)}</td><td class="c">${clsPill(x.steel)}</td><td class="c">${clsPill(x.composite)}${x.element === 'Top flange' ? ' *' : ''}</td></tr>`).join('')
     + `<tr class="tot"><td colspan="6">Section classification</td><td class="c">${clsPill(t.overall[0])}</td><td class="c">${clsPill(t.overall[1])}</td></tr></tbody></table>`;
-  return `<div class="card"><h2>${icon('classify', 18)} Section classification <span class="hint">${esc(r.label)} section · ${r.girder.flange_type} flanges</span></h2>${tbl}${sum}
-    <div class="note" style="margin-top:10px">* IRC:22-2015 cl. 603.1.3: a compression flange restrained by the concrete deck through shear connectors spaced as cl. 606.9 may be taken as Class 1, so the top flange is Plastic in the composite stage. The bottom flange is in tension under sagging and is not classified.</div></div>`;
+  return `<div class="card"><h2>${icon('classify', 18)} Section classification <span class="hint">${esc(r.label)} section · ${r.girder.flange_type} flanges · IRC:22-2015 cl. 603.1.4, Fig. 5, Table 2; IRC:24-2010 cl. 503.7</span></h2>${tbl}${sum}
+    <div class="note" style="margin-top:10px">* IRC:22-2015 cl. 603.1.3(1): a compression flange restrained by the concrete deck through shear connectors spaced as cl. 606.9 may be taken as Class 1, so the top flange is Plastic in the composite stage. The bottom flange is in tension under sagging and is not classified.</div></div>`;
 }
 function webCard(r) {
   const w = r.web_rev;
@@ -358,7 +358,7 @@ function webCard(r) {
     <tr><td>Total depth of section, composite</td><td><b>${f0(w.depth_steel + dc)}</b> <span class="u">mm</span></td></tr>
     <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
     <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
-  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">IRC:SP:120-2018 Annexure 2 · effective web as IRC:22-2015 Fig. 4b</span></h2>
+  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">IRC:22-2015 cl. 603.1.3(4), Fig. 4b · IRC:SP:120-2018 Annexure 2</span></h2>
     <p class="mut" style="margin:0 0 12px">The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.</p>
     <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
 }
@@ -373,7 +373,7 @@ function compCard(r, stages) {
     <div class="kpi"><div class="k">ȳ = ΣA·y / ΣA</div><div class="v">${f1(p.yna)}<small>mm</small></div></div><div class="kpi"><div class="k">y top of girder</div><div class="v">${f1(p.ytop_girder)}<small>mm</small></div></div>
     <div class="kpi"><div class="k">Z bottom</div><div class="v">${fnum(p.Zbot, 'mm3')}<small>mm³</small></div></div><div class="kpi"><div class="k">Z top of girder</div><div class="v">${fnum(p.Ztop_girder, 'mm3')}<small>mm³</small></div></div>
     ${p.Ztop_deck ? `<div class="kpi"><div class="k">Z top of deck</div><div class="v">${fnum(p.Ztop_deck, 'mm3')}<small>mm³</small></div></div>` : ''}</div>`;
-  return `<div class="card"><h2>${icon('props', 18)} ${S.resView === 'revised' ? 'Revised section' : 'Section'} properties, part by part ${tabs}<span class="grow"></span><span class="hint">y from the bottom of steel${st.name.startsWith('Composite') ? '; slab width divided by m' : ''}</span></h2>${tbl}${res}</div>`;
+  return `<div class="card"><h2>${icon('props', 18)} ${S.resView === 'revised' ? 'Revised section' : 'Section'} properties, part by part ${tabs}<span class="grow"></span><span class="hint">y from the bottom of steel${st.name.startsWith('Composite') ? '; slab b<sub>eff</sub>/m, IRC:22-2015 cl. 603.1, 603.2.1, 604.3' : ''}</span></h2>${tbl}${res}</div>`;
 }
 function recHtml(rec) {
   const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : '<span class="pill info">INFO</span>';

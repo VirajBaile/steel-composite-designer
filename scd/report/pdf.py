@@ -16,6 +16,7 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
 
 from scd import APP_NAME, __version__
 from scd.core.records import CalcRecord, Verdict
+from scd.core.references import cite, refs_in
 from scd.materials.is2062 import fu, fy
 from scd.modules.design_data.fields import GROUPS, SPEC
 from scd.modules.design_data import MODULE as DD_MODULE
@@ -114,7 +115,7 @@ def _cover(p: Project) -> list:
 
 def _contents(reports: list[SectionReport]) -> list:
     items = ["1. Design data", "2. Section properties"] + \
-            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification"]
+            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Code references"]
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
@@ -170,6 +171,15 @@ def _props_table(stages) -> Table:
     return _table(rows, [44 * mm, 14 * mm, 38 * mm, 38 * mm, 38 * mm])
 
 
+def _ref(*keys: str) -> Paragraph:
+    return Paragraph(f"Ref.: {cite(*keys)}", SMALL)
+
+
+SECTION_REFS = ("composite_section", "eff_width", "modular_ratio")
+CLASS_REFS = ("classification", "class_steel", "class_composite_flange", "connector_spacing")
+WEB_REFS = ("slender_web", "web_revision")
+
+
 def _class_tables(r: SectionReport) -> list:
     t = r.class_table
     P = lambda x, st=BODY: Paragraph(x, st)  # noqa: E731
@@ -204,8 +214,8 @@ def _class_tables(r: SectionReport) -> list:
     st = _table(srows, [30 * mm, 14 * mm, 16 * mm, 16 * mm, 22 * mm, 16 * mm, 28 * mm, 30 * mm])
     st.setStyle(TableStyle([("SPAN", (0, -1), (5, -1)), ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 8.5),
                             ("ALIGN", (6, 0), (-1, -1), "CENTER")]))
-    return [Paragraph(f"Section classification for {r.label} section", H2), tb, Spacer(1, 3 * mm), st,
-            P("* IRC:22-2015 cl. 603.1.3: a steel compression flange restrained against buckling by effective "
+    return [Paragraph(f"Section classification for {r.label} section", H2), _ref(*CLASS_REFS), tb, Spacer(1, 3 * mm), st,
+            P("* IRC:22-2015 cl. 603.1.3(1): a steel compression flange restrained against buckling by effective "
               "attachment to a concrete flange by shear connectors may be taken as Class 1 if the connector "
               "spacing is per cl. 606.9. Thus the top flange is Plastic in the composite stage. The bottom flange "
               "is in tension under sagging and is not classified.", SMALL)]
@@ -231,7 +241,7 @@ def _web_revision(r: SectionReport) -> list:
     tb = _table(rows, [62 * mm, 78 * mm, 30 * mm])
     tb.setStyle(TableStyle([("ALIGN", (1, 1), (1, -1), "LEFT")]))
     return [KeepTogether([
-        Paragraph("Revised web width", H2),
+        Paragraph("Revised web width", H2), _ref(*WEB_REFS),
         Paragraph("The web is Slender, so the section is revised to Semi-Compact (IRC:SP:120-2018 Annexure 2): the "
                   "effective web is limited to the Semi-Compact depth 126 e tw. The effective width is split as in "
                   "IRC:22-2015 Fig. 4b into 0.4 dc from the top of the web and 0.6 dc above the elastic neutral axis; "
@@ -262,14 +272,15 @@ def _section_props(reports: list[SectionReport]) -> list:
                 _fig_image(section_figure(r.girder, r.deck, r.hole, size=(5.5, 4.2)), 110)]
         out += _class_tables(r)
         out += _web_revision(r)
-        out += [Paragraph("Original section", H2), _props_table(r.original)]
+        out += [Paragraph("Original section", H2), _ref(*SECTION_REFS), _props_table(r.original)]
         title = "Revised section properties" if r.hole else "Section properties"
         for st in (r.revised if r.hole else r.original):
-            out += [KeepTogether([Paragraph(f"{title}, {st.name}", H2), _components_table(st)])]
+            refs = SECTION_REFS + (WEB_REFS[:1] if r.hole else ())
+            out += [KeepTogether([Paragraph(f"{title}, {st.name}", H2), _ref(*refs), _components_table(st)])]
         if r.hole:
             s, L = r.hole
             out += [Paragraph(f"Revised section summary (ineffective web {L:.1f} mm, starting {s:.1f} mm below "
-                              "top of web, IRC:22 Fig. 4b)", H2), _props_table(r.revised)]
+                              "top of web)", H2), _ref(*WEB_REFS), _props_table(r.revised)]
         out += [Paragraph(f"Section class after revision: <b>{r.cls.label}</b>", BODY), PageBreak()]
     return out
 
@@ -303,10 +314,26 @@ def _classification(reports: list[SectionReport]) -> list:
     return out
 
 
+def _references(p: Project, reports: list[SectionReport]) -> list:
+    clauses = [rec.clause for rec in run_design_data(p.design, next(iter(p.sections.values())).top[0].b).records]
+    clauses += [rec.clause for r in reports for rec in r.records]
+    clauses += [cite(*SECTION_REFS), cite(*CLASS_REFS), cite(*WEB_REFS)]
+    rows = [["Code", "Clause", "Provision used"]]
+    for ref in sorted(refs_in(clauses), key=lambda x: (x.code, x.clause)):
+        rows.append([ref.code, Paragraph(ref.clause, BODY), Paragraph(ref.title, BODY)])
+    t = _table(rows, [32 * mm, 48 * mm, 94 * mm])
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    return [PageBreak(), Paragraph("4. Code references", H1),
+            Paragraph("Clauses applied in this design note. IRC:22-2015 governs the steel-concrete composite girder; "
+                      "IRC:24-2010 governs the steel girder alone during construction; IRC:SP:120-2018 is the "
+                      "explanatory handbook to IRC:22 whose worked method is followed for the slender web.", BODY),
+            Spacer(1, 3 * mm), t]
+
+
 def build_pdf(p: Project, reports: list[SectionReport], path: Path) -> None:
     _NumberedCanvas.header_text = (f"{p.info.project or 'Project'} - {p.info.structure or ''}  |  "
                                    "; ".join(f"{m.name} v{m.version} ({m.status.value})" for m in (DD_MODULE, SP_MODULE)))
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title="Design note", author=APP_NAME)
-    story = _cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports)
+    story = _cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports) + _references(p, reports)
     doc.build(story, canvasmaker=_NumberedCanvas)

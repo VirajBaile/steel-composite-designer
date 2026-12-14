@@ -9,7 +9,9 @@ from scd.materials.is2062 import epsilon, fy as fy_of
 
 from .geometry import IGirder
 
-TABLE2 = "IRC:24-2010 cl. 503.7, Table 2"
+from scd.core.references import cite
+
+TABLE2 = cite("classification", "class_steel")
 
 # (plastic, compact, semi-compact) multipliers of epsilon
 OUTSTAND_LIMITS = {"rolled": (9.4, 10.5, 15.7), "welded": (8.4, 9.4, 13.6)}
@@ -78,7 +80,7 @@ def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[Ca
                                    "class_top_flange", "Top flange outstand (compression)")
     if composite:
         c_tf = SectionClass.PLASTIC
-        r_tf.clause = "IRC:22-2015 cl. 603.1.3(1); connector spacing per cl. 606.9"
+        r_tf.clause = cite("class_composite_flange", "connector_spacing")
         r_tf.note = ("Plastic: compression flange restrained by the concrete deck through shear "
                      "connectors spaced per cl. 606.9. " + r_tf.note)
         r_tf.verdict = Verdict.OK

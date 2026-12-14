@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from scd.core.records import CalcRecord, Verdict
+from scd.core.references import cite
 from scd.materials.is2062 import epsilon, fy as fy_of
 
 from .classification import ClassTable, SectionClass, classification_table, classify_section
@@ -65,7 +66,7 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
         dc = ytop - L - g.t_top
         records.append(CalcRecord(
             key="effective_web", title="Effective web of slender section",
-            clause="IRC:22-2015 Fig. 4b; method per IRC:SP:120-2018",
+            clause=cite("slender_web", "web_revision"),
             formula="excess = d - 126e tw; dc = yt - excess - tf; strip from 0.4 dc below top of web",
             values={"d": (g.web_d, "mm"), "126e tw": (limit, "mm"), "yt": (ytop, "mm"),
                     "tf": (g.t_top, "mm"), "dc": (dc, "mm"), "0.4 dc": (s, "mm")},
@@ -73,7 +74,7 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
             note=f"Ineffective web {L:.1f} mm long, from {s:.1f} to {s + L:.1f} mm below top of web."))
         records.append(CalcRecord(
             key="class_web_revised", title="Web with effective depth",
-            clause="IRC:24-2010 Table 2", formula="d_eff/tw = 126e",
+            clause=cite("slender_web", "classification"), formula="d_eff/tw = 126e",
             values={"d_eff": (limit, "mm"), "tw": (g.web_t, "mm")},
             result=limit / g.web_t, unit="", limit=126 * eps, verdict=Verdict.OK,
             note="Semi-Compact with the ineffective strip removed."))

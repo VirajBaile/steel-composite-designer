@@ -43,3 +43,15 @@ def test_pdf_has_design_note_style_section_pages(tmp_path):
               "Revised web width", "Ineffective excess width of web", "450.9", "532.5", "2,193.4",
               "Revised section properties, Steel only", "Web above hole", "Deck slab / m"):
         assert s in text, s
+
+
+def test_pdf_cites_codes_and_lists_them(tmp_path):
+    p = _project()
+    out = tmp_path / "note.pdf"
+    build_pdf(p, _reports(p), out)
+    text = "\n".join(pg.extract_text() for pg in PdfReader(out).pages)
+    for s in ("Code references", "IRC:SP:120-2018 Annexure 2", "IRC:22-2015 cl. 603.1.3(4), Fig. 4b",
+              "IRC:22-2015 cl. 604.3", "IRC:22-2015 cl. 603.1.4, Fig. 5, Table 2", "IS 2062:2011 Table 2",
+              "Ref.: IRC:22-2015 cl. 603.1"):
+        assert s in text, s
+    assert "603.2.2" not in text

@@ -27,3 +27,14 @@ Each item needs Viraj's confirmation. The app does not copy these Excel behaviou
 8. **Slab thickness labels.** Rows 67-68 are labelled "over girders" 0.200 m and "in between girders" 0.275 m,
    but the 0.275 m is used over the top flange (slab + 75 mm deck sheet, Q59). The app labels these
    "slab thickness" and "slab thickness over the top flange". The average (row 69) is not used anywhere.
+
+## Code references (v0.4.1)
+
+Every clause the app prints comes from one register, `scd/core/references.py`, and each entry records where it was
+checked. IRC:22-2015 itself is not in the book bank (only its scanned amendments), so IRC:22 clause numbers were
+confirmed through IRC:SP:120-2018, which quotes them. Corrections made while checking:
+
+9. **Modular ratio** was cited as IRC:22 cl. 603.2.2. That clause covers the effective width of continuous girders.
+   The correct clause is cl. 604.3 (IRC:SP:120 C.4.3).
+10. **Classification** cited only IRC:24-2010 Table 2. A composite girder is classified under IRC:22-2015
+    cl. 603.1.4, Fig. 5 and Table 2. IRC:24 cl. 503.7 is kept for the steel girder alone during construction.
