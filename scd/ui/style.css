@@ -269,7 +269,7 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .ftbl tr.fth td{background:var(--thbg)!important;text-align:left;padding:7px 10px;border-top:2px solid var(--line)}
 .ftbl tr.fth .addplate{float:right;padding:2px 9px}
 .ftbl tr.fth td b{display:inline-block;min-width:64px;padding:1px 8px;border-radius:5px;color:#fff;text-align:center;margin-right:4px}
-.t-ULS b{background:#0071e3}.t-Seismic b{background:#8e44ad}.t-Rare b{background:#2a9d8f}.t-Frequent b{background:#3a9d5d}.t-Quasi b{background:#7a8b2a}.t-Fatigue b{background:#d9822b}
+.t-ULS b{background:#0071e3}.t-Seismic b{background:#8e44ad}.t-Construction b{background:#b5523b}.t-Rare b{background:#2a9d8f}.t-Frequent b{background:#3a9d5d}.t-Quasi b{background:#7a8b2a}.t-Fatigue b{background:#d9822b}
 .ftmap td.wrap{white-space:normal;text-align:left;color:var(--fg2);min-width:220px}
 .ftmap td{text-align:left}
 .frow{display:flex;align-items:center;gap:22px;flex-wrap:wrap}

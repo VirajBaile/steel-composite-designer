@@ -185,3 +185,30 @@ def test_old_files_get_default_forces():
     s = Session()
     s.open_example()
     assert len(s.state()["project"]["forces"]["locations"]) == 4
+
+
+def test_run_includes_design_checks():
+    import json
+    from scd.app.session import Session
+    s = Session()
+    s.open_example()
+    r = s.run()
+    c = r["checks"]
+    assert not c["errors"] and c["locations"] == ["End span", "Splice I", "Splice II", "Mid span"]
+    assert "uls_flexure" in c["results"] and c["summary"]
+    json.loads(json.dumps(r, allow_nan=False))
+
+
+def test_set_checks_validates():
+    from scd.app.session import Session
+    s = Session()
+    assert s.set_checks({"stud_dia": 21})["errors"]
+    assert s.set_checks({"stud_dia": 22})["errors"] == []
+    assert s.project.checks.stud_dia == 22 and s.state()["project"]["checks"]["stud_dia"] == 22
+
+
+def test_meta_lists_check_modules_ready():
+    from scd.app.session import Session
+    m = Session().meta()
+    ready = [x["number"] for x in m["modules"] if x["ready"]]
+    assert ready == list(range(1, 11)) and m["check_groups"]

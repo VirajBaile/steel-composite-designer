@@ -13,9 +13,11 @@ from scd.modules.section_properties.geometry import Deck, IGirder, Plate
 
 from scd.modules.forces.model import default_forces, forces_from_dict
 
+from scd.modules.checks.inputs import CheckInputs
+
 from .model import Project, ProjectInfo
 
-SCHEMA = 3   # 3: design forces
+SCHEMA = 4   # 3: design forces; 4: check inputs and Construction combinations
 
 
 class ProjectFileError(Exception):
@@ -104,7 +106,7 @@ def load(path: Path) -> Project:
     if not isinstance(d, dict):
         raise ProjectFileError(f"{path.name} is not a project file.")
     schema = d.get("schema")
-    if schema not in (1, 2, SCHEMA):
+    if schema not in (1, 2, 3, SCHEMA):
         if isinstance(schema, int) and schema > SCHEMA:
             raise ProjectFileError(f"{path.name} was saved by a newer version of {APP_NAME}. Please update.")
         raise ProjectFileError(f"{path.name} is not a valid {APP_NAME} project (schema {schema!r}).")
@@ -121,6 +123,7 @@ def load(path: Path) -> Project:
             design=_from_schema1(d) if schema == 1 else _design(d.get("design") or {}),
             girder=girder,
             forces=forces,
+            checks=CheckInputs.from_dict(d.get("checks")),
         )
     except (TypeError, KeyError, AttributeError, ValueError) as e:
         raise ProjectFileError(f"{path.name} has missing or invalid data: {e}") from e

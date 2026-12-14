@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from scd.modules.checks.inputs import CheckInputs
 from scd.modules.design_data.model import DesignData
 from scd.modules.forces.model import Forces, default_forces
 from scd.modules.section_properties.geometry import Deck, IGirder, Plate
@@ -25,6 +26,7 @@ class Project:
     design: DesignData = field(default_factory=DesignData)
     girder: str = "inner"   # girder being designed: "inner" or "outer"
     forces: Forces = field(default_factory=Forces)
+    checks: CheckInputs = field(default_factory=CheckInputs)
 
     # Values the Section Properties module reads, all from Design Data.
     @property

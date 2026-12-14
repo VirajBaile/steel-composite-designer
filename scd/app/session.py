@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import math
 import dataclasses
 from pathlib import Path
 
@@ -15,6 +16,9 @@ from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.classification import classify_section
 from scd.modules.section_properties.runner import SectionReport, run_section_calcs
 from scd.modules.section_properties.stages import steel_props
+from scd.modules.checks import MODULES as CHECK_MODULES
+from scd.modules.checks.inputs import GROUPS as CHECK_GROUPS, CheckInputs
+from scd.modules.checks.runner import run_checks
 from scd.modules.forces import MODULE as FO_MODULE
 from scd.modules.forces.excel import read_workbook, write_workbook
 from scd.modules.forces.model import forces_from_dict
@@ -23,16 +27,20 @@ from scd.project.model import Project, ProjectInfo
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "pp83_84a.sbd"
 
-PLANNED = [("uls_flexure", "ULS Flexure"), ("uls_shear", "ULS Shear"), ("sls", "SLS Stresses"),
-           ("fatigue", "Fatigue"), ("shear_studs", "Shear Connectors"),
-           ("details", "Stiffeners, Welds, Splice"), ("cross_girder", "Cross Girder and Bracing")]
+PLANNED = [("splice", "Splices"), ("tension_flange", "Tension Flange at Splice"), ("cross_girder", "End Cross Girder"),
+           ("bracing", "Cross Frame Bracing"), ("seismic_stopper", "Seismic Stopper")]
+
+
+def _fin(x):
+    """JSON has no Infinity or NaN: send null instead."""
+    return x if not isinstance(x, float) or math.isfinite(x) else None
 
 
 def record_dict(r: CalcRecord) -> dict:
     return {"key": r.key, "title": r.title, "clause": r.clause, "formula": r.formula,
-            "values": [[k, v, u] for k, (v, u) in r.values.items()], "result": r.result, "unit": r.unit,
-            "limit": r.limit, "verdict": r.verdict.value, "note": r.note,
-            "utilisation": r.utilisation}
+            "values": [[k, _fin(v), u] for k, (v, u) in r.values.items()], "result": _fin(r.result), "unit": r.unit,
+            "limit": _fin(r.limit), "verdict": r.verdict.value, "note": r.note,
+            "utilisation": _fin(r.utilisation)}
 
 
 def _girder_from(d: dict):
@@ -49,12 +57,15 @@ class Session:
     # ----- reading
     def meta(self) -> dict:
         mods = [{"key": m.key, "name": m.name, "number": i, "version": m.version, "status": m.status.value,
-                 "codes": list(m.codes), "ready": True} for i, m in enumerate((DD_MODULE, SP_MODULE, FO_MODULE), 1)]
+                 "codes": list(m.codes), "ready": True}
+                for i, m in enumerate((DD_MODULE, SP_MODULE, FO_MODULE) + CHECK_MODULES, 1)]
         mods += [{"key": k, "name": n, "number": i, "status": "Planned", "ready": False, "codes": []}
-                 for i, (k, n) in enumerate(PLANNED, 4)]
+                 for i, (k, n) in enumerate(PLANNED, 4 + len(CHECK_MODULES))]
+        check_groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec}
+                                                for n, lab, u, f, dec in rows]} for t, rows in CHECK_GROUPS]
         groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
                                            "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]
-        return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups,
+        return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups, "check_groups": check_groups,
                 "concrete_grades": concrete.GRADES, "steel_grades": list(is2062.GRADES)}
 
     def state(self) -> dict:
@@ -62,7 +73,7 @@ class Session:
         return {"project": {"info": dataclasses.asdict(p.info),
                             "sections": {k: dataclasses.asdict(g) for k, g in p.sections.items()},
                             "design": dataclasses.asdict(p.design), "girder": p.girder,
-                            "forces": p.forces.to_dict()},
+                            "forces": p.forces.to_dict(), "checks": p.checks.to_dict()},
                 "deck": dataclasses.asdict(p.deck), "derived": self._derived(),
                 "previews": {k: self._preview(g) for k, g in p.sections.items()},
                 "forces_warnings": p.forces.warnings(),
@@ -139,6 +150,19 @@ class Session:
             self._changed()
         return {"errors": [], "warnings": f.warnings()}
 
+    def set_checks(self, checks: dict) -> dict:
+        try:
+            c = CheckInputs.from_dict(checks)
+        except (ValueError, TypeError) as e:
+            return {"errors": [f"Check the inputs: {e}"]}
+        errs = c.validate()
+        if errs:
+            return {"errors": errs}
+        if c != self.project.checks:
+            self.project.checks = c
+            self._changed()
+        return {"errors": []}
+
     def forces_template(self, path: str) -> dict:
         target = Path(path).with_suffix(".xlsx")
         try:
@@ -201,8 +225,18 @@ class Session:
             reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()]
         except ValueError as e:
             return {"errors": [str(e)]}
-        self.last_run = {"errors": [], "sections": [self._report(r) for r in reps]}
+        self.last_run = {"errors": [], "sections": [self._report(r) for r in reps], "checks": self._checks()}
         return self.last_run
+
+    def _checks(self) -> dict:
+        p = self.project
+        errs = p.forces.validate(p.sections) + p.checks.validate()
+        if errs:
+            return {"errors": errs, "locations": [], "results": {}, "summary": []}
+        r = run_checks(p)
+        return {"errors": r.errors, "locations": r.locations, "summary": r.summary(),
+                "results": {mk: {loc: [record_dict(x) for x in recs] for loc, recs in by.items()}
+                            for mk, by in r.results.items()}}
 
     @staticmethod
     def _report(r: SectionReport) -> dict:

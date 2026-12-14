@@ -62,6 +62,8 @@ def test_edit_plate_and_run(page):
     pg.wait_for_timeout(700)
     assert app.session.project.sections["Mid"].web_t == 22
     pg.keyboard.press("F5")
+    pg.wait_for_selector("text=Utilisation by module and location")
+    pg.evaluate("go('results')")
     pg.wait_for_selector(".bigclass")
     assert "Semi-Compact" in pg.inner_text(".bigclass") or "Slender" in pg.inner_text(".bigclass")
 
@@ -119,3 +121,30 @@ def test_flip_my_and_add_location(page):
     pg.click("#mOk")
     pg.wait_for_selector("text=Forces at Quarter span")
     assert [l.name for l in app.session.project.forces.locations][-1] == "Quarter span"
+
+
+def test_design_checks_pages(page):
+    pg, app, _ = page
+    pg.evaluate("CMD.example()")
+    pg.wait_for_timeout(400)
+    pg.keyboard.press("F5")
+    pg.wait_for_selector("text=Utilisation by module and location")
+    assert "NOT OK" in pg.inner_text(".page")            # mid-span construction stage (known difference)
+    for k in ("uls_flexure", "uls_shear", "sls", "fatigue", "shear_studs", "stiffeners", "welds", "inputs"):
+        pg.evaluate(f"go('chk:{k}')")
+        pg.wait_for_timeout(80)
+        assert pg.locator(".page").count() == 1
+    pg.evaluate("go('chk:uls_flexure')")
+    pg.click("[data-chkloc='Mid span']")
+    assert "Construction stage moment" in pg.inner_text(".page")
+
+
+def test_check_input_saves(page):
+    pg, app, _ = page
+    pg.evaluate("go('chk:inputs')")
+    pg.fill("[data-ck=stud_spacing_end]", "175")
+    pg.wait_for_timeout(700)
+    assert app.session.project.checks.stud_spacing_end == 175
+    pg.fill("[data-ck=stud_dia]", "21")
+    pg.wait_for_timeout(700)
+    assert "Stud diameter" in pg.inner_text("#ckBanner")

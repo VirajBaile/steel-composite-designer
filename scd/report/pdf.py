@@ -25,6 +25,8 @@ from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.runner import SectionReport
 from scd.modules.forces import MODULE as FO_MODULE
 from scd.modules.forces.model import COMBO_TYPES, COMPONENTS, UNITS, stage_split
+from scd.modules.checks import MODULES as CHECK_MODULES
+from scd.modules.checks.runner import ChecksResult, run_checks
 from scd.project.model import Project
 from scd.report.sketch import section_figure, web_revision_figure
 
@@ -32,12 +34,31 @@ GREEN, RED, GREY = colors.HexColor("#1E7B34"), colors.HexColor("#B3261E"), color
 HEAD_BG = colors.HexColor("#E8ECF1")
 AMBER = colors.HexColor("#B26A00")
 
+
+def _register_fonts() -> tuple[str, str]:
+    """DejaVu Sans (shipped with matplotlib) carries the Greek letters and symbols the formulas use."""
+    try:
+        import matplotlib
+        from reportlab.lib.fonts import addMapping
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        d = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
+        pdfmetrics.registerFont(TTFont("SCD", str(d / "DejaVuSans.ttf")))
+        pdfmetrics.registerFont(TTFont("SCD-Bold", str(d / "DejaVuSans-Bold.ttf")))
+        for b, i, name in ((0, 0, "SCD"), (1, 0, "SCD-Bold"), (0, 1, "SCD"), (1, 1, "SCD-Bold")):
+            addMapping("SCD", b, i, name)
+        return "SCD", "SCD-Bold"
+    except Exception:  # noqa: BLE001 - fall back to the built-in font
+        return "Helvetica", "Helvetica-Bold"
+
+
+FONT, FONT_B = _register_fonts()
 _ss = getSampleStyleSheet()
-H1 = ParagraphStyle("H1", parent=_ss["Heading1"], fontSize=15, spaceAfter=6)
-H2 = ParagraphStyle("H2", parent=_ss["Heading2"], fontSize=12, spaceBefore=8, spaceAfter=4)
-BODY = ParagraphStyle("Body", parent=_ss["BodyText"], fontSize=9, leading=12)
+H1 = ParagraphStyle("H1", parent=_ss["Heading1"], fontSize=15, spaceAfter=6, fontName=FONT_B)
+H2 = ParagraphStyle("H2", parent=_ss["Heading2"], fontSize=12, spaceBefore=8, spaceAfter=4, fontName=FONT_B)
+BODY = ParagraphStyle("Body", parent=_ss["BodyText"], fontSize=9, leading=12, fontName=FONT)
 SMALL = ParagraphStyle("Small", parent=BODY, fontSize=8, leading=10, textColor=GREY)
-TITLE = ParagraphStyle("Title", parent=_ss["Title"], fontSize=22, leading=28, alignment=TA_CENTER)
+TITLE = ParagraphStyle("Title", parent=_ss["Title"], fontSize=22, leading=28, alignment=TA_CENTER, fontName=FONT_B)
 CENTER = ParagraphStyle("Center", parent=BODY, alignment=TA_CENTER, fontSize=11, leading=15)
 
 
@@ -55,8 +76,8 @@ def fnum(v: float | None, unit: str = "") -> str:
 
 def _table(rows, col_widths, header_rows=1, zebra=False):
     t = Table(rows, colWidths=col_widths, repeatRows=header_rows)
-    style = [("FONT", (0, 0), (-1, -1), "Helvetica", 8.5),
-             ("FONT", (0, 0), (-1, header_rows - 1), "Helvetica-Bold", 8.5),
+    style = [("FONT", (0, 0), (-1, -1), FONT, 8.5),
+             ("FONT", (0, 0), (-1, header_rows - 1), FONT_B, 8.5),
              ("BACKGROUND", (0, 0), (-1, header_rows - 1), HEAD_BG),
              ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#C5CBD3")),
              ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -82,7 +103,7 @@ class _NumberedCanvas(rl_canvas.Canvas):
         for state in self._pages:
             self.__dict__.update(state)
             w, h = A4
-            self.setFont("Helvetica", 7.5)
+            self.setFont(FONT, 7.5)
             self.setFillColor(GREY)
             if self._pageNumber > 1:
                 self.drawString(18 * mm, h - 12 * mm, self.header_text)
@@ -110,7 +131,7 @@ def _cover(p: Project) -> list:
             ["Structure", i.structure or "[structure]"], ["Designed by", i.designed_by or "-"],
             ["Checked by", i.checked_by or "-"], ["Date", f"{date.today():%d %b %Y}"]]
     tb = _table(rows, [40 * mm, 110 * mm], header_rows=0)
-    tb.setStyle(TableStyle([("ALIGN", (1, 0), (-1, -1), "LEFT"), ("FONT", (0, 0), (0, -1), "Helvetica-Bold", 9)]))
+    tb.setStyle(TableStyle([("ALIGN", (1, 0), (-1, -1), "LEFT"), ("FONT", (0, 0), (0, -1), FONT_B, 9)]))
     return [logo, Spacer(1, 40 * mm), Paragraph("DESIGN NOTE", TITLE),
             Paragraph("Steel composite plate girder superstructure", CENTER),
             Spacer(1, 30 * mm), tb, PageBreak()]
@@ -118,7 +139,9 @@ def _cover(p: Project) -> list:
 
 def _contents(reports: list[SectionReport]) -> list:
     items = ["1. Design data", "2. Section properties"] + \
-            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Design forces", "5. Code references"]
+            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Design forces",
+                                                                                "5. Summary of design checks"]
+    items += [f"{n}. {m.name}" for n, m in enumerate(CHECK_MODULES, 6)] + [f"{6 + len(CHECK_MODULES)}. Code references"]
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
@@ -215,7 +238,7 @@ def _class_tables(r: SectionReport) -> list:
                       x.composite + (" *" if x.element == "Top flange" else "")])
     srows.append(["Section classification", "", "", "", "", "", t.overall[0], t.overall[1]])
     st = _table(srows, [30 * mm, 14 * mm, 16 * mm, 16 * mm, 22 * mm, 16 * mm, 28 * mm, 30 * mm])
-    st.setStyle(TableStyle([("SPAN", (0, -1), (5, -1)), ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 8.5),
+    st.setStyle(TableStyle([("SPAN", (0, -1), (5, -1)), ("FONT", (0, -1), (-1, -1), FONT_B, 8.5),
                             ("ALIGN", (6, 0), (-1, -1), "CENTER")]))
     return [Paragraph(f"Section classification for {r.label} section", H2), _ref(*CLASS_REFS), tb, Spacer(1, 3 * mm), st,
             P("* IRC:22-2015 cl. 603.1.3(1): a steel compression flange restrained against buckling by effective "
@@ -260,8 +283,8 @@ def _components_table(stage) -> Table:
     rows.append(["Total", "", f"{sum(c.A for c in stage.components):,.0f}", "",
                  f"{sum(c.Ay for c in stage.components):.3E}", "", "", "", f"{sum(c.I_total for c in stage.components):.3E}"])
     t = _table(rows, [25 * mm, 24 * mm, 15 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 19 * mm, 24 * mm])
-    t.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), "Helvetica", 7.5), ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 7.5),
-                           ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 7.5)]))
+    t.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), FONT, 7.5), ("FONT", (0, 0), (-1, 0), FONT_B, 7.5),
+                           ("FONT", (0, -1), (-1, -1), FONT_B, 7.5)]))
     return t
 
 
@@ -385,8 +408,79 @@ def _forces(p: Project) -> list:
     return out
 
 
-def _references(p: Project, reports: list[SectionReport]) -> list:
+CHECK_INTRO = {
+    "uls_flexure": "The steel girder alone carries the steel self weight, wet concrete and construction load. Its design "
+                   "bending strength is βb Zp fy/γm0 (IRC:24-2010 cl. 509.2.1.2), reduced for lateral torsional buckling "
+                   "between cross frames (cl. 509.2.2, Annex C). The composite section resists the ULS moment by its plastic "
+                   "moment (IRC:22-2015 Annex I.1.1, Table I.1); the slender web is first reduced to its effective part "
+                   "(Annex I.2). Where V > 0.6 Vd the moment capacity is reduced (IRC:22-2015 cl. 603.3.3.3).",
+    "uls_shear": "The web carries the vertical shear. Its strength is the least of the plastic shear resistance, the simple "
+                 "post-critical method and, when 1.0 ≤ c/d ≤ 3.0, the tension field method (IRC:22-2015 cl. 603.3.3.2; "
+                 "IRC:24-2010 cl. 509.4). The shear depth d excludes the ineffective web strip.",
+    "sls": "Stresses are worked out stage by stage with the section that carries each load (steel; long-term composite, "
+           "m long; short-term composite, m short) and added (IRC:22-2015 cl. 604.3), together with differential shrinkage "
+           "and any temperature stresses entered. Limits: fy/γm,ser in bending, fy/(√3 γm,ser) in shear, √(fb² + 3τb²) ≤ "
+           "fy/γm,ser, and 0.48 fck in the deck (cl. 604.3.1). Deflection: L/800 under live load, L/600 in total, or "
+           "precamber for the permanent loads (cl. 604.3.2).",
+    "fatigue": "The fatigue stress range in the bottom flange and the shear stress range in the web are compared with the "
+               "fatigue strength of the detail category for the design number of cycles (IRC:22-2015 cl. 605).",
+    "shear_studs": "Connector spacing is the least of SL1 (ultimate longitudinal shear), SL2 (full shear connection over the "
+                   "shear span) and SR (fatigue), with the spacing limits of cl. 606.9 and the transverse shear check of "
+                   "cl. 606.10 (IRC:22-2015 cl. 606; IRC:SP:120-2018 C.6).",
+    "stiffeners": "Intermediate transverse stiffeners are checked for outstand, minimum stiffness and buckling; bearing "
+                  "stiffeners at the support for web capacity, buckling and bearing (IRC:24-2010 cl. 509.7).",
+    "welds": "The web-to-flange fillet welds carry the longitudinal shear flow q = V Ay/I, summed stage by stage "
+             "(IRC:24-2010 cl. 512.4.5).",
+}
+
+
+def _util(v) -> str:
+    return "-" if v is None else f"{v:.2f}"
+
+
+def _checks_summary(ck: ChecksResult) -> list:
+    out = [PageBreak(), Paragraph("5. Summary of design checks", H1),
+           Paragraph("Worst utilisation (design effect / resistance) of each module at each force location. "
+                     "NOT OK marks a check that fails; WARNING marks an action the code asks for (for example precamber), "
+                     "or missing input. Chapters 6 to 12 give the working clause by clause.", BODY), Spacer(1, 3 * mm)]
+    if ck.errors:
+        out += [Paragraph("Not checked: " + "; ".join(ck.errors), BODY)]
+    rows = [["Module"] + ck.locations]
+    marks = []
+    summ = {(x["module"], x["location"]): x for x in ck.summary()}
+    for r, m in enumerate(CHECK_MODULES, 1):
+        row = [f"{3 + r}. {m.name}"]
+        for c, loc in enumerate(ck.locations, 1):
+            x = summ.get((m.key, loc))
+            if not x:
+                row.append("-")
+                continue
+            row.append(x["verdict"] if x["verdict"] != "OK" else _util(x["utilisation"]))
+            marks.append((c, r, {"OK": GREEN, "NOT OK": RED, "WARNING": AMBER}[x["verdict"]]))
+        rows.append(row)
+    lw = 58 * mm
+    cw = (172 * mm - lw) / max(len(ck.locations), 1)
+    t = _table(rows, [lw] + [cw] * len(ck.locations))
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (0, -1), "LEFT")] + [("TEXTCOLOR", (c, r), (c, r), col) for c, r, col in marks]))
+    out.append(t)
+    return out
+
+
+def _check_chapters(ck: ChecksResult) -> list:
+    out = []
+    for n, m in enumerate(CHECK_MODULES, 6):
+        out += [PageBreak(), Paragraph(f"{n}. {m.name} (Module {n - 2})", H1), Paragraph(CHECK_INTRO.get(m.key, ""), BODY),
+                Paragraph("; ".join(m.codes), SMALL), Spacer(1, 3 * mm)]
+        for k, (loc, recs) in enumerate(ck.results.get(m.key, {}).items(), 1):
+            out.append(Paragraph(f"{n}.{k} {loc}", H2))
+            out += [record_block(r) for r in recs] or [Paragraph("No checks at this location.", SMALL)]
+    return out
+
+
+def _references(p: Project, reports: list[SectionReport], ck: ChecksResult | None = None) -> list:
     clauses = [rec.clause for rec in run_design_data(p.design, next(iter(p.sections.values())).top[0].b).records]
+    if ck:
+        clauses += [r.clause for by in ck.results.values() for recs in by.values() for r in recs if r.clause]
     clauses += [rec.clause for r in reports for rec in r.records]
     clauses += [cite(*SECTION_REFS), cite(*CLASS_REFS), cite(*WEB_REFS), cite(*FORCE_REFS)]
     rows = [["Code", "Clause", "Provision used"]]
@@ -394,17 +488,19 @@ def _references(p: Project, reports: list[SectionReport]) -> list:
         rows.append([ref.code, Paragraph(ref.clause, BODY), Paragraph(ref.title, BODY)])
     t = _table(rows, [32 * mm, 48 * mm, 94 * mm])
     t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    return [PageBreak(), Paragraph("5. Code references", H1),
+    return [PageBreak(), Paragraph(f"{6 + len(CHECK_MODULES)}. Code references", H1),
             Paragraph("Clauses applied in this design note. IRC:22-2015 governs the steel-concrete composite girder; "
                       "IRC:24-2010 governs the steel girder alone during construction; IRC:SP:120-2018 is the "
                       "explanatory handbook to IRC:22 whose worked method is followed for the slender web.", BODY),
             Spacer(1, 3 * mm), t]
 
 
-def build_pdf(p: Project, reports: list[SectionReport], path: Path) -> None:
+def build_pdf(p: Project, reports: list[SectionReport], path: Path, checks: ChecksResult | None = None) -> None:
+    ck = checks or run_checks(p)
     _NumberedCanvas.header_text = (f"{p.info.project or 'Project'} - {p.info.structure or ''}  |  "
-                                   + "; ".join(f"{m.name} v{m.version} ({m.status.value})" for m in (DD_MODULE, SP_MODULE, FO_MODULE)))
+                                   f"{APP_NAME} v{__version__}, Modules 1-{3 + len(CHECK_MODULES)} (Draft, under QA)")
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title="Design note", author=APP_NAME)
-    story = _cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports) + _forces(p) + _references(p, reports)
+    story = (_cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports)
+             + _forces(p) + _checks_summary(ck) + _check_chapters(ck) + _references(p, reports, ck))
     doc.build(story, canvasmaker=_NumberedCanvas)

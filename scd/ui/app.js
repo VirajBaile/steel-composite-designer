@@ -21,7 +21,7 @@ async function api(name, body) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
-async function refresh(keepDraft) { S.st = await api('state'); if (!keepDraft) S.fd = null; }
+async function refresh(keepDraft) { S.st = await api('state'); if (!keepDraft) S.fd = null; S.ck = null; }
 
 /* ---------------- toasts, modal, busy ---------------- */
 function toast(msg, kind = 'ok') {
@@ -78,10 +78,14 @@ const CMD = {
     await refresh(); renderChrome();
   },
   async run() {
-    const r = await busy('Calculating section properties…', () => api('run', {}));
+    if (S.page.startsWith('forces') && typeof pushForces === 'function') await pushForces(true);
+    const r = await busy('Running all modules…', () => api('run', {}));
     if (r.errors && r.errors.length) { toast('Cannot run yet: ' + esc(r.errors[0]), 'bad'); return; }
-    await refresh(); S.resSec = S.resSec || r.sections[0].label; go('results', 'results');
-    toast(`Calculated ${r.sections.length} section${r.sections.length > 1 ? 's' : ''}.`);
+    await refresh(); S.resSec = S.resSec || r.sections[0].label;
+    const ck = r.checks || {summary: []}, bad = ck.summary.filter((x) => x.verdict === 'NOT OK').length;
+    if (ck.errors && ck.errors.length) toast('Design checks: ' + esc(ck.errors[0]), 'bad');
+    go(S.page.startsWith('chk:') && S.page !== 'chk:inputs' ? S.page : 'chk:summary', 'checks');
+    toast(`Calculated ${r.sections.length} section${r.sections.length > 1 ? 's' : ''} and ${ck.locations ? ck.locations.length : 0} locations` + (bad ? `: ${bad} check${bad > 1 ? 's' : ''} NOT OK.` : ': all checks pass.'), bad ? 'bad' : 'ok');
   },
   async pdf() {
     const path = await pickPath('pdf', (S.st.project.info.structure || 'Design note') + '.pdf'); if (!path) return;
@@ -116,6 +120,7 @@ const TABS = [
   {key: 'dd', label: 'Design Data', n: 1},
   {key: 'sec', label: 'Sections', n: 2},
   {key: 'forces', label: 'Forces', n: 3},
+  {key: 'checks', label: 'Design checks 4–10'},
   {key: 'results', label: 'Results'},
   {key: 'report', label: 'Report'},
   {key: 'next', label: 'Next modules', soon: true},
@@ -148,6 +153,12 @@ function ribbon() {
       + grp('Locations', locs.map((l, i) => tb('go:forces:' + i, 'location', l.name, 'Forces at ' + l.name, li === i)).join(''))
       + grp('Edit', tb('addLoc', 'add', 'Add', 'Add a location') + tb('renameLoc', 'rename', 'Rename', 'Rename the open location', false, li < 0) + tb('deleteLoc', 'delete', 'Delete', 'Delete the open location', false, li < 0 || locs.length < 2))
       + grp('Excel', tb('fTemplate', 'excel', 'Template', 'Write an Excel workbook to fill in, one sheet per location') + tb('fImport', 'import', 'Import', 'Read the filled workbook back'));
+  } else if (S.tab === 'checks') {
+    const cm = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
+    p = grp('Inputs', tb('go:chk:inputs', 'check', 'Check inputs', 'Partial factors, stiffeners, studs, fatigue and SLS inputs', S.page === 'chk:inputs'))
+      + grp('Calculate', tb('run', 'run', st.results ? 'Run again' : 'Run', 'Run all modules (F5)') + tb('go:chk:summary', 'results', 'Summary', 'Utilisation of every check at every location', S.page === 'chk:summary'))
+      + grp('Modules', cm.map((m) => tb('go:chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} ${m.name}`, m.codes.join('; '), S.page === 'chk:' + m.key)).join(''))
+      + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'results') {
     const res = st.results;
     p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
@@ -156,7 +167,7 @@ function ribbon() {
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'report') {
     p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
-      + grp('Contents', `<div class="rnote">Cover, contents, <b>1 Design data</b> (all inputs and derived values with clauses), <b>2 Section properties</b> (sketches, original and revised tables) and <b>3 Classification</b>.</div>`);
+      + grp('Contents', `<div class="rnote">Cover, contents, <b>1 Design data</b> (all inputs and derived values with clauses), <b>2 Section properties</b>, <b>3 Classification</b>, <b>4 Design forces</b>, then one chapter per design check (Modules 4 to 10) with each clause, formula, value and verdict.</div>`);
   } else {
     p = S.meta.modules.filter((m) => !m.ready).map((m) => grp(`Module ${m.number}`, `<button class="tb" disabled title="${esc(m.name)}: planned">${icon(MODULE_ICON[m.key] || 'lock')}<span>${esc(m.name)}</span></button>`)).join('')
       + grp('Plan', `<div class="rnote">Each module is built, checked against your Excel design note, and signed off before the next one starts.</div>`);
@@ -177,6 +188,16 @@ function nav() {
   h += `<div class="ptitle">3 · Forces</div><div class="nav">${row('forces', 'axes', 'Axes and signs', (st.forces_warnings || []).length ? '<span class="dot bad" title="Check the sign of My"></span>' : '')}`
     + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`)).join('')
     + `<div class="nrow sub" data-cmd="addLoc" style="color:var(--acc)">+ Add location</div></div>`;
+  const ck = st.results && st.results.checks, vd = (mk) => {
+    if (!ck || !ck.summary) return '<span class="pill grey">not run</span>';
+    const rows = ck.summary.filter((x) => x.module === mk);
+    if (!rows.length) return '<span class="pill grey">–</span>';
+    const bad = rows.some((x) => x.verdict === 'NOT OK'), warn = rows.some((x) => x.verdict === 'WARNING');
+    const mx = Math.max(...rows.map((x) => x.utilisation || 0));
+    return `<span class="pill ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'NOT OK' : (mx ? mx.toFixed(2) : 'OK')}</span>`;
+  };
+  h += `<div class="ptitle">4–10 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}`
+    + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
   h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
   h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
   $('#left').innerHTML = h;
@@ -200,6 +221,9 @@ function page() {
   else if (p.startsWith('sec:')) h = pSection(p.slice(4));
   else if (p === 'forces') h = pForcesHome();
   else if (p.startsWith('forces:')) h = pForcesLoc(+p.slice(7));
+  else if (p === 'chk:inputs') h = pCheckInputs();
+  else if (p === 'chk:summary') h = pCheckSummary();
+  else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
   c.innerHTML = `<div class="page">${h}</div>`;
@@ -211,7 +235,7 @@ function page() {
 
 function pWelcome() {
   const st = S.st, rec = st.recent || [];
-  const mods = S.meta.modules.map((m) => `<div class="mtile${m.ready ? '' : ' soon'}" ${m.ready ? `data-go="${m.key === 'design_data' ? 'dd:geometry' : m.key === 'forces' ? 'forces' : 'sec:' + Object.keys(st.project.sections)[0]}"` : ''}>
+  const mods = S.meta.modules.map((m) => `<div class="mtile${m.ready ? '' : ' soon'}" ${m.ready ? `data-go="${m.key === 'design_data' ? 'dd:geometry' : m.key === 'forces' ? 'forces' : CHK_KEYS.includes(m.key) ? 'chk:' + m.key : 'sec:' + Object.keys(st.project.sections)[0]}"` : ''}>
       <div class="top">${icon(MODULE_ICON[m.key] || 'lock', 26)}<span class="nm">${m.number} · ${esc(m.name)}</span></div>
       <div>${m.ready ? `<span class="pill draft">${m.status} v${m.version}</span>` : '<span class="pill grey">planned</span>'}</div>
       <div class="codes">${m.codes.map(esc).join('<br>') || '&nbsp;'}</div></div>`).join('');
@@ -223,7 +247,7 @@ function pWelcome() {
       <div class="card"><h2>Modules <span class="hint">built and signed off one at a time</span></h2><div class="tiles">${mods}</div></div>
       <div class="card"><h2>${icon('open', 18)} Recent projects</h2><div class="recent">${rec.length ? rec.map((f) => `<button data-open="${esc(f)}">${icon('steel', 18)}<span><b>${esc(f.split(/[\\/]/).pop())}</b><div class="p">${esc(f)}</div></span></button>`).join('') : '<div class="mut" style="padding:8px">Projects you save or open appear here.</div>'}</div>
       <h2 style="margin-top:16px">${icon('info', 18)} How it works</h2>
-      <ol class="mut" style="margin:0;padding-left:18px;line-height:1.8"><li>Fill in <b>1 · Design data</b></li><li>Draw each section in <b>2 · Sections</b></li><li>Paste the forces in <b>3 · Forces</b></li><li>Press <b>Run</b> (F5) and check the results</li><li><b>Export PDF</b> for the design note</li></ol></div>
+      <ol class="mut" style="margin:0;padding-left:18px;line-height:1.8"><li>Fill in <b>1 · Design data</b></li><li>Draw each section in <b>2 · Sections</b></li><li>Paste the forces in <b>3 · Forces</b></li><li>Set the <b>Check inputs</b> (stiffeners, studs, fatigue)</li><li>Press <b>Run</b> (F5) and read <b>Design checks</b></li><li><b>Export PDF</b> for the design note</li></ol></div>
     </div>`;
 }
 
@@ -410,11 +434,87 @@ function pReport() {
 }
 
 
+/* ---------------- 4–10 · design checks ---------------- */
+const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds'];
+const CHK_SUB = {
+  uls_flexure: 'Steel girder in construction (IRC:24 cl. 509.2) and composite plastic moment (IRC:22 Annex I), with the high-shear reduction',
+  uls_shear: 'Plastic, simple post-critical and tension field shear strength (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
+  sls: 'Stage-by-stage elastic stresses, shrinkage and deflection (IRC:22 cl. 604.3)',
+  fatigue: 'Stress ranges against the detail category strength (IRC:22 cl. 605)',
+  shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, and transverse shear (IRC:22 cl. 606)',
+  stiffeners: 'Intermediate and bearing stiffeners (IRC:24 cl. 509.7)',
+  welds: 'Web-to-flange fillet welds for the shear flow (IRC:24 cl. 512.4.5)',
+};
+let tChecks = null;
+const CK = () => S.ck || (S.ck = JSON.parse(JSON.stringify(S.st.project.checks)));
+function pCheckInputs() {
+  const d = CK();
+  const cards = S.meta.check_groups.map((g) => `<div class="card"><h2>${esc(g.title)}</h2>${g.fields.map((fl) => {
+    const shown = Number((d[fl.name] / fl.factor).toFixed(fl.decimals));
+    return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><input type="number" step="any" data-ck="${fl.name}" value="${shown}"><span class="u">${esc(fl.unit || '')}</span></div></div>`;
+  }).join('')}</div>`).join('');
+  return head('check', 'Check inputs', 'Values the design checks need beyond Design data. Defaults follow the PP83-PP84 design note.', `<button class="tbtn run" data-cmd="run">▶&nbsp; Run</button>`)
+    + `<div id="ckBanner">${(S.errors.checks || []).length ? banner(S.errors.checks) : ''}</div><div class="grid2">${cards}</div>`;
+}
+async function pushChecks() {
+  const d = CK(), spec = Object.fromEntries(S.meta.check_groups.flatMap((g) => g.fields).map((f) => [f.name, f]));
+  document.querySelectorAll('[data-ck]').forEach((el) => { const f = spec[el.dataset.ck]; d[f.name] = el.value === '' ? NaN : Number(el.value) * f.factor; });
+  if (Object.values(d).some((v) => typeof v === 'number' && !Number.isFinite(v))) { S.errors.checks = ['Fill in every value.']; $('#ckBanner').innerHTML = banner(S.errors.checks); return; }
+  const r = await api('set_checks', {checks: d});
+  if (r.errors.length) { S.errors.checks = r.errors; $('#ckBanner').innerHTML = banner(r.errors); return; }
+  delete S.errors.checks; S.ck = null;
+  await refresh(); $('#ckBanner').innerHTML = ''; renderChrome();
+}
+const vpill = (v, u) => v === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : v === 'WARNING' ? '<span class="pill warn">WARNING</span>' : `<span class="pill ok">${u ? u.toFixed(2) : 'OK'}</span>`;
+function chkEmpty(title, sub) {
+  return head('check', title, sub) + `<div class="card empty">${SK.emptyArt()}<h2 style="justify-content:center">Nothing calculated yet</h2><p>Enter the forces in <b>3 · Forces</b>, then press <b>Run</b>.</p><button class="tbtn run" data-cmd="run">▶&nbsp; Run now</button></div>`;
+}
+function pCheckSummary() {
+  const ck = S.st.results && S.st.results.checks;
+  if (!ck) return chkEmpty('Design checks', 'Summary of Modules 4 to 10');
+  const mods = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
+  const cell = (mk, loc) => {
+    const x = ck.summary.find((y) => y.module === mk && y.location === loc);
+    return x ? `<td class="c" title="${esc(x.title)} · ${esc(x.clause)}" data-go="chk:${mk}" data-loc="${esc(loc)}" style="cursor:pointer">${vpill(x.verdict, x.utilisation)}</td>` : '<td class="c mut">–</td>';
+  };
+  const tbl = `<table class="tbl"><thead><tr><th>Module</th>${ck.locations.map((l) => `<th class="c">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
+    + mods.map((m) => `<tr><td><b>${m.number}</b> · ${esc(m.name)}</td>${ck.locations.map((l) => cell(m.key, l)).join('')}</tr>`).join('') + '</tbody></table>';
+  const bad = ck.summary.filter((x) => x.verdict === 'NOT OK'), warn = ck.summary.filter((x) => x.verdict === 'WARNING');
+  const list = (arr, cls) => arr.map((x) => `<div class="dv" data-go="chk:${x.module}" data-loc="${esc(x.location)}" style="cursor:pointer"><span class="t">${esc(x.title)}<span class="c">${esc(x.location)} · ${esc(x.clause)}</span></span><span class="pill ${cls}">${x.utilisation ? x.utilisation.toFixed(2) : x.verdict}</span></div>`).join('');
+  const k = (lab, v, cls) => `<div class="kpi"><div class="k">${lab}</div><div class="v" style="color:var(--${cls})">${v}</div></div>`;
+  return head('results', 'Design checks', 'Worst utilisation of each module at each location. Click a cell for the clause-by-clause working.')
+    + (ck.errors && ck.errors.length ? banner(ck.errors) : '')
+    + `<div class="kpis" style="margin-bottom:14px">${k('Locations', ck.locations.length, 'fg')}${k('Checks NOT OK', bad.length, bad.length ? 'bad' : 'ok')}${k('Warnings', warn.length, warn.length ? 'warn' : 'ok')}</div>`
+    + `<div class="card"><h2>${icon('results', 18)} Utilisation by module and location</h2>${tbl}<div class="note" style="margin-top:8px">Utilisation = design effect / resistance. A WARNING asks for an action (for example precamber or entering missing forces); it is not a failure.</div></div>`
+    + (bad.length ? `<div class="card"><h2>${icon('warn', 18)} Not OK</h2><div class="insp">${list(bad, 'bad')}</div></div>` : '')
+    + (warn.length ? `<div class="card"><h2>${icon('warn', 18)} Warnings</h2><div class="insp">${list(warn, 'warn')}</div></div>` : '');
+}
+function pCheckModule(mk) {
+  const m = S.meta.modules.find((x) => x.key === mk) || {number: '', name: mk, codes: []};
+  const ck = S.st.results && S.st.results.checks;
+  const title = `${m.number} · ${esc(m.name)}`;
+  if (!ck) return chkEmpty(title, CHK_SUB[mk] || '');
+  const by = ck.results[mk] || {};
+  const locs = ck.locations.filter((l) => by[l]);
+  if (!S.chkLoc || !locs.includes(S.chkLoc)) S.chkLoc = locs[0];
+  const chips = `<div class="chips">${locs.map((l) => {
+    const x = ck.summary.find((y) => y.module === mk && y.location === l);
+    return `<button class="chip${l === S.chkLoc ? ' on' : ''}" data-chkloc="${esc(l)}">${esc(l)} ${x ? `<span class="cl">${x.verdict === 'OK' ? (x.utilisation || 0).toFixed(2) : x.verdict}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+  const recs = (by[S.chkLoc] || []);
+  const checks = recs.filter((r) => r.limit != null && (r.verdict === 'OK' || r.verdict === 'NOT OK'));
+  const bars = checks.length ? `<div class="card"><h2>${icon('check', 18)} At a glance <span class="hint">${esc(S.chkLoc)}</span></h2><table class="tbl"><thead><tr><th>Check</th><th>Effect</th><th>Resistance</th><th class="c">Utilisation</th></tr></thead><tbody>`
+    + checks.map((r) => `<tr><td>${esc(r.title)}</td><td>${fnum(r.result)} ${esc(u(r.unit))}</td><td>${fnum(r.limit)} ${esc(u(r.unit))}</td><td class="c">${vpill(r.verdict, r.utilisation)}</td></tr>`).join('') + '</tbody></table></div>' : '';
+  return head(MODULE_ICON[mk] || 'check', title, CHK_SUB[mk] || '', chips)
+    + `<div class="note" style="margin:-6px 0 12px">${m.codes.map(esc).join(' · ')}</div>` + bars
+    + `<div class="card"><h2>${icon('classify', 18)} Working, clause by clause <span class="hint">${esc(S.chkLoc)}</span></h2>${recs.map(recHtml).join('') || '<div class="mut">No checks at this location.</div>'}</div>`;
+}
+
 /* ---------------- 3 · design forces ---------------- */
 const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];
 const FUNIT = {N: 'kN', Vy: 'kN', Vz: 'kN', Mx: 'kNm', My: 'kNm', Mz: 'kNm'};
-const FTYPES = ['ULS', 'Seismic', 'Rare', 'Frequent', 'Quasi', 'Fatigue'];
-const FTYPE_NOTE = {ULS: 'Ultimate limit state, basic combinations', Seismic: 'Ultimate limit state, seismic combinations', Rare: 'SLS rare (characteristic)', Frequent: 'SLS frequent', Quasi: 'SLS quasi-permanent', Fatigue: 'Fatigue load model'};
+const FTYPES = ['ULS', 'Seismic', 'Construction', 'Rare', 'Frequent', 'Quasi', 'Fatigue'];
+const FTYPE_NOTE = {ULS: 'Ultimate limit state, basic combinations', Seismic: 'Ultimate limit state, seismic combinations', Construction: 'ULS on the steel girder alone: factored self weight + wet concrete + construction load', Rare: 'SLS rare (characteristic)', Frequent: 'SLS frequent', Quasi: 'SLS quasi-permanent', Fatigue: 'Fatigue load model'};
 const FMAP = [
   ['N', 'Axial force along the girder. Tension positive.', 'Axial', 'N', 'Fx'],
   ['Vy', 'Shear across the deck (horizontal, along y).', 'Shear-y', 'Vy', 'Fy'],
@@ -570,7 +670,7 @@ Object.assign(CMD, {
   async addLoc() {
     const name = await modal({title: 'Add a location', text: 'Where the forces are taken, for example Quarter span or Pier P2.', input: 'Quarter span'}); if (!name || !name.trim()) return;
     const f = FD(); if (f.locations.some((l) => l.name === name.trim())) return toast('That name is already used.', 'bad');
-    const counts = {ULS: 8, Seismic: 3, Rare: 4, Frequent: 4, Quasi: 1, Fatigue: 1}, z = {N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0};
+    const counts = {ULS: 8, Seismic: 3, Construction: 1, Rare: 4, Frequent: 4, Quasi: 1, Fatigue: 1}, z = {N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0};
     f.locations.push({name: name.trim(), section: Object.keys(S.st.project.sections).slice(-1)[0], flip_my: false,
       combos: Object.fromEntries(FTYPES.map((t) => [t, Array.from({length: counts[t]}, (_, k) => ({name: `Comb ${k + 1}`, ...z}))])),
       perm_steel: {name: 'Steel girder + wet concrete', ...z}, perm_long: {name: 'SIDL + wearing coat', ...z}});
@@ -611,7 +711,14 @@ const INSP = [
 function inspector() {
   const st = S.st, der = Object.fromEntries(st.derived.map((r) => [r.key, r]));
   let h = '';
-  if (S.page.startsWith('forces')) {
+  if (S.page.startsWith('chk:') && S.page !== 'chk:inputs') {
+    const ck = st.results && st.results.checks;
+    h = `<div class="ptitle">Governing checks</div><div class="insp">` + (ck ? ck.locations.map((l) => {
+      const rows = ck.summary.filter((x) => x.location === l);
+      const w = rows.reduce((a, x) => (x.verdict === 'NOT OK' && (!a || a.verdict !== 'NOT OK')) || (!a || ((x.utilisation || 0) > (a.utilisation || 0) && a.verdict !== 'NOT OK')) ? x : a, null);
+      return `<div class="dvhead">${esc(l)}</div>` + (w ? `<div class="dv" data-go="chk:${w.module}" data-loc="${esc(l)}" style="cursor:pointer"><span class="t">${esc(w.title)}<span class="c">${esc(w.clause)}</span></span>${vpill(w.verdict, w.utilisation)}</div>` : '<div class="dv mut">No checks</div>');
+    }).join('') : '<div class="mut">Press Run to see results.</div>') + `<div class="cap2" style="padding:8px 4px">Check inputs, forces and sections feed every module. Change any of them and press Run again.</div></div>`;
+  } else if (S.page.startsWith('forces')) {
     const f = FD(), li = fLocIdx(), locs = li >= 0 ? [f.locations[li]] : f.locations;
     h = `<div class="ptitle">My by stage</div><div class="insp">` + locs.map((l) => {
       const sg = l.flip_my ? -1 : 1, rows = (l.combos.ULS || []).filter((r) => r.My !== 0);
@@ -648,7 +755,7 @@ function renderChrome() {
 function go(pageKey, tab) {
   S.page = pageKey;
   if (tab) S.tab = tab;
-  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
+  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
   renderChrome(); page();
 }
 
@@ -699,6 +806,9 @@ async function pushSection(name, g) {
 function bindPage() {
   const c = $('#content');
   if (S.page.startsWith('forces')) bindForces();
+  c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener('input', () => { clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300); }));
+  c.querySelectorAll('[data-chkloc]').forEach((el) => el.onclick = () => { S.chkLoc = el.dataset.chkloc; page(); });
+  c.querySelectorAll('[data-loc]').forEach((el) => el.addEventListener('click', () => { S.chkLoc = el.dataset.loc; }, true));
   c.querySelectorAll('[data-f]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     if (el.dataset.f === 'concrete_grade') {   // a new grade brings its table Ecm
       const tbl = {M15: 27, M20: 29, M25: 30, M30: 31, M35: 32, M40: 33, M45: 34, M50: 35, M55: 36, M60: 37, M65: 38, M70: 38, M75: 39, M80: 40, M85: 40, M90: 41};
@@ -726,7 +836,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (t.dataset.tab) {
       const k = t.dataset.tab; S.tab = k;
-      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : 'forces', results: 'results', report: 'report'}[k];
+      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : 'forces', checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
       if (target) go(target, k); else { renderChrome(); }
       return;
     }

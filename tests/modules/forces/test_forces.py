@@ -8,7 +8,7 @@ def test_default_layout_matches_viraj_template():
     assert [l.name for l in f.locations] == ["End span", "Splice I", "Splice II", "Mid span"]
     mid = f.locations[-1]
     assert mid.section == "Mid" and f.locations[0].section == "End"
-    assert [len(mid.combos[t]) for t in COMBO_TYPES] == [8, 3, 4, 4, 1, 1]
+    assert [len(mid.combos[t]) for t in COMBO_TYPES] == [8, 3, 1, 4, 4, 1, 1]
     assert mid.combos["ULS"][0].name == "Comb 1"
     assert COMPONENTS == ("N", "Vy", "Vz", "Mx", "My", "Mz")
 
@@ -70,7 +70,7 @@ def test_excel_template_roundtrip(tmp_path):
     assert [l.name for l in g.locations] == [l.name for l in f.locations]
     assert g.locations[3].combos["ULS"][1].My == 29612.5 and g.locations[3].combos["Rare"][0].Vz == -994
     assert g.locations[0].perm_long.My == 1342 and g.locations[0].flip_my and g.locations[0].section == "End"
-    assert [len(g.locations[3].combos[t]) for t in COMBO_TYPES] == [8, 3, 4, 4, 1, 1]
+    assert [len(g.locations[3].combos[t]) for t in COMBO_TYPES] == [8, 3, 1, 4, 4, 1, 1]
 
 
 def test_excel_import_tolerates_added_rows(tmp_path):

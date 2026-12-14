@@ -6,6 +6,7 @@ Each combination row is one set of forces acting together.
 Two unfactored permanent rows per location split the moment by construction stage:
 steel + wet concrete act on the steel section, SIDL + wearing coat on the long-term composite
 section (m long); the rest of each combination acts on the short-term composite section.
+Construction rows (factored steel girder + wet concrete + construction load) act on the steel section alone.
 """
 from __future__ import annotations
 
@@ -15,11 +16,11 @@ from dataclasses import asdict, dataclass, field
 
 COMPONENTS = ("N", "Vy", "Vz", "Mx", "My", "Mz")
 UNITS = {"N": "kN", "Vy": "kN", "Vz": "kN", "Mx": "kNm", "My": "kNm", "Mz": "kNm"}
-COMBO_TYPES = ("ULS", "Seismic", "Rare", "Frequent", "Quasi", "Fatigue")
-DEFAULT_COUNTS = {"ULS": 8, "Seismic": 3, "Rare": 4, "Frequent": 4, "Quasi": 1, "Fatigue": 1}
+COMBO_TYPES = ("ULS", "Seismic", "Construction", "Rare", "Frequent", "Quasi", "Fatigue")
+DEFAULT_COUNTS = {"ULS": 8, "Seismic": 3, "Construction": 1, "Rare": 4, "Frequent": 4, "Quasi": 1, "Fatigue": 1}
 # Load factors on the permanent rows (steel stage, long-term stage) per combination type.
 # ULS/Seismic: IRC:6 Annex B partial factor 1.35 on dead load (surfacing 1.75: edit when WC dominates).
-DEFAULT_FACTORS = {"ULS": [1.35, 1.35], "Seismic": [1.35, 1.35], "Rare": [1.0, 1.0],
+DEFAULT_FACTORS = {"ULS": [1.35, 1.35], "Seismic": [1.35, 1.35], "Construction": [1.35, 0.0], "Rare": [1.0, 1.0],
                    "Frequent": [1.0, 1.0], "Quasi": [1.0, 1.0], "Fatigue": [0.0, 0.0]}
 DEFAULT_LOCATIONS = ("End span", "Splice I", "Splice II", "Mid span")
 

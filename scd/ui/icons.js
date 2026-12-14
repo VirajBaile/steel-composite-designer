@@ -44,7 +44,7 @@ const ICONS = {
   lock: `<rect x="5" y="10.5" width="14" height="10.5" rx="2" fill="${C.l}"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="${C.l}" stroke-width="2" fill="none"/>`,
   flange: `<path d="M3 6h18v4H3z" fill="${C.b}"/><path d="M10.5 10h3v10h-3z" fill="${C.b}" opacity=".55"/><path d="M3 4.5h7M14 4.5h7" stroke="${C.o}" stroke-width="1.6"/>`,
 };
-const MODULE_ICON = {design_data:'geometry', section_properties:'section', forces:'forces', uls_flexure:'flexure', uls_shear:'shear', sls:'sls', fatigue:'fatigue', shear_studs:'shear_studs', details:'details', cross_girder:'cross'};
+const MODULE_ICON = {design_data:'geometry', section_properties:'section', forces:'forces', uls_flexure:'flexure', uls_shear:'shear', sls:'sls', fatigue:'fatigue', shear_studs:'shear_studs', stiffeners:'details', welds:'weld', details:'details', splice:'details', tension_flange:'flange', cross_girder:'cross', bracing:'cross', seismic_stopper:'lock'};
 function icon(name, size = 22) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }

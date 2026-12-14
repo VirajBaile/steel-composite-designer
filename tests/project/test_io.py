@@ -26,7 +26,7 @@ def test_file_header(tmp_path):
     f = tmp_path / "a.sbd"
     save(_pp83(), f)
     d = json.loads(f.read_text())
-    assert d["schema"] == 3 and d["app"] == "Steel Composite Designer"
+    assert d["schema"] == 4 and d["app"] == "Steel Composite Designer"
 
 
 def test_unknown_keys_ignored_and_missing_info_defaulted(tmp_path):
@@ -111,3 +111,15 @@ def test_bad_girder_position_refused(tmp_path):
     f.write_text(json.dumps(d))
     with pytest.raises(ProjectFileError):
         load(f)
+
+
+def test_check_inputs_round_trip(tmp_path):
+    from scd.project import io as _io
+    from scd.project.model import Project
+    p = Project.default()
+    p.checks.stud_dia = 22.0
+    p.checks.studs_per_row = 4
+    f = tmp_path / "c.sbd"
+    _io.save(p, f)
+    q = _io.load(f)
+    assert q.checks.stud_dia == 22.0 and q.checks.studs_per_row == 4 and isinstance(q.checks.studs_per_row, int)
