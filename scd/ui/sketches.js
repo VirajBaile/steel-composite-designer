@@ -279,5 +279,59 @@ const SK = (() => {
     return out + '</svg>';
   }
 
-  return {webRevision, deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
+  /* Nomenclature of axes and section forces used by the Forces input (three views). */
+  function forceAxes(W = 1140, H = 400) {
+    const BLUE = STEEL, PUR = '#8e44ad', BRN = '#b4530a';
+    const mk = (id, col) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="${col}"/></marker>`;
+    let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg"><defs>${mk('aR', RED)}${mk('aB', BLUE)}${mk('aP', PUR)}${mk('aG', GRN)}${mk('aO', BRN)}${mk('aK', '#1d1d1f')}</defs>${arrowDefs}`;
+    const arr = (x1, y1, x2, y2, c, id, w = 2.2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${w}" marker-end="url(#${id})"/>`;
+    const arc = (cx, cy, r, a0, a1, c, id, w = 2.2) => {   // degrees, screen angles (0 = right, 90 = down)
+      const P = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+      const [x0, y0] = P(a0), [x1, y1] = P(a1), large = Math.abs(a1 - a0) > 180 ? 1 : 0, sw = a1 > a0 ? 1 : 0;
+      return `<path d="M${x0} ${y0}A${r} ${r} 0 ${large} ${sw} ${x1} ${y1}" fill="none" stroke="${c}" stroke-width="${w}" marker-end="url(#${id})"/>`;
+    };
+    const lab = (x, y, t, c, o2 = {}) => T(x, y, t, {fill: c, size: o2.size || 13, weight: o2.weight || 700, anchor: o2.anchor || 'middle', italic: o2.italic});
+    const title = (x, t, sub) => T(x, 24, t, {fill: '#1d1d1f', size: 14, weight: 700}) + T(x, 42, sub, {size: 11.5});
+    const axes = (x, y, a, b, la, lb) => arr(x, y, x + a[0], y + a[1], '#1d1d1f', 'aK', 1.4) + arr(x, y, x + b[0], y + b[1], '#1d1d1f', 'aK', 1.4)
+      + T(x + a[0] * 1.18, y + a[1] * 1.18 + 4, la, {fill: '#1d1d1f', size: 12, weight: 700, italic: true}) + T(x + b[0] * 1.18, y + b[1] * 1.18 + 4, lb, {fill: '#1d1d1f', size: 12, weight: 700, italic: true});
+
+    // ---- 1. Elevation (x along the span, z up): My, Vz, N on a short length of girder
+    let X0 = 95, Y0 = 150, L = 240;
+    o += title(X0 + L / 2 + 10, '1 · Elevation', 'looking at the girder from the side');
+    o += `<rect x="${X0}" y="${Y0 - 34}" width="${L}" height="22" fill="url(#conc)" stroke="${CONC_D}"/>`;
+    o += `<rect x="${X0}" y="${Y0 - 12}" width="${L}" height="8" fill="url(#stl)" stroke="${STEEL_D}"/><rect x="${X0}" y="${Y0 - 4}" width="${L}" height="92" fill="#d9e8fb" stroke="${STEEL_D}" stroke-width=".6"/><rect x="${X0}" y="${Y0 + 88}" width="${L}" height="9" fill="url(#stl)" stroke="${STEEL_D}"/>`;
+    const yc = Y0 + 40, xl = X0, xr = X0 + L;
+    o += arc(xl - 4, yc, 46, 135, 225, RED, 'aR') + arc(xr + 4, yc, 46, 45, -45, RED, 'aR');
+    o += lab(xl - 46, yc - 52, 'My', RED) + lab(xr + 48, yc - 52, 'My', RED);
+    o += arr(xl + 22, yc + 34, xl + 22, yc - 26, BLUE, 'aB') + arr(xr - 22, yc - 26, xr - 22, yc + 34, BLUE, 'aB');
+    o += lab(xl + 40, yc + 10, 'Vz', BLUE) + lab(xr - 42, yc + 10, 'Vz', BLUE);
+    o += arr(xr + 6, yc + 64, xr + 52, yc + 64, GRN, 'aG') + arr(xl - 6, yc + 64, xl - 52, yc + 64, GRN, 'aG') + lab(xr + 36, yc + 84, 'N', GRN) + lab(xl - 36, yc + 84, 'N', GRN);
+    o += T(X0 + L / 2, Y0 + 125, 'compression at top', {size: 11}) + T(X0 + L / 2, Y0 + 141, 'tension at bottom = sagging', {size: 11});
+    o += axes(X0 + 8, Y0 + 210, [46, 0], [0, -46], 'x', 'z') + T(X0 + 80, Y0 + 214, '(y into the page)', {size: 10.5, anchor: 'start'});
+
+    // ---- 2. Cross-section (seen from the +x end): Vy, Vz, Mx
+    X0 = 470; const cx = X0 + 120, top = 96;
+    o += title(cx, '2 · Cross-section', 'looking along the span');
+    o += `<rect x="${cx - 100}" y="${top}" width="200" height="22" fill="url(#conc)" stroke="${CONC_D}"/>`;
+    o += iShape(cx, top + 22, 1, {top: [{b: 90, t: 7}], web_d: 150, web_t: 6, bottom: [{b: 110, t: 8}]}, 'url(#stl)', STEEL_D);
+    const cy = top + 22 + 90;
+    o += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#1d1d1f"/>`;
+    o += arr(cx + 60, cy + 10, cx + 60, cy - 50, BLUE, 'aB') + lab(cx + 78, cy - 34, 'Vz', BLUE, {anchor: 'start'});
+    o += arr(cx + 14, cy + 62, cx + 84, cy + 62, BRN, 'aO') + lab(cx + 94, cy + 67, 'Vy', BRN, {anchor: 'start'});
+    o += arc(cx, cy, 34, 200, 330, PUR, 'aP') + lab(cx - 52, cy - 22, 'Mx', PUR) + T(cx - 52, cy - 8, 'torsion', {size: 10.5, fill: PUR});
+    o += axes(cx - 110, cy + 110, [46, 0], [0, -46], 'y', 'z') + T(cx - 40, cy + 114, '(x towards you)', {size: 10.5, anchor: 'start'});
+
+    // ---- 3. Plan (from above): Mz, Vy
+    X0 = 820; const px = X0, py = 150, PL = 230;
+    o += title(px + PL / 2, '3 · Plan', 'looking down on the top flange');
+    o += `<rect x="${px}" y="${py - 22}" width="${PL}" height="44" fill="#d9e8fb" stroke="${STEEL_D}"/><path d="M${px} ${py}H${px + PL}" stroke="${STEEL_D}" stroke-dasharray="5 4"/>`;
+    o += arc(px - 4, py, 40, 135, 225, '#c27c0e', 'aO') + arc(px + PL + 4, py, 40, 45, -45, '#c27c0e', 'aO');
+    o += lab(px - 40, py - 48, 'Mz', BRN) + lab(px + PL + 42, py - 48, 'Mz', BRN);
+    o += arr(px + PL - 30, py + 8, px + PL - 30, py - 50, BRN, 'aO') + lab(px + PL - 50, py - 34, 'Vy', BRN);
+    o += T(px + PL / 2, py + 50, 'lateral bending and shear,', {size: 11}) + T(px + PL / 2, py + 66, 'small in a grillage', {size: 11});
+    o += axes(px + 8, py + 150, [46, 0], [0, -46], 'x', 'y') + T(px + 80, py + 154, '(z towards you)', {size: 10.5, anchor: 'start'});
+    return o + '</svg>';
+  }
+
+  return {forceAxes, webRevision, deckSection, elevation, slabDetail, girder, fyBars, concreteCube, studWeld, hero, emptyArt, depth};
 })();
