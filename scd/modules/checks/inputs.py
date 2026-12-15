@@ -162,6 +162,9 @@ class CheckInputs:
     br_type: int = 1                        # 1 X bolted gussets, 2 X welded gussets, 3 K frame (Viraj, v0.12)
     br_cs_b: float = 180.0                  # connection stiffener at a cross frame, outstand each side, mm
     br_cs_t: float = 16.0
+    br_gs_bolts: int = 4                    # bolts, gusset to connection stiffener (bolted lap), each gusset
+    br_gs_weld: float = 6.0                 # fillet size, gusset to connection stiffener (welded type)
+    br_gs_L: float = 300.0                  # weld length along the gusset, each face
     # Seismic stoppers (Excel sheet 16)
     st_W: float = 21107.7                   # DL + SIDL of the span, kN
     st_LL: float = 664.8                    # live load in the transverse direction (20 %), kN
@@ -213,7 +216,7 @@ class CheckInputs:
                       *[f"s{k}_web_{f}" for k in (1, 2) for f in ("tp", "nc", "nr", "p", "e")],
                       "cg_bt", "cg_tt", "cg_D", "cg_tw", "cg_bb", "cg_tb", "cg_c", "cg_L_LT", "cg_js_t", "cg_js_pairs",
                       "br_spacing", "br_girder_spacing", "br_frame_h", "br_diagonals", "br_angle_b", "br_angle_t", "br_fy",
-                      "br_fu", "br_gusset_t", "br_bolts", "st_n_long", "st_n_trans", "st_l_d", "st_l_tw", "st_l_b",
+                      "br_fu", "br_gusset_t", "br_bolts", "br_gs_bolts", "br_gs_weld", "br_gs_L", "br_cs_b", "br_cs_t", "st_n_long", "st_n_trans", "st_l_d", "st_l_tw", "st_l_b",
                       "st_l_tf", "st_l_L", "st_t_d", "st_t_tw", "st_t_b", "st_t_tf", "st_t_L", "st_weld"):
                 if getattr(self, n) <= 0:
                     e.append(f"{LABEL.get(n, n)} must be greater than 0.")
@@ -320,6 +323,8 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("br_girder_spacing", "Girder spacing", "mm", 1, 0), ("br_frame_h", "Frame depth (chord to chord)", "mm", 1, 0),
         ("br_type", "Frame type", "", 1, 0), ("br_diagonals", "Diagonals sharing the shear (X frame = 2)", "", 1, 0),
         ("br_cs_b", "Connection stiffener width (each side)", "mm", 1, 0), ("br_cs_t", "Connection stiffener thickness", "mm", 1, 0),
+        ("br_gs_bolts", "Bolts, gusset to stiffener (bolted types)", "", 1, 0), ("br_gs_weld", "Weld size, gusset to stiffener (welded type)", "mm", 1, 0),
+        ("br_gs_L", "Weld length each face (welded type)", "mm", 1, 0),
         ("br_angle_b", "Angle leg (equal angle, 2 back to back)", "mm", 1, 0), ("br_angle_t", "Angle thickness", "mm", 1, 0),
         ("br_fy", "Angle fy", "MPa", 1, 0), ("br_fu", "Angle fu", "MPa", 1, 0),
         ("br_gusset_t", "Gusset thickness", "mm", 1, 0), ("br_bolts", "Bolts in line at each end", "", 1, 0)]),

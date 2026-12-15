@@ -143,7 +143,8 @@ def _score(res, module: str, location: str, key: str | None = None) -> tuple[flo
     judged = [r for r in recs if r.verdict in (Verdict.OK, Verdict.NOT_OK)]
     worst = max((r.utilisation or 0 for r in judged), default=None)
     ok = not any(r.verdict is Verdict.NOT_OK for r in recs)
-    fails = sum(1 for by in res.results.values() for rs in by.values() for r in rs if r.verdict is Verdict.NOT_OK)
+    fails = sum(1 for mk, by in res.results.items() for loc, rs in by.items() for r in rs
+                if r.verdict is Verdict.NOT_OK and not (mk == module and loc == location))      # failures elsewhere
     return worst, ok, fails, target
 
 
@@ -166,9 +167,9 @@ def options(project, module: str, location: str, limit: int = 6) -> list[dict]:
             continue
         if w is None or base_w is None or w >= base_w - 1e-4:
             continue
-        out.append({"id": oid, "label": label, "ratio": w, "check_ratio": tgt, "passes": ok, "fails_total": fails,
-                    "fails_change": fails - base_fails})
-    out.sort(key=lambda o: (not o["passes"], o["fails_change"] > 0, o["ratio"]))
+        out.append({"id": oid, "label": label, "ratio": w, "check_ratio": tgt, "passes": ok, "fails_elsewhere": fails,
+                    "other_change": fails - base_fails})
+    out.sort(key=lambda o: (not o["passes"], o["other_change"] > 0, o["ratio"]))
     return out[:limit]
 
 

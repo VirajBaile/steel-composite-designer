@@ -514,7 +514,7 @@ const COMP_GROUPS = {
   seismic_stopper: ['Seismic stoppers'],
 };
 const COMP_SKETCH = {shear_studs: 1, splice: 1, tension_flange: 1, stiffeners: 1, bracing: 1, seismic_stopper: 1, cross_girder: 1, welds: 1};
-const BOLT_GRADES = [[800, '8.8 · fub 800 MPa'], [1000, '10.9 · fub 1000 MPa']];
+const BOLT_GRADES = [[800, 'Grade 8.8'], [1000, 'Grade 10.9']];
 function ckField(fl, d) {
   const shown = Number((d[fl.name] / fl.factor).toFixed(fl.decimals));
   if (fl.name === 'bolt_fub') {
@@ -523,7 +523,7 @@ function ckField(fl, d) {
     return `<div class="field hf"><label>Bolt grade${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="bolt_fub">${opts}</select></div></div>`;
   }
   if (fl.name === 'br_type') {
-    const opts = [[1, 'X frame, gussets bolted to stiffener'], [2, 'X frame, gussets welded to stiffener'], [3, 'K frame (V), diagonals to bottom chord centre']]
+    const opts = [[1, 'X, bolted gussets'], [2, 'X, welded gussets'], [3, 'K (V) frame']]
       .map(([v, l]) => `<option value="${v}"${Math.round(shown) === v ? ' selected' : ''}>${l}</option>`).join('');
     return `<div class="field hf"><label>Frame type${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="br_type">${opts}</select></div></div>`;
   }
@@ -731,7 +731,11 @@ async function pushChecks() {
   const r = await api('set_checks', {checks: d});
   if (r.errors.length) { S.errors.checks = r.errors; $('#ckBanner').innerHTML = banner(r.errors); return; }
   delete S.errors.checks; S.ck = null;
-  await refresh(); $('#ckBanner').innerHTML = ''; renderChrome();
+  await refresh(); $('#ckBanner').innerHTML = ''; renderChrome(); markStale();
+}
+function markStale() {     // inputs changed since the last run: the ratios shown are old (v0.12.1)
+  const ds = document.querySelector('#right .dstat');
+  if (ds && !(S.st.results && S.st.results.checks)) { ds.className = 'dstat warn'; ds.innerHTML = 'Inputs changed · press Run to recheck<span>the ratios below are from the last run</span>'; }
 }
 const vpill = (v, u) => v === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : v === 'WARNING' ? '<span class="pill warn">WARNING</span>' : `<span class="pill ok">${u ? u.toFixed(2) : 'OK'}</span>`;
 function chkEmpty(title, sub) {
@@ -793,7 +797,8 @@ function splice3dSpec() {
 }
 function v3dSpec(mk) {
   if (mk === 'stiffeners') {
-    const sn = locSection(S.chkLoc), secs = S.st.project.sections, gg = (sn && secs[sn]) || secs.End || Object.values(secs)[0];
+    const locs = (S.st.project.forces && S.st.project.forces.locations) || [], secs = S.st.project.sections;
+    const sup = locs.find((l) => /end|support/i.test(l.name)), sn = sup ? sup.section : Object.keys(secs)[0], gg = secs[sn] || Object.values(secs)[0];   // the girder end over the bearing
     const sum = (a) => a.reduce((x, p) => x + p.t, 0);
     return {kind: 'girder', g: {bf: gg.top[0].b, tf: sum(gg.top), bb: gg.bottom[0].b, tb: sum(gg.bottom), dw: gg.web_d, tw: gg.web_t, name: sn || ''},
       c: cv('stiffener_spacing'), int: {b: cv('int_stiff_b'), t: cv('int_stiff_t')}, brg: {b: cv('brg_stiff_b'), t: cv('brg_stiff_t'), np: cv('brg_stiff_pairs')},
@@ -828,7 +833,7 @@ function mount3d(again) {
     const sp = v3dSpec(S.page.slice(4));
     const r = window.SCD3D.mount(el, sp, {assembled: again || v3Assembled});
     const info = document.getElementById('v3info');
-    if (r && info && sp.kind === 'girder') info.textContent = `Section “${sp.g.name}”: ${r.brg} pair${r.brg > 1 ? 's' : ''} of bearing stiffeners ${f0s(sp.brg.b)} × ${f0s(sp.brg.t)}, ${r.stiff} pairs of intermediate stiffeners ${f0s(sp.int.b)} × ${f0s(sp.int.t)} at ${f0s(sp.c)} mm, ${r.studs} studs Ø${f0s(sp.studs.d)} × ${f0s(sp.studs.h)} on the length shown.`;
+    if (r && info && sp.kind === 'girder') info.textContent = `Girder end over the bearing, section “${sp.g.name}”: ${r.brg} pair${r.brg > 1 ? 's' : ''} of bearing stiffeners ${f0s(sp.brg.b)} × ${f0s(sp.brg.t)}, ${r.stiff} pairs of intermediate stiffeners ${f0s(sp.int.b)} × ${f0s(sp.int.t)} at ${f0s(sp.c)} mm, ${r.studs} studs Ø${f0s(sp.studs.d)} × ${f0s(sp.studs.h)} on the length shown.`;
     else if (r && info && sp.kind === 'frame') info.textContent = `${['', 'X frame, gussets bolted to the connection stiffeners', 'X frame, gussets welded to the connection stiffeners', 'K frame, diagonals to the bottom chord centre'][sp.type] || ''}: girders ${f0s(sp.spacing)} mm apart, ${r.members} members of 2 ISA ${f0s(sp.ab)} × ${f0s(sp.ab)} × ${f0s(sp.at)} back to back, gussets ${f0s(sp.gt)} mm, ${r.bolts} bolts M${f0s(sp.bd)}.`;
     else if (r && info) info.textContent = `Splice ${sp.which === 2 ? 'II' : 'I'}${sp.g.name ? ` on section “${sp.g.name}”` : ''}: ${r.plates} plates (each flange: 1 outer + 2 inner, either side of the web; web: 2), ${r.bolts} bolts M${Math.round(sp.bd)}.`;
   } catch (e) { el.innerHTML = `<div class="mut" style="padding:20px">3D view not available: ${esc(String(e))}</div>`; }
@@ -1332,7 +1337,7 @@ function designPanel(mk) {
       h += `<div class="why"><div class="wh">Why it fails</div>` + bad.map((r) => `<p><b>${r.titleh || esc(r.title)}.</b> ${esc(r.why || '')}</p>`).join('') + '</div>';
       const opts = ((ck.whatif || {})[mk] || {})[loc] || [];
       h += `<div class="fix"><div class="wh">What would make it pass</div>` + (opts.length ? opts.map((o) => `<div class="fo">
-        <span class="t">${esc(o.label)}<span class="c">${o.check_ratio != null ? `this check ${o.check_ratio.toFixed(2)}, ` : ''}module worst ${o.ratio.toFixed(2)}${o.fails_change > 0 ? ` · <b class="bad">${o.fails_change} new failure${o.fails_change > 1 ? 's' : ''} elsewhere</b>` : o.fails_change < 0 ? ` · also fixes ${-o.fails_change} other failure${o.fails_change < -1 ? 's' : ''}` : ''}</span></span>
+        <span class="t">${esc(o.label)}<span class="c">${o.check_ratio != null ? `this check ${o.check_ratio.toFixed(2)}, ` : ''}module worst ${o.ratio.toFixed(2)}${o.other_change > 0 ? ` · <b class="bad">${o.other_change} new failure${o.other_change > 1 ? 's' : ''} elsewhere</b>` : o.other_change < 0 ? ` · also fixes ${-o.other_change} failure${o.other_change < -1 ? 's' : ''} elsewhere` : ''}</span></span>
         <span class="pill ${o.passes ? 'ok' : 'bad'}">${(o.check_ratio != null ? o.check_ratio : o.ratio).toFixed(2)}</span><button class="tbtn" data-apply="${esc(o.id)}">Apply</button></div>`).join('')
         + '<div class="cap2">Each option is tried on its own on a copy of the project. Apply changes the input and runs again; undo by typing the old value.</div>'
         : '<div class="mut">No single change from the list fixes this; adjust the inputs below.</div>') + '</div>';
@@ -1373,6 +1378,7 @@ async function pushRightSection() {
   if (r.errors.length) { $('#rsecMsg').innerHTML = `<span class="bad">${esc(r.errors[0])}</span>`; return; }
   S.st.project.sections[sn] = g;
   $('#rsecSk').innerHTML = SK.girder(g, {deck: S.st.deck, width: 380, height: 300});
+  markStale();
   $('#rsecMsg').innerHTML = `Section “${esc(sn)}” changed: ${r.preview && r.preview.class ? 'class ' + esc(r.preview.class) + ', ' : ''}press Run to recheck.`;
   renderChrome();
 }

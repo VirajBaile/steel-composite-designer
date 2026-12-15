@@ -166,6 +166,9 @@ HELP.setdefault("br_type", "1 = X frame with gussets bolted to the connection st
                 "welded to it, 3 = K (V) frame, diagonals meeting at the bottom chord mid-point. Varies by project.")
 HELP.setdefault("br_cs_b", "Outstand of the full-depth connection stiffener at each cross frame, each side of the web; "
                 "it is welded to the web and both flanges (IRC:24 cl. 509.7.2).")
+HELP.setdefault("br_gs_bolts", "Bolts joining each gusset to the connection stiffener (lap joint, one shear plane). Used for frame types 1 and 3.")
+HELP.setdefault("br_gs_weld", "Fillet weld size joining each gusset to the connection stiffener, one weld each face. Used for frame type 2.")
+HELP.setdefault("br_gs_L", "Length of each fillet weld along the gusset (frame type 2).")
 HELP.setdefault("br_cs_t", "Thickness of the connection stiffener at the cross frame.")
 HELP.setdefault("splice_web_gap", "Clear gap from the web face to the edge of each inner flange plate, for the web-flange weld "
                 "and fit-up. 10 mm with a 20 mm web reproduces the design note widths (600 and 710 mm).")

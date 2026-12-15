@@ -229,22 +229,21 @@ function buildFrame(scene, s, mats) {
   // work points, gussets and members in the plane just beside the stiffener (bolted lap) or in it (welded)
   const welded = s.type === 2, gt = s.gt, xg = welded ? 0 : (cs.t / 2 + gt / 2) * MM;
   const h = Math.min(s.h, g.dw - 300), yt = yBotU + (g.dw / 2 + h / 2) * MM, yb = yBotU + (g.dw / 2 - h / 2) * MM;
-  const zin = (z, sgn) => z + sgn * (g.tw / 2 + cs.b * (welded ? 1 : 0.55));         // gusset centre across
-  const gus = (z, sgn, y, wz, hy) => {
-    const m = box(gt * MM, hy * MM, wz * MM, mats.plate); m.position.set(xg, y, zin(z, sgn) * MM + sgn * (welded ? wz / 2 : 0) * MM); scene.add(m);
+  const gw = 420, gh = 340;
+  const inner = (z, sgn) => z + sgn * (g.tw / 2 + (welded ? cs.b : 10));      // gusset edge nearest the web
+  const gus = (z, sgn, y) => {
+    const m = box(gt * MM, gh * MM, gw * MM, mats.plate); m.position.set(xg, y, (inner(z, sgn) + sgn * gw / 2) * MM); scene.add(m);
     anim(parts, m, new THREE.Vector3(0.5, 0, 0), 2.4 + parts.plates * 0.04, 3.0 + parts.plates * 0.04); parts.plates++;
     return m;
   };
-  const gw = 340, gh = 300;
-  gus(zA, 1, yt - gh / 2 * MM + 40 * MM, gw, gh); gus(zA, 1, yb + gh / 2 * MM - 40 * MM, gw, gh);
-  gus(zB, -1, yt - gh / 2 * MM + 40 * MM, gw, gh); gus(zB, -1, yb + gh / 2 * MM - 40 * MM, gw, gh);
-  const k = s.type === 3, zL = (zin(zA, 1) + (welded ? gw / 2 : 0)) * MM, zR = (zin(zB, -1) - (welded ? gw / 2 : 0)) * MM;
-  if (k) { const m = box(gt * MM, 260 * MM, 420 * MM, mats.plate); m.position.set(xg, yb + 90 * MM, 0); scene.add(m); anim(parts, m, new THREE.Vector3(0.5, 0, 0), 3.0, 3.6); parts.plates++; }
+  for (const [z, sgn] of [[zA, 1], [zB, -1]]) { gus(z, sgn, yt - gh / 2 * MM + 40 * MM); gus(z, sgn, yb + gh / 2 * MM - 40 * MM); }
+  const k = s.type === 3, zL = (inner(zA, 1) + (welded ? 40 : cs.b - 10)) * MM, zR = (inner(zB, -1) - (welded ? 40 : cs.b - 10)) * MM;
+  if (k) { const m = box(gt * MM, 360 * MM, 520 * MM, mats.plate); m.position.set(xg, yb + 120 * MM, 0); scene.add(m); anim(parts, m, new THREE.Vector3(0.5, 0, 0), 3.0, 3.6); parts.plates++; }
   const V = (z, y) => new THREE.Vector3(0, y, z);
-  const trim = 0.06;
+  const trim = 0.1, dy = (s.ab + 70) * MM;                     // diagonals land on the gusset clear of the chord angles
   const members = [[V(zL, yt), V(zR, yt)], [V(zL, yb), V(zR, yb)]];
-  if (k) members.push([V(zL, yt), V(0, yb + 0.06)], [V(zR, yt), V(0, yb + 0.06)]);
-  else members.push([V(zL, yb), V(zR, yt)], [V(zL, yt), V(zR, yb)]);
+  if (k) members.push([V(zL, yt - dy), V(0, yb + dy)], [V(zR, yt - dy), V(0, yb + dy)]);
+  else members.push([V(zL, yb + dy), V(zR, yt - dy)], [V(zL, yt - dy), V(zR, yb + dy)]);
   const bolts = [], d = s.bd, pitch = 2.5 * d + 5, nb = Math.max(1, Math.round(s.nbolts));
   members.forEach(([P, Q], i) => {
     const u = Q.clone().sub(P).normalize(), P2 = P.clone().addScaledVector(u, trim), Q2 = Q.clone().addScaledVector(u, -trim);
@@ -257,7 +256,7 @@ function buildFrame(scene, s, mats) {
     }
   });
   if (!welded) for (const z of [zA, zB]) for (const y of [yt - 0.11, yb + 0.11]) for (let j = 0; j < 2; j++) for (let r = 0; r < 2; r++) {   // gusset to stiffener
-    const zz = (z + Math.sign(-z) * (g.tw / 2 + 40 + r * 70)) * MM, yy = y + (j - 0.5) * 0.08, half = (cs.t / 2 + gt) * MM;
+    const zz = (z + Math.sign(-z) * (g.tw / 2 + 30 + r * 55)) * MM, yy = y + (j - 0.5) * 0.1, half = (cs.t / 2 + gt) * MM;
     bolts.push({a: new THREE.Vector3(half, yy, zz), b: new THREE.Vector3(-cs.t / 2 * MM, yy, zz), dir: new THREE.Vector3(-1, 0, 0), len: half + cs.t / 2 * MM});
   }
   const bs = boltSet(bolts, d, mats); scene.add(bs.group); parts.boltsets.push([bs, 5.2, 8.2]);
@@ -352,6 +351,7 @@ export function setView(v) {
     cur.ctl.update(); return;
   }
   if (v === 'iso' && cur.kind === 'frame') v = 'frame';
+  if (v === 'side' && cur.kind === 'frame') { cur.cam.position.set(cur.k * 1.9, cy, 0); cur.ctl.target.set(0, cy, 0); cur.ctl.update(); return; }   // look along the span, at the frame
   cur.cam.position.copy(viewPos(v, cy, cur.k)); cur.ctl.target.set(0, cy, 0); cur.ctl.update();
 }
 export function seek(t) { if (!cur) return; cur.t = t; cur.playing = false; pose(cur.parts, t); }

@@ -136,7 +136,44 @@ def run_bracing(inp, design, flange_area: float, fy_flange: float) -> list[CalcR
                            "each diagonal runs from a girder to the bottom chord mid-point, so its run is half the girder "
                            "spacing and the angle θ is steeper."))
     recs += _member("br_diag", "Diagonal", inp, f["diag"], L_d, design.Es)
+    recs += _gusset_connection(inp, design, f, ft)
     return recs
+
+
+def _gusset_connection(inp, design, f: dict, ft: int) -> list[CalcRecord]:
+    """Gusset to connection stiffener (v0.12.1): bolted lap in single shear, or two fillet welds along the gusset."""
+    th = math.radians(f["theta"])
+    H = f["total"] + f["diag"] * math.cos(th)            # chord + horizontal part of the diagonal at the same gusset
+    V = f["diag"] * math.sin(th)
+    R = math.hypot(H, V)
+    vals = {"F chord": (f["total"], "kN"), "N diagonal": (f["diag"], "kN"), "θ": (f["theta"], "deg"), "H": (H, "kN"), "V": (V, "kN")}
+    basis_f = ("The gusset collects the chord and the diagonal meeting at that corner of the frame and passes the "
+               "resultant into the connection stiffener: H = F + N cos θ, V = N sin θ, R = √(H² + V²). Eccentricity of the "
+               "bolt group is small at this size and is not added.")
+    if ft == 2:
+        s, Lw = inp.br_gs_weld, inp.br_gs_L
+        fwd = design.weld_fu / (math.sqrt(3) * design.gamma_mw)
+        q = R * 1e3 / (2 * Lw)
+        return [chk("br_gs_weld", "Gusset to connection stiffener: fillet welds", ("fillet_weld",),
+                    "q = R / (2 Lw) ≤ 0.7 s fwd; fwd = fu / (√3 γmw)",
+                    {**vals, "R": (R, "kN"), "s": (s, "mm"), "Lw": (Lw, "mm"), "fu": (design.weld_fu, "MPa"),
+                     "γmw": (design.gamma_mw, ""), "fwd": (fwd, "MPa")}, q, "N/mm", 0.7 * s * fwd,
+                    basis=basis_f + " Two fillet welds, one each face of the gusset, along its length Lw (IRC:24 cl. 512.4).")]
+    n = int(inp.br_gs_bolts)
+    d, fub = inp.bolt_d, inp.bolt_fub
+    from .bolts import anb
+    Vdsb = fub / math.sqrt(3) * anb(d) / 1e3 / inp.gamma_mb                         # one shear plane, threads in it
+    do = d + inp.hole_clear
+    tb = min(inp.br_gusset_t, inp.br_cs_t)
+    kb = min(40.0 / (3 * do), 70.0 / (3 * do) - 0.25, fub / inp.br_fu, 1.0)
+    Vdpb = 2.5 * kb * d * tb * min(fub, inp.br_fu) / 1e3 / inp.gamma_mb
+    Vb = min(Vdsb, Vdpb)
+    return [chk("br_gs_bolts", "Gusset to connection stiffener: bolts (single shear)", ("bolt_shear", "bolt_bearing"),
+                "R ≤ n min(Vdsb, Vdpb); Vdsb = fub Anb / (√3 γmb), one shear plane",
+                {**vals, "R": (R, "kN"), "bolts": (n, ""), "d": (d, "mm"), "t bearing": (tb, "mm"),
+                 "Vdsb": (Vdsb, "kN"), "Vdpb": (Vdpb, "kN")}, R, "kN", n * Vb,
+                basis=basis_f + " Lap joint of the gusset on the stiffener: each bolt has one shear plane with the "
+                      "threads in it; bearing on the thinner of the gusset and the stiffener (IRC:24 cl. 512.3, 512.4).")]
 
 
 __all__ = ["run_bracing", "angle_props", "double_angle", "forces", "NAME"]
