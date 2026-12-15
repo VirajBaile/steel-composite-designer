@@ -79,6 +79,7 @@ const CMD = {
   },
   async run() {
     if (S.page.startsWith('forces') && typeof pushForces === 'function') await pushForces(true);
+    if (document.querySelector('[data-ck]')) { clearTimeout(tChecks); await pushChecks(); if (S.errors.checks) return; }
     const r = await busy('Running all modules…', () => api('run', {}));
     if (r.errors && r.errors.length) { toast('Cannot run yet: ' + esc(r.errors[0]), 'bad'); return; }
     await refresh(); S.resSec = S.resSec || r.sections[0].label;
@@ -494,6 +495,199 @@ const CHK_SUB = {
   bracing: 'Intermediate cross frame: 2.5 % flange restraint force and wind; angles in compression and tension, bolts, gusset (IRC:24 cl. 506, 507, 509.3.4)',
   seismic_stopper: 'Longitudinal and transverse steel stoppers for the seismic force: shear, bending and weld (IRC:6 cl. 219, IRC:24 cl. 509, 512.4.8)',
 };
+
+/* ---------------- component inputs with live sketches (v0.10.0) ---------------- */
+const COMP_GROUPS = {
+  uls_flexure: ['Web panels and lateral restraint'],
+  uls_shear: ['Web panels and lateral restraint'],
+  sls: ['Serviceability'],
+  fatigue: ['Fatigue'],
+  shear_studs: ['Shear connectors'],
+  stiffeners: ['Stiffeners'],
+  welds: ['Welds'],
+  splice: ['Splices: HSFG bolts', 'Splice I: top flange', 'Splice I: bottom flange', 'Splice I: web', 'Splice II: top flange', 'Splice II: bottom flange', 'Splice II: web'],
+  tension_flange: ['Splices: HSFG bolts', 'Splice I: bottom flange', 'Splice II: bottom flange'],
+  cross_girder: ['End cross girder', 'End cross girder: jacking stiffener', 'End cross girder: forces (unfactored)'],
+  bracing: ['Cross-frame bracing'],
+  seismic_stopper: ['Seismic stoppers'],
+};
+const COMP_SKETCH = {shear_studs: 1, splice: 1, tension_flange: 1, stiffeners: 1, bracing: 1, seismic_stopper: 1, cross_girder: 1, welds: 1};
+const BOLT_GRADES = [[800, 'Grade 8.8 (fub 800 MPa)'], [1000, 'Grade 10.9 (fub 1000 MPa)']];
+function ckField(fl, d) {
+  const shown = Number((d[fl.name] / fl.factor).toFixed(fl.decimals));
+  if (fl.name === 'bolt_fub') {
+    const opts = BOLT_GRADES.map(([v, l]) => `<option value="${v}"${Math.abs(shown - v) < 1 ? ' selected' : ''}>${l}</option>`).join('')
+      + (BOLT_GRADES.some(([v]) => Math.abs(shown - v) < 1) ? '' : `<option value="${shown}" selected>fub ${shown} MPa</option>`);
+    return `<div class="field"><label>Bolt grade</label><div class="inp"><select data-ck="bolt_fub">${opts}</select></div></div>`;
+  }
+  return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><input type="number" step="any" data-ck="${fl.name}" value="${shown}"><span class="u">${esc(u(fl.unit))}</span></div></div>`;
+}
+function compInputs(mk) {
+  const titles = COMP_GROUPS[mk];
+  if (!titles) return '';
+  const d = CK();
+  const groups = titles.map((t) => S.meta.check_groups.find((g) => g.title === t)).filter(Boolean);
+  const cards = groups.map((g) => `<div class="cgrp"><h3>${esc(g.title)}</h3>${g.fields.map((fl) => ckField(fl, d)).join('')}</div>`).join('');
+  const sk = COMP_SKETCH[mk] ? `<div class="compsk" id="compSketch">${compSketch(mk)}</div>` : '';
+  return `<details class="card comp" open><summary><b>Inputs</b> <span class="mut">change a value and press Run; the sketch follows as you type</span></summary>
+    <div id="ckBanner">${(S.errors.checks || []).length ? banner(S.errors.checks) : ''}</div>
+    <div class="compgrid${sk ? '' : ' nosk'}">${sk}<div class="compfields">${cards}</div></div>
+    <div style="margin-top:10px"><button class="tbtn run" data-cmd="run">▶&nbsp; Run with these inputs</button></div></details>`;
+}
+/* current input values (from the form when present, else the stored project) */
+function cv(name) {
+  const el = document.querySelector(`[data-ck="${name}"]`);
+  const spec = S.meta.check_groups.flatMap((g) => g.fields).find((f) => f.name === name);
+  if (el && el.value !== '' && spec) return Number(el.value) * spec.factor;
+  return CK()[name];
+}
+function girderOf() {
+  const secs = (S.st.project && S.st.project.sections) || {};
+  const g = secs.Mid || Object.values(secs)[0];
+  const top = g && g.top && g.top[0] ? g.top[0] : {b: 600, t: 25};
+  const bot = g && g.bottom && g.bottom[0] ? g.bottom[0] : {b: 800, t: 25};
+  return {bf: top.b, tf: top.t, bb: bot.b, tb: bot.t, dw: g ? g.web_d : 1800, tw: g ? g.web_t : 20};
+}
+const SV = {
+  line: (x1, y1, x2, y2, a = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a}/>`,
+  rect: (x, y, w, h, a = '') => `<rect x="${x}" y="${y}" width="${Math.max(w, 0.5)}" height="${Math.max(h, 0.5)}" ${a}/>`,
+  text: (x, y, t, a = '') => `<text x="${x}" y="${y}" ${a}>${t}</text>`,
+  circ: (x, y, r, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`,
+  dim(x1, y1, x2, y2, label, off = 0, vert = false) {
+    const tx = vert ? x1 + off - 4 : (x1 + x2) / 2, ty = vert ? (y1 + y2) / 2 : y1 + off - 4;
+    return `<g class="dim">${vert ? SV.line(x1 + off, y1, x1 + off, y2) : SV.line(x1, y1 + off, x2, y1 + off)}`
+      + `${vert ? SV.line(x1 + off - 3, y1, x1 + off + 3, y1) + SV.line(x1 + off - 3, y2, x1 + off + 3, y2) : SV.line(x1, y1 + off - 3, x1, y1 + off + 3) + SV.line(x2, y1 + off - 3, x2, y1 + off + 3)}`
+      + `<text x="${tx}" y="${ty}" ${vert ? `text-anchor="end" dominant-baseline="middle"` : 'text-anchor="middle"'}>${label}</text></g>`;
+  },
+  wrap: (w, h, body, cap) => `<figure class="csk"><svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px">${body}</svg><figcaption>${cap}</figcaption></figure>`,
+};
+const f0s = (v) => Number.isFinite(v) ? Math.round(v).toLocaleString('en-IN') : '–';
+function compSketch(mk) {
+  try {
+    if (mk === 'shear_studs') return skStuds();
+    if (mk === 'splice' || mk === 'tension_flange') return skSplice(mk);
+    if (mk === 'stiffeners') return skStiff();
+    if (mk === 'bracing') return skBracing();
+    if (mk === 'seismic_stopper') return skStopper();
+    if (mk === 'cross_girder') return skCrossGirder();
+    if (mk === 'welds') return skWelds();
+  } catch (e) { return `<div class="mut">Sketch not available: ${esc(String(e))}</div>`; }
+  return '';
+}
+function skStuds() {
+  const g = girderOf(), d = cv('stud_dia'), h = cv('stud_height'), n = Math.max(1, Math.round(cv('studs_per_row'))), p = cv('stud_pitch_trans');
+  const se = cv('stud_spacing_end'), sm = cv('stud_spacing_mid');
+  // cross-section
+  const W = 360, k = 260 / Math.max(g.bf, (n - 1) * p + 2 * d), cx = W / 2, yF = 150;
+  let s = SV.rect(cx - 170, yF - 110, 340, 80, 'class="conc"') + SV.text(cx - 165, yF - 95, 'deck slab', 'class="lbl"');
+  s += SV.rect(cx - g.bf * k / 2, yF, g.bf * k, Math.max(g.tf * k, 5), 'class="steel"') + SV.rect(cx - Math.max(g.tw * k, 3) / 2, yF + Math.max(g.tf * k, 5), Math.max(g.tw * k, 3), 50, 'class="steel"');
+  const x0 = cx - (n - 1) * p * k / 2;
+  for (let i = 0; i < n; i++) { const x = x0 + i * p * k; s += SV.rect(x - d * k / 2, yF - h * k, d * k, h * k, 'class="stud"') + SV.rect(x - d * k, yF - h * k - 4, 2 * d * k, 4, 'class="stud"'); }
+  if (n > 1) s += SV.dim(x0, yF + 60, x0 + p * k, yF + 60, `${f0s(p)}`, 14);
+  s += SV.dim(x0 + (n - 1) * p * k + 18, yF - h * k, 0, yF, `h = ${f0s(h)}`, 0, true).replace(/x1="0"/, '');
+  s += SV.text(cx, yF + 95, `${n} studs Ø${f0s(d)} per row, flange ${f0s(g.bf)} × ${f0s(g.tf)}`, 'class="cap" text-anchor="middle"');
+  const sec = SV.wrap(W, 255, s, 'Section through the top flange');
+  // plan
+  const PW = 420, L = 1500, kp = (PW - 40) / L, kb = 120 / g.bf, yc = 80;
+  let q = SV.rect(20, yc - g.bf * kb / 2, L * kp, g.bf * kb, 'class="steelp"');
+  const rows = (sp, xa, xb) => { let o = ''; for (let x = xa; x <= xb + 1e-6; x += sp) for (let i = 0; i < n; i++) o += SV.circ(20 + x * kp, yc + (i - (n - 1) / 2) * p * kb, Math.max(2, d * kb / 2), 'class="studp"'); return o; };
+  q += rows(se, 0, L / 2 - 50) + rows(sm, L / 2 + 50, L);
+  q += SV.line(20 + L / 2 * kp, yc - 75, 20 + L / 2 * kp, yc + 75, 'class="cut"');
+  q += SV.dim(20, yc + 78, 20 + se * kp, yc + 78, `${f0s(se)}`, 0) + SV.dim(20 + (L / 2 + 50) * kp, yc + 78, 20 + (L / 2 + 50 + sm) * kp, yc + 78, `${f0s(sm)}`, 0);
+  q += SV.text(20, yc - 72, 'End / Splice I zone', 'class="lbl"') + SV.text(20 + (L / 2 + 50) * kp, yc - 72, 'Splice II / Mid zone', 'class="lbl"');
+  const plan = SV.wrap(PW, 180, q, 'Plan on the top flange: longitudinal spacing in each zone');
+  return sec + plan;
+}
+function skSplice(mk) {
+  const which = (S.chkLoc || '').includes('II') ? 2 : 1, pre = `s${which}_`;
+  const g = girderOf(), e = cv('splice_e'), pl = cv('splice_p_long'), bd = cv('bolt_d');
+  const flange = (part, bfl, label) => {
+    const nl = Math.max(1, Math.round(cv(`${pre}${part}_nl`))), nt = Math.max(1, Math.round(cv(`${pre}${part}_nt`))), pt = cv(`${pre}${part}_pt`);
+    const wo = cv(`${pre}${part}_wo`), tp = cv(`${pre}${part}_tp`);
+    const Lp = 2 * (2 * e + (nl - 1) * pl) + 10, W = 420, k = Math.min((W - 60) / Lp, 150 / Math.max(bfl, wo)), cx = W / 2, cy = 95;
+    let s = SV.rect(20, cy - bfl * k / 2, cx - 22, bfl * k, 'class="steelp"') + SV.rect(cx + 2, cy - bfl * k / 2, W - cx - 22, bfl * k, 'class="steelp"');
+    s += SV.rect(cx - Lp * k / 2, cy - wo * k / 2, Lp * k, wo * k, 'class="plate"');
+    for (const side of [-1, 1]) for (let i = 0; i < nl; i++) for (let j = 0; j < nt; j++) {
+      const x = cx + side * (5 + e + i * pl) * k, y = cy + (j - (nt - 1) / 2) * pt * k;
+      s += SV.circ(x, y, Math.max(2.2, bd * k / 2), 'class="bolt"');
+    }
+    s += SV.dim(cx + (5 + e) * k, cy + wo * k / 2 + 8, cx + (5 + e + pl) * k, 0, `${f0s(pl)}`, 0).replace(/y2="0"/, '');
+    s += SV.text(cx, cy + wo * k / 2 + 40, `plate ${f0s(wo)} × ${f0s(tp)}; ${nl} × ${nt} bolts each side; p ${f0s(pl)} / ${f0s(pt)}; e ${f0s(e)}`, 'class="cap" text-anchor="middle"');
+    return SV.wrap(W, 200, s, `${label}, plan (Splice ${which === 2 ? 'II' : 'I'})`);
+  };
+  const web = () => {
+    const nc = Math.max(1, Math.round(cv(`${pre}web_nc`))), nr = Math.max(1, Math.round(cv(`${pre}web_nr`))), p = cv(`${pre}web_p`), ew = cv(`${pre}web_e`), tp = cv(`${pre}web_tp`);
+    const hp = (nr - 1) * p + 2 * ew, wp = 2 * ((nc - 1) * p + 2 * ew) + 10, W = 420, k = Math.min(220 / g.dw, 300 / wp), cx = W / 2, top = 20;
+    let s = SV.rect(cx - 160, top, 320, Math.max(g.tf * k, 4), 'class="steel"') + SV.rect(cx - 160, top + Math.max(g.tf * k, 4), 320, g.dw * k, 'class="steelp"')
+      + SV.rect(cx - 160, top + Math.max(g.tf * k, 4) + g.dw * k, 320, Math.max(g.tb * k, 4), 'class="steel"') + SV.line(cx, top, cx, top + g.dw * k + 10, 'class="cut"');
+    const y0 = top + Math.max(g.tf * k, 4) + (g.dw - hp) * k / 2;
+    s += SV.rect(cx - wp * k / 2, y0, wp * k, hp * k, 'class="plate"');
+    for (const side of [-1, 1]) for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) s += SV.circ(cx + side * (5 + ew + i * p) * k, y0 + (ew + j * p) * k, Math.max(1.8, bd * k / 2), 'class="bolt"');
+    s += SV.text(cx, top + g.dw * k + 40, `2 plates ${f0s(hp)} × ${f0s(tp)}; ${nr} × ${nc} bolts each side; p ${f0s(p)}; e ${f0s(ew)}`, 'class="cap" text-anchor="middle"');
+    return SV.wrap(W, g.dw * k + 60, s, 'Web splice, elevation');
+  };
+  const out = (mk === 'splice' ? flange('top', g.bf, 'Top flange') : '') + flange('bot', g.bb, 'Bottom flange') + (mk === 'splice' ? web() : '');
+  return `<div class="mut" style="margin-bottom:4px">Showing Splice ${which === 2 ? 'II' : 'I'}: pick Splice I / II above to switch. Bolts M${f0s(bd)}, hole ${f0s(bd + cv('hole_clear'))} mm.</div>` + out;
+}
+function skStiff() {
+  const g = girderOf(), c = cv('stiffener_spacing'), b = cv('int_stiff_b'), t = cv('int_stiff_t'), bb = cv('brg_stiff_b'), bt = cv('brg_stiff_t'), np = Math.max(1, Math.round(cv('brg_stiff_pairs')));
+  const W = 440, L = Math.max(3 * (c || g.dw), 3 * g.dw), k = Math.min((W - 40) / L, 160 / g.dw), top = 20, x0 = 20;
+  let s = SV.rect(x0, top, L * k, 5, 'class="steel"') + SV.rect(x0, top + 5, L * k, g.dw * k, 'class="steelp"') + SV.rect(x0, top + 5 + g.dw * k, L * k, 5, 'class="steel"');
+  for (let i = 0; i < np; i++) s += SV.rect(x0 + 4 + i * 14, top + 5, 5, g.dw * k, 'class="stiff"');
+  if (c > 0) for (let x = c; x < L - 10; x += c) s += SV.rect(x0 + x * k - 2, top + 5, 4, g.dw * k, 'class="stiff"');
+  if (c > 0) s += SV.dim(x0 + c * k, top + 10 + g.dw * k, x0 + 2 * c * k, 0, `c = ${f0s(c)}`, 16).replace(/y2="0"/, '');
+  s += SV.text(x0, top + g.dw * k + 50, `Bearing: ${np} pair${np > 1 ? 's' : ''} ${f0s(bb)} × ${f0s(bt)}; intermediate ${c > 0 ? `${f0s(b)} × ${f0s(t)} at ${f0s(c)}` : 'none'}`, 'class="cap"');
+  const elev = SV.wrap(W, g.dw * k + 60, s, 'Girder elevation near the support');
+  const PW = 300, kk = 200 / (2 * Math.max(b, bb) + g.tw), cx = PW / 2;
+  let q = SV.rect(cx - g.tw * kk / 2, 10, g.tw * kk, 120, 'class="steel"');
+  q += SV.rect(cx + g.tw * kk / 2, 40, b * kk, t * kk, 'class="stiff"') + SV.rect(cx - g.tw * kk / 2 - b * kk, 40, b * kk, t * kk, 'class="stiff"');
+  q += SV.dim(cx + g.tw * kk / 2, 40 + t * kk, cx + g.tw * kk / 2 + b * kk, 0, `b = ${f0s(b)}`, 14).replace(/y2="0"/, '');
+  q += SV.text(cx, 150, `intermediate stiffener ${f0s(b)} × ${f0s(t)}, both sides`, 'class="cap" text-anchor="middle"');
+  return elev + SV.wrap(PW, 165, q, 'Plan on the web');
+}
+function skBracing() {
+  const s_ = cv('br_girder_spacing'), h = cv('br_frame_h'), ab = cv('br_angle_b'), at = cv('br_angle_t'), nb = cv('br_bolts'), nd = Math.max(1, Math.round(cv('br_diagonals')));
+  const W = 440, k = Math.min((W - 80) / s_, 180 / h), x0 = (W - s_ * k) / 2, y0 = 30;
+  let s = '';
+  for (const x of [x0, x0 + s_ * k]) s += SV.rect(x - 4, y0 - 10, 8, h * k + 20, 'class="steel"');
+  s += SV.line(x0, y0, x0 + s_ * k, y0, 'class="mem"') + SV.line(x0, y0 + h * k, x0 + s_ * k, y0 + h * k, 'class="mem"');
+  s += SV.line(x0, y0, x0 + s_ * k, y0 + h * k, 'class="mem"');
+  if (nd > 1) s += SV.line(x0 + s_ * k, y0, x0, y0 + h * k, 'class="mem"');
+  s += SV.dim(x0, y0 + h * k + 12, x0 + s_ * k, 0, `${f0s(s_)}`, 8).replace(/y2="0"/, '') + SV.dim(x0 + s_ * k + 14, y0, 0, y0 + h * k, `${f0s(h)}`, 0, true).replace(/x1="0"/, '');
+  s += SV.text(W / 2, y0 + h * k + 50, `ISA ${f0s(ab)} × ${f0s(ab)} × ${f0s(at)}, ${nd} diagonal${nd > 1 ? 's' : ''}, ${f0s(nb)} bolts at each end`, 'class="cap" text-anchor="middle"');
+  return SV.wrap(W, h * k + 70, s, `Intermediate cross frame (${nd > 1 ? 'X' : 'single diagonal'})`);
+}
+function skStopper() {
+  const one = (p, label) => {
+    const e = cv(`st_${p}_e`), D = cv(`st_${p}_d`), tw = cv(`st_${p}_tw`), b = cv(`st_${p}_b`), tf = cv(`st_${p}_tf`), L = cv(`st_${p}_L`);
+    const W = 210, k = 150 / Math.max(D, e, L, b), x0 = 30, yb = 175;
+    let s = SV.rect(x0 - 10, yb, 170, 8, 'class="steel"') + SV.rect(x0, yb - L * k, D * k, L * k, 'class="steelp"');
+    s += SV.line(x0 + D * k + 25, yb - e * k, x0 + D * k + 3, yb - e * k, 'class="load" marker-end="url(#arr)"');
+    s += SV.dim(x0 + D * k + 30, yb - e * k, 0, yb, `e = ${f0s(e)}`, 0, true).replace(/x1="0"/, '');
+    s += SV.text(x0, yb + 24, `I ${f0s(D)} × ${f0s(b)}, tw ${f0s(tw)}, tf ${f0s(tf)}`, 'class="cap"');
+    return SV.wrap(W, 205, `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d70015"/></marker></defs>` + s, label);
+  };
+  return `<div class="skrow">${one('l', 'Longitudinal stopper')}${one('t', 'Transverse stopper')}</div>`;
+}
+function skCrossGirder() {
+  const bt = cv('cg_bt'), tt = cv('cg_tt'), D = cv('cg_D'), tw = cv('cg_tw'), bb = cv('cg_bb'), tb = cv('cg_tb');
+  const W = 260, k = 200 / Math.max(D, bt, bb), cx = W / 2, y0 = 15;
+  let s = SV.rect(cx - bt * k / 2, y0, bt * k, Math.max(tt * k, 3), 'class="steel"') + SV.rect(cx - Math.max(tw * k, 2) / 2, y0 + Math.max(tt * k, 3), Math.max(tw * k, 2), (D - tt - tb) * k, 'class="steel"')
+    + SV.rect(cx - bb * k / 2, y0 + (D - tb) * k, bb * k, Math.max(tb * k, 3), 'class="steel"');
+  s += SV.dim(cx + Math.max(bt, bb) * k / 2 + 14, y0, 0, y0 + D * k, `D = ${f0s(D)}`, 0, true).replace(/x1="0"/, '');
+  s += SV.text(cx, y0 + D * k + 24, `top ${f0s(bt)} × ${f0s(tt)}, web ${f0s(tw)}, bottom ${f0s(bb)} × ${f0s(tb)}`, 'class="cap" text-anchor="middle"');
+  return SV.wrap(W, D * k + 40, s, 'End cross girder section');
+}
+function skWelds() {
+  const g = girderOf(), wt = cv('weld_top'), wb = cv('weld_bot');
+  const W = 260, cx = 130;
+  let s = SV.rect(cx - 90, 20, 180, 14, 'class="steel"') + SV.rect(cx - 6, 34, 12, 130, 'class="steelp"') + SV.rect(cx - 100, 164, 200, 14, 'class="steel"');
+  const tri = (y, up, sz) => { const a = 6 + sz; return `<path class="weld" d="M${cx - 6},${y} L${cx - 6 - a},${y} L${cx - 6},${y + (up ? a : -a)} Z M${cx + 6},${y} L${cx + 6 + a},${y} L${cx + 6},${y + (up ? a : -a)} Z"/>`; };
+  s += tri(34, true, wt) + tri(164, false, wb);
+  s += SV.text(cx + 40, 56, `s = ${f0s(wt)} mm`, 'class="cap"') + SV.text(cx + 40, 150, `s = ${f0s(wb)} mm`, 'class="cap"');
+  return SV.wrap(W, 190, s, `Fillet welds, web ${f0s(g.tw)} mm to flanges`);
+}
+
 let tChecks = null;
 const CK = () => S.ck || (S.ck = JSON.parse(JSON.stringify(S.st.project.checks)));
 function pCheckInputs() {
@@ -560,7 +754,7 @@ function pCheckModule(mk) {
   const m = S.meta.modules.find((x) => x.key === mk) || {number: '', name: mk, codes: []};
   const ck = S.st.results && S.st.results.checks;
   const title = `${m.number} · ${esc(m.name)}`;
-  if (!ck) return chkEmpty(title, CHK_SUB[mk] || '');
+  if (!ck) return chkEmpty(title, CHK_SUB[mk] || '') + compInputs(mk);
   const by = ck.results[mk] || {};
   const locs = ck.locations.filter((l) => by[l]).concat(Object.keys(by).filter((l) => !ck.locations.includes(l)));
   if (!S.chkLoc || !locs.includes(S.chkLoc)) S.chkLoc = locs[0];
@@ -571,7 +765,7 @@ function pCheckModule(mk) {
   const groups = critGroups(by, locs);
   const body = groups.map((g, k) => critHtml(`${m.number}.${k + 1}`, g, locs)).join('') || '<div class="mut">No checks.</div>';
   return head(MODULE_ICON[mk] || 'check', title, CHK_SUB[mk] || '', chips)
-    + `<div class="card sp"><div class="mut" style="margin-bottom:6px">Locations checked: ${locs.map(esc).join(', ')}. The sample calculation is shown for <b>${esc(S.chkLoc)}</b> (pick another location above); every location is tabulated below each criterion, as IRC:SP:120.</div>${body}</div>`;
+    + compInputs(mk) + `<div class="card sp"><div class="mut" style="margin-bottom:6px">Locations checked: ${locs.map(esc).join(', ')}. The sample calculation is shown for <b>${esc(S.chkLoc)}</b> (pick another location above); every location is tabulated below each criterion, as IRC:SP:120.</div>${body}</div>`;
 }
 function critGroups(by, locs) {
   const order = [], map = {};
@@ -951,7 +1145,10 @@ async function pushSection(name, g) {
 function bindPage() {
   const c = $('#content');
   if (S.page.startsWith('forces')) bindForces();
-  c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener('input', () => { clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300); }));
+  c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300);
+    const sk = $('#compSketch'); if (sk && S.page.startsWith('chk:')) sk.innerHTML = compSketch(S.page.slice(4));
+  }));
   c.querySelectorAll('[data-chkloc]').forEach((el) => el.onclick = () => { S.chkLoc = el.dataset.chkloc; page(); });
   c.querySelectorAll('[data-loc]').forEach((el) => el.addEventListener('click', () => { S.chkLoc = el.dataset.loc; }, true));
   c.querySelectorAll('[data-f]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {

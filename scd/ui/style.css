@@ -349,3 +349,33 @@ details.why summary{cursor:pointer;color:var(--cap)}
 .rpanel{max-width:100vw}
 .rpanel .tb span{white-space:normal;max-width:88px;text-align:center;line-height:1.15}
 .rpanel .tb{height:auto;min-height:54px;padding:2px 4px}
+/* v0.10.0 component inputs */
+details.comp{margin-bottom:14px}
+details.comp>summary{cursor:pointer;list-style:none;font-size:14px;margin-bottom:8px}
+details.comp>summary .mut{font-size:12px;margin-left:8px}
+.compgrid{display:grid;grid-template-columns:minmax(300px,1.1fr) 1fr;gap:18px;align-items:start}
+.compgrid.nosk{grid-template-columns:1fr}
+.compfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 18px}
+.cgrp h3{font-size:12.5px;margin:6px 0 2px;color:var(--fg)}
+.compsk figure.csk{margin:0 0 10px}
+.compsk figcaption{font-size:11px;color:var(--cap);text-align:center}
+.compsk svg{color:var(--fg)}
+.compsk svg text{fill:currentColor;font-size:10.5px}
+.compsk svg text.cap{font-size:10.5px}
+.compsk svg text.lbl{font-size:10px;fill:var(--fg2)}
+.compsk .steel{fill:#4A90D9;stroke:#2F6DB5;stroke-width:.6}
+.compsk .steelp{fill:rgba(74,144,217,.18);stroke:#4A90D9;stroke-width:.8}
+.compsk .conc{fill:rgba(160,160,170,.25);stroke:#999;stroke-width:.6}
+.compsk .plate{fill:rgba(255,170,60,.35);stroke:#d98a1c;stroke-width:1}
+.compsk .stud,.compsk .studp{fill:#d98a1c;stroke:#a5620e;stroke-width:.5}
+.compsk .bolt{fill:#1f2937;stroke:#fff;stroke-width:.6}
+.dark .compsk .bolt{fill:#e5e7eb;stroke:#111}
+.compsk .stiff{fill:#34a853;stroke:#1e7a37;stroke-width:.5}
+.compsk .mem{stroke:#d98a1c;stroke-width:3;fill:none}
+.compsk .cut{stroke:#d70015;stroke-dasharray:5 4;stroke-width:1}
+.compsk .load{stroke:#d70015;stroke-width:1.6}
+.compsk .weld{fill:#d98a1c}
+.compsk .dim line{stroke:currentColor;stroke-width:.7}
+.compsk .dim text{font-size:10px}
+.skrow{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:1300px){.compgrid{grid-template-columns:1fr}}

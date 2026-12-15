@@ -203,3 +203,25 @@ def test_forces_home_page_has_entry_tables(page):
     pg.fill("[data-fc='Construction.0.My']", "4321")
     pg.wait_for_timeout(800)
     assert app.session.project.forces.locations[3].combos["Construction"][0].My == 4321
+
+
+def test_component_pages_have_inputs_and_live_sketch(page):
+    """Viraj: splices, studs, stiffeners, bracing... are input-then-design, with sketches (v0.10.0)."""
+    pg, app, _ = page
+    for mk, field in (("splice", "s1_top_nl"), ("shear_studs", "studs_per_row"), ("stiffeners", "int_stiff_b"),
+                      ("bracing", "br_angle_b"), ("seismic_stopper", "st_l_e")):
+        pg.evaluate(f"go('chk:{mk}')")
+        pg.wait_for_selector(f"details.comp [data-ck='{field}']")
+        assert pg.locator("#compSketch svg").count() >= 1, mk
+    pg.evaluate("go('chk:shear_studs')")
+    pg.wait_for_selector("[data-ck='studs_per_row']")
+    before = pg.locator("#compSketch .stud").count()
+    pg.fill("[data-ck='studs_per_row']", "4")
+    pg.wait_for_timeout(800)
+    assert pg.locator("#compSketch .stud").count() > before
+    assert app.session.project.checks.studs_per_row == 4
+    pg.evaluate("go('chk:splice')")
+    pg.wait_for_selector("select[data-ck='bolt_fub']")
+    pg.select_option("select[data-ck='bolt_fub']", "800")
+    pg.wait_for_timeout(800)
+    assert app.session.project.checks.bolt_fub == 800
