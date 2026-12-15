@@ -329,11 +329,11 @@ function buildBridge(scene, s, mats) {
   [...new Set(plan.zones.filter((z) => z.kind === 'section').map((z) => z.section))].forEach((nm, i) => {
     const hex = ZONE_COLS[i % ZONE_COLS.length]; secMat[nm] = M(hex); mats['sec_' + i] = secMat[nm]; legend.push([`Girder, ${nm} section`, hex]);
   });
-  const C = {taper: 0x9b6fd1, splice: 0xe8632b, frame: 0x2f3a46, diaph: 0x8a5a3c, cs: 0xd9c23a, brg: 0xf2e6a0, vst: 0xc9b458, long: 0x2bb5c9, bearing: 0x1d1f22, stopper: 0xb23b3b, pier: 0xa9adb2};
+  const C = {taper: 0x9b6fd1, splice: 0xe8632b, frame: 0x2f3a46, diaph: 0x8a5a3c, cs: 0xd9c23a, brg: 0xf2e6a0, vst: 0x8cc63f, long: 0x2bb5c9, bearing: 0x1d1f22, stopper: 0xb23b3b, pier: 0xa9adb2};
   const cm = {}; Object.entries(C).forEach(([k, hex]) => { cm[k] = k === 'pier' ? conc : M(hex); mats['c_' + k] = cm[k]; });
   if (plan.zones.some((z) => z.kind === 'taper')) legend.push(['Girder, taper', C.taper]);
   legend.push(['Splice plates', C.splice], ['Cross frames', C.frame], ['End diaphragms', C.diaph], ['Connection stiffeners', C.cs], ['Bearing stiffeners', C.brg],
-    ['Vertical stiffeners', C.vst], ...(s.long.n > 0 ? [['Longitudinal stiffeners', C.long]] : []), ['Bearings', C.bearing], ['Seismic stoppers', C.stopper], ['Pier caps', C.pier]);
+    ['Vertical stiffeners', C.vst], ...(s.long.n > 0 ? [['Longitudinal stiffeners', C.long]] : []), ['Bearings', C.bearing], ['Seismic stoppers', C.stopper], ['Pier caps', C.pier], ['Deck slab (when ticked)', 0xb9bec4]);
   const zoneMat = (x) => { const z = plan.zones.find((q) => x >= q.x0 - 1e-6 && x <= q.x1 + 1e-6) || plan.zones[x < 0 ? 0 : plan.zones.length - 1];
     return z.kind === 'taper' ? cm.taper : (secMat[z.section] || mats.girder); };
   let nPieces = 0;

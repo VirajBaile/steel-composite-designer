@@ -128,7 +128,9 @@ function pLayout(p) {
 function bridge3dSpec() { return S.st.bridge && S.st.bridge.spec ? S.st.bridge.spec : null; }
 function bridgeLegend(r) {
   const el = document.getElementById('v3legend'); if (!el || !r || !r.legend) return;
-  el.innerHTML = r.legend.map(([t, hex]) => `<span><i style="background:#${hex.toString(16).padStart(6, '0')}"></i>${esc(t)}</span>`).join('');
+  el.onclick = () => el.classList.toggle('min');
+  el.title = 'Click to fold or unfold the legend';
+  el.innerHTML = '<b>Legend</b>' + r.legend.map(([t, hex]) => `<span><i style="background:#${hex.toString(16).padStart(6, '0')}"></i>${esc(t)}</span>`).join('');
 }
 function bridgeInfo(r) {
   const b = S.st.bridge, c = Object.fromEntries((b.components || []).map((x) => [x.key, x.count]));
