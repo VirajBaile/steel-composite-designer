@@ -66,6 +66,15 @@ CENTER = ParagraphStyle("Center", parent=BODY, alignment=TA_CENTER, fontSize=11,
 _SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
+def _sci3(v: float) -> str:
+    """Compact 1.235×10¹⁰ for the narrow component tables."""
+    import math
+    if not v:
+        return "0"
+    e = int(math.floor(math.log10(abs(v))))
+    return f"{v / 10 ** e:.3f}×10{str(e).translate(_SUP)}"
+
+
 def fnum(v: float | None, unit: str = "") -> str:
     if v is None:
         return "-"
@@ -287,10 +296,10 @@ def _web_revision(r: SectionReport) -> list:
 def _components_table(stage) -> Table:
     rows = [["Component", "b x h (mm)", "A (mm2)", "y (mm)", "A.y (mm3)", "h (mm)", "A.h2 (mm4)", "I0 (mm4)", "I0+A.h2 (mm4)"]]
     for c in stage.components:
-        rows.append([c.name, f"{c.b:,.1f} x {c.h:,.1f}", f"{c.A:,.0f}", f"{c.y:,.1f}", f"{c.Ay:.3E}",
-                     f"{c.lever:,.1f}", f"{c.Ah2:.3E}", f"{c.I0:.3E}", f"{c.I_total:.3E}"])
+        rows.append([c.name, f"{c.b:,.1f} x {c.h:,.1f}", f"{c.A:,.0f}", f"{c.y:,.1f}", _sci3(c.Ay),
+                     f"{c.lever:,.1f}", _sci3(c.Ah2), _sci3(c.I0), _sci3(c.I_total)])
     rows.append(["Total", "", f"{sum(c.A for c in stage.components):,.0f}", "",
-                 f"{sum(c.Ay for c in stage.components):.3E}", "", "", "", f"{sum(c.I_total for c in stage.components):.3E}"])
+                 _sci3(sum(c.Ay for c in stage.components)), "", "", "", _sci3(sum(c.I_total for c in stage.components))])
     t = _table(rows, [25 * mm, 24 * mm, 15 * mm, 14 * mm, 18 * mm, 15 * mm, 19 * mm, 19 * mm, 24 * mm])
     t.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), FONT, 7.5), ("FONT", (0, 0), (-1, 0), FONT_B, 7.5),
                            ("FONT", (0, -1), (-1, -1), FONT_B, 7.5)]))
