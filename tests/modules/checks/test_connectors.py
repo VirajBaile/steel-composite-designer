@@ -9,17 +9,19 @@ def rec(recs, key):
     return next(r for r in recs if r.key == key)
 
 
-def test_table7_matches_excel_interpolation():
-    assert C.qu_table7(20, 45) == pytest.approx(101.5)
-    assert C.qu_table7(22, 35) == pytest.approx(102)
-    assert C.qu_table7(25, 45) == pytest.approx(145)
-    assert C.qu_table7(16, 25) == 42
+def test_table7_matches_irc22_2015():
+    """IRC:22-2015 Table 7 (p. 38). The design note's sheet 9A table differed (e.g. 20 mm, M50: 110 vs 100 kN)."""
+    assert C.qu_table7(20, 45) == pytest.approx(97.5)           # (95 + 100) / 2
+    assert C.qu_table7(22, 40) == pytest.approx(115)            # SP:120 example 8 uses 115 kN
+    assert C.qu_table7(25, 25) == 112 and C.qu_table7(25, 50) == 156
+    assert C.qu_table7(16, 25) == 46 and C.qu_table7(12, 50) == 36
+    assert C.qu_table7(20, 40, 75) == 91                        # the 75 mm high 20 mm stud
+    assert C.qu_table7(20, 40, 150) == 95                       # note 5: taller than 100 mm takes the 100 mm value
 
 
 def test_table8():
     assert C.qr_table8(20, 2e6) == pytest.approx(25)
     assert C.qr_table8(22, 1e7) == pytest.approx(22)
-    assert 16 < C.qr_table8(18, 2e6) < 25
 
 
 def test_sp120_vl_and_sl1():
@@ -44,7 +46,7 @@ def test_end_zone_names():
 
 def test_run_end(end):
     recs = C.run_connectors(end)
-    assert rec(recs, "conn_qu").result == pytest.approx(101.5)
+    assert rec(recs, "conn_qu").result == pytest.approx(97.5)   # IRC:22-2015 Table 7, 20 mm at M45
     sp = rec(recs, "conn_spacing")
     assert sp.result == 150
     assert rec(recs, "conn_max").limit == pytest.approx(min(600, 600, 400, 21 * 25 * (250 / 330) ** 0.5))

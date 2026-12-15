@@ -218,7 +218,7 @@ class CheckInputs:
         return e
 
 
-STUD_DIAS = (16.0, 18.0, 20.0, 22.0, 25.0)
+STUD_DIAS = (12.0, 16.0, 20.0, 22.0, 25.0)
 
 # name, label, unit, factor (stored = shown x factor), decimals
 GROUPS: list[tuple[str, list[tuple]]] = [

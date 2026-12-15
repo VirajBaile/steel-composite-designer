@@ -10,10 +10,22 @@ from scd.core.references import cite
 from .common import chk, info, warn
 from .context import Ctx
 
-# IRC:22-2015 Table 7: Qu (kN) by stud diameter and fck 25/30/40/50; nominal height (mm)
+# IRC:22-2015 Table 7 (p. 38): Qu (kN) of headed studs by (diameter, overall height) for fck 25/30/40/50
 TABLE7_FCK = (25.0, 30.0, 40.0, 50.0)
-TABLE7 = {25.0: (100, (125, 130, 140, 150)), 22.0: (100, (79, 91, 113, 133)), 20.0: (100, (65, 75, 93, 110)),
-          18.0: (75, (62, 71, 88, 105)), 16.0: (75, (42, 48, 59, 70))}
+TABLE7_ROWS = {(25.0, 100): (112, 125, 149, 156), (22.0, 100): (87, 97, 115, 120), (20.0, 100): (72, 80, 95, 100),
+               (20.0, 75): (68, 76, 91, 100), (16.0, 75): (46, 51, 61, 64), (12.0, 65): (26, 29, 34, 36)}
+TABLE7 = {d: (min(h for dd, h in TABLE7_ROWS if dd == d), None) for d, _ in TABLE7_ROWS}   # minimum tabulated height
+
+
+def table7_row(dia: float, height: float | None = None) -> tuple[int, tuple]:
+    """The Table 7 row for a stud: the tallest tabulated height not above the stud (note 5: over 100 mm use 100 mm)."""
+    rows = sorted((h, v) for (d, h), v in TABLE7_ROWS.items() if d == dia)
+    if height is None:
+        return rows[-1]
+    ok = [r for r in rows if r[0] <= height]
+    return ok[-1] if ok else rows[0]
+
+
 # IRC:22-2015 Table 8: Qr (kN) by stud diameter at 1e5, 5e5, 2e6, 1e7, 1e8 cycles
 TABLE8_N = (1e5, 5e5, 2e6, 1e7, 1e8)
 TABLE8 = {25.0: (71, 52, 39, 28, 18), 22.0: (55, 40, 30, 22, 14), 20.0: (46, 33, 25, 18, 11), 16.0: (29, 21, 16, 11, 7)}
@@ -29,19 +41,18 @@ def _interp(x, xs, ys):
             return ys[k] + (ys[k + 1] - ys[k]) * (x - xs[k]) / (xs[k + 1] - xs[k])
 
 
-def qu_table7(dia: float, fck: float) -> float:
-    """Ultimate static strength of one stud (kN), linear in fck between the tabulated grades."""
-    return _interp(fck, TABLE7_FCK, TABLE7[dia][1])
+def qu_table7(dia: float, fck: float, height: float | None = None) -> float:
+    """Ultimate static strength of one stud (kN), IRC:22-2015 Table 7, linear in fck between grades (note 2)."""
+    return _interp(fck, TABLE7_FCK, table7_row(dia, height)[1])
 
 
 def qr_table8(dia: float, nsc: float) -> float:
-    """Nominal fatigue strength of one stud (kN); log-linear in the number of cycles. 18 mm lies between 16 and 20."""
+    """Nominal fatigue strength of one stud (kN), IRC:22-2015 Table 8, log-linear in cycles; Eq. 6.3 for other diameters."""
     lx = [math.log10(n) for n in TABLE8_N]
     if dia in TABLE8:
         return _interp(math.log10(nsc), lx, TABLE8[dia])
-    lo, hi = 16.0, 20.0
-    a, b = qr_table8(lo, nsc), qr_table8(hi, nsc)
-    return a + (b - a) * (dia - lo) / (hi - lo)
+    # not tabulated (12 mm): Eq. 6.3, tau_f = 67 (5e6 / N)^(1/5) MPa on the stud shank area (gives Table 8 for 20 mm)
+    return 67.0 * (5e6 / nsc) ** 0.2 * math.pi * dia ** 2 / 4 / 1e3
 
 
 def vl(V_kN: float, Aec: float, Y: float, I: float) -> float:
@@ -70,15 +81,17 @@ def split_v(ctx: Ctx, ctype: str, row) -> dict:
 def run_connectors(ctx: Ctx) -> list[CalcRecord]:
     i, recs = ctx.inp, []
     d, n = i.stud_dia, int(i.studs_per_row)
-    h_nom, _ = TABLE7[d]
+    h_nom = TABLE7[d][0]
     fck = ctx.fck
-    Qu = qu_table7(d, fck)
+    Qu = qu_table7(d, fck, i.stud_height)
     note = "" if 25 <= fck <= 50 else "fck is outside Table 7 (25 to 50 MPa): the nearest column is used."
     recs.append(info("conn_qu", "Ultimate static strength of one stud, Qu", ("connector_static",),
                      "Qu from Table 7 for the stud diameter and fck (linear between grades)",
                      {"dia": (d, "mm"), "fck": (fck, "MPa"), "height": (i.stud_height, "mm")}, Qu, "kN", note=note,
-                     basis="IRC:22 cl. 606.3.1 Table 7 gives Qu of headed studs by diameter and concrete grade "
-                           "(IRC:SP:120 C.6.3.1); intermediate grades are interpolated linearly, as the design note does."))
+                     basis="IRC:22-2015 cl. 606.3.1 Table 7 gives Qu of headed studs by diameter, height and concrete grade; "
+                           "intermediate grades are interpolated linearly (Table 7 note 2) and studs taller than 100 mm take "
+                           "the 100 mm value (note 5). The design note's sheet 9A used a different table (e.g. 110 kN for "
+                           "20 mm in M50 against 100 kN in the code)."))
     recs[-1].result_sym = "Qu"
     if i.stud_height < h_nom:
         recs.append(CalcRecord(key="conn_height", title="Stud height", clause=cite("connector_static"),
@@ -171,7 +184,7 @@ def run_connectors(ctx: Ctx) -> list[CalcRecord]:
     # ---- transverse shear (606.10)
     if VL > 0:
         VLd = VL
-        fyd = ctx.rebar_fy / 1.15
+        fyk = ctx.rebar_fy
         At = math.pi / 4 * i.trans_bar_top ** 2 * 1000 / i.trans_spacing_top / 100 if i.trans_spacing_top else 0.0
         Ab = math.pi / 4 * i.trans_bar_bot ** 2 * 1000 / i.trans_spacing_bot / 100 if i.trans_spacing_bot else 0.0
         sq = math.sqrt(fck)
@@ -179,25 +192,25 @@ def run_connectors(ctx: Ctx) -> list[CalcRecord]:
         planes = [("a-a, through the slab", ctx.deck.t, At + Ab, 1),
                   ("b-b, around the studs", Lbb, 2 * Ab, 1)]
         for k, (nm, L, Ast, nn) in enumerate(planes):
-            lim = min(0.632 * L * sq, 0.232 * L * sq + 0.1 * Ast * fyd * nn)
+            lim = min(0.632 * L * sq, 0.232 * L * sq + 0.1 * Ast * fyk * nn)
             recs.append(chk(f"conn_trans_{k}", f"Transverse shear, plane {nm}", ("transverse_shear",),
-                            "VL ≤ 0.632 L √fck and VL ≤ 0.232 L √fck + 0.1 Ast fyd n",
-                            {"L": (L, "mm"), "Ast": (Ast, "cm2/m"), "fyd": (fyd, "MPa"), "n": (nn, ""),
+                            "VL ≤ 0.632 L √fck and VL ≤ 0.232 L √fck + 0.1 Ast fyk n",
+                            {"L": (L, "mm"), "Ast": (Ast, "cm2/m"), "fyk": (fyk, "MPa"), "n": (nn, ""),
                              "0.632 L √fck": (0.632 * L * sq, "kN/m"),
-                             "0.232 L √fck + 0.1 Ast fyd n": (0.232 * L * sq + 0.1 * Ast * fyd * nn, "kN/m")},
+                             "0.232 L √fck + 0.1 Ast fyk n": (0.232 * L * sq + 0.1 * Ast * fyk * nn, "kN/m")},
                             VLd, "kN/m", lim,
                             note="Plane b-b: 2 hs + (n − 1) × pitch + head (1.5 d); crossed by the bottom bars twice."
                             if k else "Full VL taken on the plane (conservative).",
                             basis="IRC:22 cl. 606.10 (IRC:SP:120 C.6.10, Fig. 11 of IRC:22): the longitudinal shear per "
                                   "unit length on each potential shear plane, VL (ULS, kN/m), shall not exceed both "
                                   "limits; L is the plane length (mm), Ast the bars crossing it (cm²/m), n the times each "
-                                  "bar is crossed. fyd = fy/1.15 as in the design note. Taking the full VL on each "
+                                  "bar is crossed. fyk is the characteristic yield stress of the bars, as Eq. 6.14 (the design note used fy/1.15). Taking the full VL on each "
                                   "plane is conservative."))
         Ast_min = 2.5 * VLd / ctx.rebar_fy
-        Ast_prov = At + Ab
+        Ast_prov = Ab          # cl. 606.10: transverse steel in the BOTTOM of the slab
         recs.append(chk("conn_trans_min", "Minimum transverse reinforcement", ("transverse_reinf", "transverse_shear"),
                         "Ast ≥ 2.5 VL / fy (cm²/m, VL in kN/m)",
-                        {"VL": (VLd, "kN/m"), "fy": (ctx.rebar_fy, "MPa"), "Ast provided": (Ast_prov, "cm2/m")},
+                        {"VL": (VLd, "kN/m"), "fy": (ctx.rebar_fy, "MPa"), "Ab provided (bottom bars)": (Ast_prov, "cm2/m")},
                         Ast_min, "cm2/m", Ast_prov,
                         basis="IRC:22 cl. 606.11 (IRC:SP:120 C.6.11): enough transverse reinforcement, fully anchored "
                               "both sides of the plane, must cross every critical shear plane; the minimum 2.5 VL/fy "

@@ -126,3 +126,10 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
 39. **Seismic stoppers.** Excel is working stress (+40%). The app uses limit state with γ = 1.5 (IRC:6 Table B.1):
     longitudinal stopper shear 1.26 and transverse stopper weld 1.66 show NOT OK. To be confirmed by Viraj.
 40. **Slip resistance γmf.** The app uses γmf = 1.10 at SLS (IS 800 Table 5, as Excel). IRC:24 lists 1.25 at ULS.
+41. **Stud strength Qu (IRC:22-2015 Table 7).** Excel sheet 9A uses a table that is not the code's: 20 mm studs give
+    65/75/93/110 kN for M25/30/40/50 against 72/80/95/100 kN in IRC:22-2015 Table 7 (25 mm: 125 vs 112 kN at M25,
+    unsafe). The app now uses Table 7 with the stud height (note 5) and 12 mm studs; PP83-PP84 (20 mm, M45):
+    Qu = 97.5 kN instead of 101.5 kN. The 18 mm stud is not in Table 7 and is removed. Correct the Excel as well.
+42. **Transverse shear (IRC:22-2015 cl. 606.10).** Eq. 6.14 uses fyk; the design note used fy/1.15 (conservative).
+    The minimum transverse steel is "in the bottom of the slab": the app now counts the bottom bars only (it had
+    counted top + bottom).
