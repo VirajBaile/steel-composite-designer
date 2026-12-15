@@ -280,12 +280,12 @@ def test_editing_a_splice_distance_updates_the_project(page):
     pg, app, _ = page
     pg.evaluate("go('dd:girders')")
     pg.wait_for_selector("[data-lyl='splices.0']")
-    pg.fill("[data-lyl='splices.0']", "11")
-    pg.wait_for_function("S.st.project.layout.splices[0] === 11000", timeout=15000)
-    assert app.session.project.layout.splices[0] == 11000
+    pg.fill("[data-lyl='splices.0']", "9.5")
+    pg.wait_for_function("S.st.project.layout.splices[0] === 9500", timeout=15000)
+    assert app.session.project.layout.splices[0] == 9500
     pg.fill("[data-lyl='splices.0']", "30")            # after splice 2: refused, banner shown, last valid kept
     pg.wait_for_function("document.getElementById('lyBanner').textContent.includes('increase')", timeout=15000)
-    assert app.session.project.layout.splices[0] == 11000
+    assert app.session.project.layout.splices[0] == 9500
 
 
 def test_adding_a_span_makes_the_girder_continuous(page):
