@@ -51,7 +51,7 @@ def test_invalid_value_shows_banner_and_keeps_last_valid(page):
     pg.fill("[data-f=span_eff]", "80")
     pg.wait_for_timeout(700)
     assert "total span" in pg.inner_text("#ddBanner")
-    assert app.session.project.design.span_eff == 57045
+    assert app.session.project.design.span_eff == 58174
 
 
 def test_edit_plate_and_run(page):

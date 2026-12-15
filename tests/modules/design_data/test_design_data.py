@@ -12,7 +12,7 @@ PP83 = DesignData()  # defaults are the PP83-PP84 values
 
 def test_defaults_are_pp83():
     d = PP83
-    assert (d.span_total, d.span_eff, d.n_girders, d.spacing) == (59074, 57045, 11, 2250)
+    assert (d.span_total, d.span_eff, d.n_girders, d.spacing) == (59074, 58174, 11, 2250)
     assert (d.cantilever, d.deck_width, d.slab_t, d.deck_sheet_t) == (1500, 25500, 200, 75)
     assert (d.concrete_grade, d.steel_grade, d.m_long, d.m_short) == ("M45", "E350", 15, 7.5)
 

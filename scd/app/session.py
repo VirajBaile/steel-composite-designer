@@ -139,6 +139,8 @@ class Session:
         if lay != p.layout:
             if lay.spans != p.layout.spans:      # pier c/c follows the bearing c/c (v0.13.2)
                 p.design.span_total = sum(lay.spans) + 2 * p.design.bearing_to_ej
+                if lay.span_type == "simple":    # Lo = full girder length (Viraj, v0.13.6); continuous: left as typed
+                    p.design.span_eff = lay.girder_length(p.design.bearing_to_end)
             p.layout = lay
             self._changed()
         return {"errors": [], "bridge": self._bridge()}
@@ -199,6 +201,10 @@ class Session:
                 lay.trans_stopper_bays = [b for b in lay.trans_stopper_bays if b <= dd.n_girders - 1]
                 if lay.bearings_under == "girders" and lay.n_bearings == old_n:
                     lay.n_bearings = dd.n_girders
+            if dd.bearing_to_end != self.project.design.bearing_to_end and lay.span_type == "simple":
+                dd.span_eff = lay.girder_length(dd.bearing_to_end)      # Lo = full girder length (v0.13.6)
+            if dd.bearing_to_ej != self.project.design.bearing_to_ej:
+                dd.span_total = sum(lay.spans) + 2 * dd.bearing_to_ej
             self.project.design, self.project.girder = dd, girder
             self._changed()
         return {"errors": [], "derived": self._derived(), "deck": dataclasses.asdict(self.project.deck)}

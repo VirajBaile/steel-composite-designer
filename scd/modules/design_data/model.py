@@ -15,7 +15,7 @@ GIRDER_POSITIONS = ("inner", "outer")
 class DesignData:
     # Geometry (defaults: PP83-PP84)
     span_total: float = 59074.0
-    span_eff: float = 57045.0
+    span_eff: float = 58174.0       # full girder length = bearing c/c 57 174 + 2 x 500 (Viraj, v0.13.6; Excel used 57 045)
     n_girders: int = 11
     spacing: float = 2250.0
     bearing_to_ej: float = 950.0

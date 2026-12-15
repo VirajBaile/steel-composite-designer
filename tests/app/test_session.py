@@ -51,7 +51,7 @@ def test_set_design_invalid_keeps_last_valid():
     d["span_eff"] = 90000
     r = s.set_design(d, "inner")
     assert any("total span" in e for e in r["errors"])
-    assert s.project.design.span_eff == 57045
+    assert s.project.design.span_eff == 58174
 
 
 def test_set_design_bad_types_reported_not_raised():
@@ -303,3 +303,14 @@ def test_splice_cover_plates_must_stay_clear_of_a_taper():
     lay["splices"][0] = 10500          # centre clear of the taper (10.82 m) but the 1 080 mm plates reach 11.04 m
     errs = s.set_layout(lay)["errors"]
     assert any("cover plates" in e for e in errs)
+
+
+def test_effective_span_is_the_full_girder_length():
+    s = Session()
+    assert s.project.design.span_eff == 58174            # 57 174 bearing c/c + 2 x 500 (Viraj)
+    lay = _js(s.state())["project"]["layout"]
+    lay["spans"] = [50000]
+    lay["splices"] = [10070, 22070, 34070, 40000]
+    lay["bracing_x"] = [2570 + 5000 * k for k in range(9)]
+    assert s.set_layout(lay)["errors"] == []
+    assert s.project.design.span_eff == 51000
