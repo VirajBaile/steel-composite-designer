@@ -837,7 +837,7 @@ function mount3d(again) {
     const sp = lyp ? bridge3dSpec() : v3dSpec(S.page.slice(4));
     if (!sp) { window.SCD3D.dispose(); el.innerHTML = '<div class="mut" style="padding:20px">Fix the highlighted layout input to see the bridge.</div>'; return; }
     const r = window.SCD3D.mount(el, sp, {assembled: again || v3Assembled});
-    if (lyp) { applyLayers(); const info = document.getElementById('v3info'); if (r && info) info.textContent = bridgeInfo(r); return; }
+    if (lyp) { applyLayers(); bridgeLegend(r); const info = document.getElementById('v3info'); if (r && info) info.textContent = bridgeInfo(r); return; }
     const info = document.getElementById('v3info');
     if (r && info && sp.kind === 'girder') info.textContent = `Girder end over the bearing, section “${sp.g.name}”: ${r.brg} pair${r.brg > 1 ? 's' : ''} of bearing stiffeners ${f0s(sp.brg.b)} × ${f0s(sp.brg.t)}, ${r.stiff} pairs of intermediate stiffeners ${f0s(sp.int.b)} × ${f0s(sp.int.t)} at ${f0s(sp.c)} mm, ${r.studs} studs Ø${f0s(sp.studs.d)} × ${f0s(sp.studs.h)} on the length shown.`;
     else if (r && info && sp.kind === 'frame') info.textContent = `${['', 'X frame, gussets bolted to the connection stiffeners', 'X frame, gussets welded to the connection stiffeners', 'K frame, diagonals to the bottom chord centre'][sp.type] || ''}: girders ${f0s(sp.spacing)} mm apart, ${r.members} members of 2 ISA ${f0s(sp.ab)} × ${f0s(sp.ab)} × ${f0s(sp.at)} back to back, gussets ${f0s(sp.gt)} mm, ${r.bolts} bolts M${f0s(sp.bd)}.`;

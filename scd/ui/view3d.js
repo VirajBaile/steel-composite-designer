@@ -322,6 +322,20 @@ function buildBridge(scene, s, mats) {
   const deckMat = new THREE.MeshStandardMaterial({color: 0xb9bec4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.5, depthWrite: false});
   const conc = new THREE.MeshStandardMaterial({color: 0xa9adb2, roughness: 0.95, metalness: 0});
   mats.deck = deckMat; mats.conc = conc;
+  // colour per component (Viraj, v0.13.5): girder zones by section, tapers, and each other component its own colour
+  const M = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: hex, metalness: 0.35, roughness: 0.55}, o));
+  const ZONE_COLS = [0x4f7cac, 0x3fa37a, 0xc0606e, 0x5aa6b8, 0x9b8b4a, 0x6d6f9e];
+  const secMat = {}, legend = [];
+  [...new Set(plan.zones.filter((z) => z.kind === 'section').map((z) => z.section))].forEach((nm, i) => {
+    const hex = ZONE_COLS[i % ZONE_COLS.length]; secMat[nm] = M(hex); mats['sec_' + i] = secMat[nm]; legend.push([`Girder, ${nm} section`, hex]);
+  });
+  const C = {taper: 0x9b6fd1, splice: 0xe8632b, frame: 0x2f3a46, diaph: 0x8a5a3c, cs: 0xd9c23a, brg: 0xf2e6a0, vst: 0xc9b458, long: 0x2bb5c9, bearing: 0x1d1f22, stopper: 0xb23b3b, pier: 0xa9adb2};
+  const cm = {}; Object.entries(C).forEach(([k, hex]) => { cm[k] = k === 'pier' ? conc : M(hex); mats['c_' + k] = cm[k]; });
+  if (plan.zones.some((z) => z.kind === 'taper')) legend.push(['Girder, taper', C.taper]);
+  legend.push(['Splice plates', C.splice], ['Cross frames', C.frame], ['End diaphragms', C.diaph], ['Connection stiffeners', C.cs], ['Bearing stiffeners', C.brg],
+    ['Vertical stiffeners', C.vst], ...(s.long.n > 0 ? [['Longitudinal stiffeners', C.long]] : []), ['Bearings', C.bearing], ['Seismic stoppers', C.stopper], ['Pier caps', C.pier]);
+  const zoneMat = (x) => { const z = plan.zones.find((q) => x >= q.x0 - 1e-6 && x <= q.x1 + 1e-6) || plan.zones[x < 0 ? 0 : plan.zones.length - 1];
+    return z.kind === 'taper' ? cm.taper : (secMat[z.section] || mats.girder); };
   let nPieces = 0;
   // ----- girders: pieces between zone ends, tapers (in steps) and splices
   plan.girders.forEach((gd, i) => {
@@ -336,13 +350,14 @@ function buildBridge(scene, s, mats) {
       const g = secAt((a + b) / 2), D = (g.tb + g.dw + g.tf) * MM, yb = yTop - D;
       const pc = new THREE.Group();                                  // tapers keep their edge lines (v0.13.2: without them it looked like a gap)
       const A = (up) => V(a, y, up), B = (up) => V(b, y, up);
-      pc.add(bar(A(yb + g.tb * MM / 2), B(yb + g.tb * MM / 2), g.tb * MM, g.bb * MM, mats.girder));
-      pc.add(bar(A(yb + (g.tb + g.dw / 2) * MM), B(yb + (g.tb + g.dw / 2) * MM), g.dw * MM, g.tw * MM, mats.girder2));
-      pc.add(bar(A(yTop - g.tf * MM / 2), B(yTop - g.tf * MM / 2), g.tf * MM, g.bf * MM, mats.girder));
+      const zm = zoneMat((a + b) / 2);
+      pc.add(bar(A(yb + g.tb * MM / 2), B(yb + g.tb * MM / 2), g.tb * MM, g.bb * MM, zm));
+      pc.add(bar(A(yb + (g.tb + g.dw / 2) * MM), B(yb + (g.tb + g.dw / 2) * MM), g.dw * MM, g.tw * MM, zm));
+      pc.add(bar(A(yTop - g.tf * MM / 2), B(yTop - g.tf * MM / 2), g.tf * MM, g.bf * MM, zm));
       if (s.long.n > 0) for (let j = 0; j < s.long.n; j++) {         // longitudinal web stiffeners, one side of the web
         const yl = yTop - (g.tf + g.dw * s.long.pos * (j + 1)) * MM, off = (g.tw / 2 + s.long.b / 2) * MM;
         const h = P((a + b) / 2, y), nz = new THREE.Vector3(-Math.sin(h.a), 0, Math.cos(h.a)).multiplyScalar(off);
-        pc.add(bar(A(yl).add(nz), B(yl).add(nz), s.long.t * MM, s.long.b * MM, mats.plate2));
+        pc.add(bar(A(yl).add(nz), B(yl).add(nz), s.long.t * MM, s.long.b * MM, cm.long));
       }
       G.girders.add(pc); nPieces++;
       // erection: pieces of each span come in from above, start end first
@@ -365,7 +380,7 @@ function buildBridge(scene, s, mats) {
       const nz = new THREE.Vector3(-Math.sin(h.a), 0, Math.cos(h.a));
       const grp = new THREE.Group();
       const plate = (L, up, w, t, off) => { const c = V(q.x, y, up).addScaledVector(nz, off * MM); const d = new THREE.Vector3(Math.cos(h.a), 0, Math.sin(h.a)).multiplyScalar(L * MM / 2);
-        grp.add(bar(c.clone().sub(d), c.clone().add(d), t * MM, w * MM, mats.plate)); };
+        grp.add(bar(c.clone().sub(d), c.clone().add(d), t * MM, w * MM, cm.splice)); };
       plate(q.top.L, yTop + q.top.tp * MM / 2, q.top.wo, q.top.tp, 0);
       plate(q.bot.L, yb - q.bot.tp * MM / 2, q.bot.wo, q.bot.tp, 0);
       for (const sg of [-1, 1]) {
@@ -373,7 +388,7 @@ function buildBridge(scene, s, mats) {
         plate(q.top.L, yTop - (g.tf + q.top.tp / 2) * MM, q.top.wi, q.top.tp, sg * ci);
         plate(q.bot.L, yb + (g.tb + q.bot.tp / 2) * MM, q.bot.wi, q.bot.tp, sg * (g.tw / 2 + 10 + q.bot.wi / 2));
         const wc = V(q.x, y, yb + (g.tb + g.dw / 2) * MM).addScaledVector(nz, sg * (g.tw / 2 + q.web.tp / 2) * MM), dd = new THREE.Vector3(Math.cos(h.a), 0, Math.sin(h.a)).multiplyScalar(q.web.L * MM / 2);
-        const wp = bar(wc.clone().sub(dd), wc.clone().add(dd), Math.min(q.web.h, g.dw - 60) * MM, q.web.tp * MM, mats.plate); grp.add(wp);
+        const wp = bar(wc.clone().sub(dd), wc.clone().add(dd), Math.min(q.web.h, g.dw - 60) * MM, q.web.tp * MM, cm.splice); grp.add(wp);
       }
       G.splices.add(grp); parts.plates += 8;
       anim(parts, grp, new THREE.Vector3(0, 0, 1.2), 4.2 + 1.0 * (si / Math.max(s.splices.length, 1)), 4.7 + 1.0 * (si / Math.max(s.splices.length, 1)));
@@ -388,13 +403,13 @@ function buildBridge(scene, s, mats) {
     const a = P(x1, y1), b = P(x2, y2), u = new THREE.Vector3(b.X - a.X, 0, b.Z - a.Z).normalize(), tw = 0.15;
     const A = (up) => new THREE.Vector3(a.X, up, a.Z).addScaledVector(u, tw), B = (up) => new THREE.Vector3(b.X, up, b.Z).addScaledVector(u, -tw);
     const f = new THREE.Group(), T1 = m1 + d1 / 2, B1 = m1 - d1 / 2, T2 = m2 + d2 / 2, B2 = m2 - d2 / 2;
-    f.add(bar(A(T1), B(T2), sz, sz, mats.angle), bar(A(B1), B(B2), sz, sz, mats.angle));
-    if (s.br.type === 3) { const M = A(B1).add(B(B2)).multiplyScalar(0.5); f.add(bar(A(T1), M, sz, sz, mats.angle), bar(B(T2), M, sz, sz, mats.angle)); }
-    else f.add(bar(A(B1), B(T2), sz, sz, mats.angle), bar(A(T1), B(B2), sz, sz, mats.angle));
+    f.add(bar(A(T1), B(T2), sz, sz, cm.frame), bar(A(B1), B(B2), sz, sz, cm.frame));
+    if (s.br.type === 3) { const M = A(B1).add(B(B2)).multiplyScalar(0.5); f.add(bar(A(T1), M, sz, sz, cm.frame), bar(B(T2), M, sz, sz, cm.frame)); }
+    else f.add(bar(A(B1), B(T2), sz, sz, cm.frame), bar(A(T1), B(B2), sz, sz, cm.frame));
     grp.add(f); nFrames++; anim(parts, f, new THREE.Vector3(0, 2.5, 0), t0, t0 + 0.45);
   };
   // connection stiffener pair (full depth) at x on girder y
-  const csMat = mats.plate2, stiffPairs = [];
+  const csMat = cm.cs, stiffPairs = [];
   const stiffPair = (x, y, b, t, list) => list.push({x, y, b, t});
   s.bracing_x.forEach((x, k) => {
     for (let i = 0; i < n - 1; i++) frame(x, ys[i], x, ys[i + 1], G.frames, 5.6 + 1.6 * (k / Math.max(s.bracing_x.length, 1)) + 0.1 * (i / n));
@@ -412,9 +427,9 @@ function buildBridge(scene, s, mats) {
       const Dg = s.bearings_under === 'diaphragm' ? (g.tb + g.dw + g.tf) : c.D, top = yTop, bot = yTop - Dg * MM;
       const A = (up) => new THREE.Vector3(a.X, up, a.Z).addScaledVector(u, off), B = (up) => new THREE.Vector3(b.X, up, b.Z).addScaledVector(u, -off);
       const dg = new THREE.Group();
-      dg.add(bar(A(top - c.tt * MM / 2), B(top - c.tt * MM / 2), c.tt * MM, c.bt * MM, mats.girder2));
-      dg.add(bar(A((top + bot) / 2), B((top + bot) / 2), (Dg - c.tt - c.tb) * MM, c.tw * MM, mats.girder));
-      dg.add(bar(A(bot + c.tb * MM / 2), B(bot + c.tb * MM / 2), c.tb * MM, c.bb * MM, mats.girder2));
+      dg.add(bar(A(top - c.tt * MM / 2), B(top - c.tt * MM / 2), c.tt * MM, c.bt * MM, cm.diaph));
+      dg.add(bar(A((top + bot) / 2), B((top + bot) / 2), (Dg - c.tt - c.tb) * MM, c.tw * MM, cm.diaph));
+      dg.add(bar(A(bot + c.tb * MM / 2), B(bot + c.tb * MM / 2), c.tb * MM, c.bb * MM, cm.diaph));
       G.diaphragms.add(dg); anim(parts, dg, new THREE.Vector3(0, 2.5, 0), 5.6 + 0.12 * i, 6.1 + 0.12 * i);
     }
     // bearings
@@ -428,7 +443,7 @@ function buildBridge(scene, s, mats) {
       for (let j = 0; j < nb; j++) { const y = nb === 1 ? span / 2 : (j + 0.5) * span / nb; const x = plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180), g = secAt(x); pts.push({x, y, top: yTop - (g.tb + g.dw + g.tf) * MM}); }
     }
     const capTop = Math.min(...pts.map((q) => q.top)) - 0.08;
-    pts.forEach((q) => { const c = V(q.x, q.y, (q.top + capTop) / 2), m = box(0.6, q.top - capTop, 0.6, mats.bearing); m.position.copy(c); m.rotation.y = -P(q.x, q.y).a; G.bearings.add(m); anim(parts, m, new THREE.Vector3(0, -1.5, 0), 0.6, 1.3); });
+    pts.forEach((q) => { const c = V(q.x, q.y, (q.top + capTop) / 2), m = box(0.6, q.top - capTop, 0.6, cm.bearing); m.position.copy(c); m.rotation.y = -P(q.x, q.y).a; G.bearings.add(m); anim(parts, m, new THREE.Vector3(0, -1.5, 0), 0.6, 1.3); });
     // pier cap along the support line
     const yL = ys[0] - s.cantilever, yR = ys[n - 1] + s.cantilever, capH = 1.2;
     const xL = plan.supports[k] - yL * Math.tan(skewAt(k) * Math.PI / 180), xR = plan.supports[k] - yR * Math.tan(skewAt(k) * Math.PI / 180);
@@ -439,10 +454,10 @@ function buildBridge(scene, s, mats) {
     if (isEnd) {
       const dir = k === 0 ? -1 : 1;
       s.stoppers.girders.forEach((gi) => { const i = gi - 1; if (i < 0 || i >= n) return; const gd = plan.girders[i], xe = k === 0 ? gd.x0 : gd.x1, g = secAt(xe);
-        const yb = yTop - (g.tb + g.dw + g.tf) * MM, h = yb - capTop, m = box(0.45, Math.max(h + 0.25, 0.3), 0.9, conc); m.position.copy(V(xe + dir * 350, gd.y, capTop + Math.max(h + 0.25, 0.3) / 2)); m.rotation.y = -P(xe, gd.y).a;
+        const yb = yTop - (g.tb + g.dw + g.tf) * MM, h = yb - capTop, m = box(0.45, Math.max(h + 0.25, 0.3), 0.9, cm.stopper); m.position.copy(V(xe + dir * 350, gd.y, capTop + Math.max(h + 0.25, 0.3) / 2)); m.rotation.y = -P(xe, gd.y).a;
         G.stoppers.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
       s.stoppers.bays.forEach((bi) => { const i = bi - 1; if (i < 0 || i >= n - 1) return; const y = (ys[i] + ys[i + 1]) / 2, x = plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);
-        const bottom = yTop - s.cg.D * MM, h = Math.max(bottom - capTop - 0.05, 0.3), m = box(0.45, h, 0.45, conc); m.position.copy(V(x, y, capTop + h / 2)); m.rotation.y = -P(x, y).a;
+        const bottom = yTop - s.cg.D * MM, h = Math.max(bottom - capTop - 0.05, 0.3), m = box(0.45, h, 0.45, cm.stopper); m.position.copy(V(x, y, capTop + h / 2)); m.rotation.y = -P(x, y).a;
         G.stoppers.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
     }
   });
@@ -462,13 +477,13 @@ function buildBridge(scene, s, mats) {
         _q.setFromAxisAngle(_up, -h.a); _s.set(q.t * MM, g.dw * MM, q.b * MM); im.setMatrixAt(j++, _m.compose(c, _q, _s)); } });
     im.count = j; return im;
   };
-  [[stiffPairs, csMat], [brgStiff, mats.plate], [vst, mats.plate2]].forEach(([l, mt]) => { const im = stiffMesh(l, mt); if (im) G.stiffeners.add(im); });
+  [[stiffPairs, csMat], [brgStiff, cm.brg], [vst, cm.vst]].forEach(([l, mt]) => { const im = stiffMesh(l, mt); if (im) G.stiffeners.add(im); });
   anim(parts, G.stiffeners, new THREE.Vector3(0, 3, 0), 7.4, 8.2);
   // centre and size
   const bb = new THREE.Box3(); ['girders', 'piers', 'deck'].forEach((k) => bb.expandByObject(G[k]));
   const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
   Object.assign(parts, {steps: STEPS_BRIDGE, L: Math.max(sz.x, sz.z), H: sz.y, W: Math.min(sz.x, sz.z), L0: sz.x, W0: sz.z, yb: yTop - Dmax * MM, zb: (P(0, ys[Math.floor((n - 1) / 2)] + S / 2).Z) - c.z, center: new THREE.Vector3(c.x, 0, c.z), groups: G,
-    pieces: nPieces, frames: nFrames, stiff: vst.length, count: 0});
+    pieces: nPieces, frames: nFrames, stiff: vst.length, count: 0, legend});
   return parts;
 }
 
@@ -539,7 +554,7 @@ export function mount(el, spec, opts = {}) {
     state.raf = requestAnimationFrame(loop);
   };
   state.raf = requestAnimationFrame(loop);
-  return {bolts: parts.count, plates: parts.plates, studs: parts.studs, stiff: parts.stiff, brg: parts.brg, members: parts.members, pieces: parts.pieces, frames: parts.frames};
+  return {bolts: parts.count, plates: parts.plates, studs: parts.studs, stiff: parts.stiff, brg: parts.brg, members: parts.members, pieces: parts.pieces, frames: parts.frames, legend: parts.legend};
 }
 
 export function play() { if (!cur) return; cur.needs = 3; cur.t = 0; cur.playing = true; pose(cur.parts, 0); }
@@ -563,6 +578,7 @@ export function setView(v) {
     const k = cur.k, L = cur.parts.L;
     const pos = {iso: [k * 0.75, cy + k * 0.8, k * 1.55], side: [0, cy, k * 2.0], top: [0.001, cy + k * 2.6, 0.05], under: [k * 0.7, -k * 0.75, k * 1.35], close: [-cur.parts.L0 / 2 - 5, cur.parts.yb + 1.4, -cur.parts.W0 / 2 - 4]}[v] || [k, k, k];
     cur.cam.position.set(...pos);
+    const lg = cur.parts.groups && cur.parts.groups.labels; if (lg) { lg.visible = v !== 'close' && !lg.userData.hidden; cur.needs = 3; }   // labels float in a close-up
     if (v === 'close') cur.ctl.target.set(-cur.parts.L0 / 2 + 3, cur.parts.yb + 0.6, -cur.parts.W0 / 2 + 5); else cur.ctl.target.set(0, cy, 0);
     cur.ctl.update(); return;
   }

@@ -264,16 +264,19 @@ def test_stiffener_and_cross_frame_pages_have_3d_views(page):
 def test_bridge_layout_pages_render_with_the_whole_bridge_in_3d(page):
     """Viraj (v0.13): Module 1 shows the whole bridge in 3D: girders, splices, bracing, diaphragms, arrestors."""
     pg, app, _ = page
-    for target in ("dd:bridge", "dd:spans", "dd:girders", "dd:bracing", "dd:stiff"):
+    for target in ("dd:spans", "dd:girders", "dd:bracing", "dd:stiff"):   # Viraj (v0.13.5): 3D only on Bridge 3D
         pg.evaluate(f"go('{target}')")
-        pg.wait_for_selector("#v3d")
-        assert pg.locator(".page").count() == 1
+        pg.wait_for_selector("[data-go='dd:bridge']")
+        assert pg.locator(".page").count() == 1 and pg.locator("#v3d").count() == 0
     pg.evaluate("go('dd:bridge')")
     pg.wait_for_function("window.SCD3D && window.SCD3D.ready")
     pg.wait_for_function("document.getElementById('v3info').textContent.includes('splices')")
     info = pg.inner_text("#v3info")
     assert "11 girders" in info and "44 splices" in info and "110 intermediate cross frames" in info
     assert "Field splices (bolted)" in pg.inner_text("#content")
+    legend = pg.inner_text("#v3legend")
+    assert "Girder, End section" in legend and "Girder, Mid section" in legend and "Girder, taper" in legend
+    assert "Cross frames" in legend and "Seismic stoppers" in legend
 
 
 def test_editing_a_splice_distance_updates_the_project(page):

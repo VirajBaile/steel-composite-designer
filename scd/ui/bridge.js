@@ -63,7 +63,7 @@ function lyCard3d(big) {
       <button class="tbtn" data-v3v="iso">3D</button><button class="tbtn" data-v3v="side">Elevation</button><button class="tbtn" data-v3v="top">Plan</button><button class="tbtn" data-v3v="under">Underside</button><button class="tbtn" data-v3v="close">Support</button></div>
     <div class="lylayers">${[['girders', 'Girders'], ['splices', 'Splices'], ['frames', 'Cross frames'], ['diaphragms', 'End diaphragms'], ['stiffeners', 'Stiffeners'], ['bearings', 'Bearings'], ['stoppers', 'Stoppers'], ['piers', 'Pier caps'], ['deck', 'Deck slab'], ['labels', 'Labels']]
       .map(([k, t]) => `<label class="chk"><input type="checkbox" data-layer="${k}"${(S.lyHidden || {deck: true})[k] ? '' : ' checked'}> ${t}</label>`).join('')}</div>
-    <div id="v3d" class="v3d" style="height:${big ? 560 : 400}px"><div class="mut" style="padding:20px">Loading the 3D view…</div></div><div id="v3info" class="cap2"></div></div>`;
+    <div class="v3wrap"><div id="v3d" class="v3d" style="height:${big ? 560 : 400}px"><div class="mut" style="padding:20px">Loading the 3D view…</div></div><div id="v3legend" class="v3legend"></div></div><div id="v3info" class="cap2"></div></div>`;
 }
 function lyComponents() {
   const b = S.st.bridge;
@@ -99,7 +99,7 @@ function pLayout(p) {
   if (p === 'dd:bridge') {
     return h + lyDiffs() + lyCard3d(true) + `<div class="card"><h2>${icon('check', 18)} Components to be designed</h2>${lyComponents()}</div>`;
   }
-  h += lyCard3d(false);
+  h += `<div class="card lygo"><span>The 3D model of the whole bridge is on the <b>Bridge in 3D</b> page, so this page stays light.</span><button class="tbtn" data-go="dd:bridge">Open Bridge in 3D</button></div>`;
   if (p === 'dd:spans') {
     h += `<div class="grid2"><div class="card"><h2>Spans</h2><div class="fields">${lyField('span_type')}${designField('span_total')}${designField('bearing_to_ej')}${designField('bearing_to_end')}</div>
         <h3 class="lyh">Bearing to bearing, each span (along G1)</h3>${lyList('spans', 'Span', 'Centre-to-centre of bearings. Drawing 02: 57.174 m c/c bearing, 59.074 m pier c/c.')}</div>
@@ -126,6 +126,10 @@ function pLayout(p) {
   return h;
 }
 function bridge3dSpec() { return S.st.bridge && S.st.bridge.spec ? S.st.bridge.spec : null; }
+function bridgeLegend(r) {
+  const el = document.getElementById('v3legend'); if (!el || !r || !r.legend) return;
+  el.innerHTML = r.legend.map(([t, hex]) => `<span><i style="background:#${hex.toString(16).padStart(6, '0')}"></i>${esc(t)}</span>`).join('');
+}
 function bridgeInfo(r) {
   const b = S.st.bridge, c = Object.fromEntries((b.components || []).map((x) => [x.key, x.count]));
   return `${c.girders} girders (${(S.st.project.layout.splices || []).length + 1} pieces each), ${c.splices} splices, ${c.cross_frames} intermediate cross frames, ${c.end_diaphragms} end diaphragm bays, ${c.bearings} bearings, ${c.long_stoppers + c.trans_stoppers} seismic stoppers.`;
