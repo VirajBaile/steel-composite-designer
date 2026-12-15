@@ -309,3 +309,5 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .rec .resline.v-WARNING{border-left-color:#B26A00}
 .rec table.cases td,.rec table.cases th{text-align:left}
 .rec table.wk td.sy{min-width:130px}
+.rec table.wk td.vl{text-align:left;min-width:120px;white-space:nowrap}
+.rec table.wk td.ds{min-width:0;color:var(--cap);padding-left:14px}

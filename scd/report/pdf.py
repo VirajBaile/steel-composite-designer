@@ -585,15 +585,216 @@ def _checks_summary(ck: ChecksResult) -> list:
     return out
 
 
+RIGHT = ParagraphStyle("Margin", parent=BODY, fontSize=7.5, leading=9, textColor=GREY)
+CRIT = ParagraphStyle("Crit", parent=BODY, fontSize=10, leading=13, fontName=FONT_B, spaceBefore=6)
+CELL = ParagraphStyle("Cell", parent=BODY, fontSize=8, leading=9.5)
+CELLC = ParagraphStyle("CellC", parent=CELL, alignment=TA_CENTER)
+
+
+def _margin(content: list, clause: str) -> Table:
+    """Body on the left, the clause reference in the right margin, as IRC:SP:120 prints it."""
+    t = Table([[content, Paragraph(_esc(clause).replace("; ", ";<br/>").replace("cl. ", "cl.&nbsp;").replace("Annex ", "Annex&nbsp;"), RIGHT)]], colWidths=[136 * mm, 36 * mm], hAlign="LEFT")
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                           ("RIGHTPADDING", (0, 0), (0, -1), 6)]))
+    return t
+
+
+def _line(sym: str, parts: list[str], bold_last: bool = True) -> list[list]:
+    """'sym = a = b = c' as SP:120 writes it; long expressions continue on the next line under the '='."""
+    parts = [x for x in parts if x]
+    if bold_last and parts:
+        parts[-1] = f"<b>{parts[-1]}</b>"
+    one = " = ".join(parts)
+    if len(re_tags.sub("", one)) <= 78:
+        return [[Paragraph(_esc_keep(sym), MONO), "=", Paragraph(one, MONO)]]
+    return [[Paragraph(_esc_keep(sym) if k == 0 else "", MONO), "=", Paragraph(x, MONO)] for k, x in enumerate(parts)]
+
+
+import re as _re
+re_tags = _re.compile(r"<[^>]+>")
+
+
+def _esc_keep(t: str) -> str:
+    return _esc(t)
+
+
+def _lines_table(rows: list[list]) -> Table:
+    t = Table(rows, colWidths=[24 * mm, 5 * mm, 111 * mm], hAlign="LEFT")
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("FONT", (0, 0), (-1, -1), FONT, 8.6),
+                           ("TOPPADDING", (0, 0), (-1, -1), 0.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 0.5),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    return t
+
+
+def _where(rec: CalcRecord, module: str = "") -> list:
+    """'where,' followed by symbol = description, as IRC:22 Annex I lists them."""
+    from scd.core.symbols import describe
+    rows = [[Paragraph(_esc(k), MONO), "=", Paragraph(_esc(describe(k, module)), MONO)] for k in rec.values if describe(k, module)]
+    return [Paragraph("where,", MONO), _lines_table(rows)] if rows else []
+
+
+def _sample(rec: CalcRecord) -> list:
+    """The worked calculation at one location, IRC:SP:120 style."""
+    rows = []
+    for k, (v, u) in rec.values.items():
+        if not any(st.sym == k for st in rec.steps):
+            rows += _line(k, [f"{fnum(v, u)} {_u(u)}".strip()], bold_last=False)
+    for st in rec.steps:
+        if st.text:
+            rows.append([Paragraph(f"Hence, {_esc(st.text.split('hence ', 1)[-1])}" if "hence " in st.text else _esc(st.text), MONO), "", ""])
+            continue
+        parts = [_esc(_rhs(st.sym, st.formula))]
+        if st.subst and st.subst != parts[0]:
+            parts.append(_esc(st.subst))
+        if st.value is not None:
+            parts.append(f"{fnum(st.value, st.unit)} {_u(st.unit)}".strip())
+        rows += _line(st.sym, parts)
+    t = _lines_table(rows)
+    t.setStyle(TableStyle([("SPAN", (0, k), (2, k)) for k, r in enumerate(rows) if r[1] == ""]))
+    return [t]
+
+
+def _case_table(recs_by_loc: dict, sample_loc: str) -> list:
+    """IRC:22 Table I.1 with the applicable case marked, and where each case applies."""
+    first = recs_by_loc[sample_loc]
+    hdr = first.table[0]
+    applies = {}
+    for loc, r in recs_by_loc.items():
+        for row in r.table[1:]:
+            if row[-1].lower().startswith("applicable"):
+                applies.setdefault(row[0], []).append(loc)
+    from scd.modules.checks.uls import MP_FORMULA
+    rows = [[Paragraph(f"<b>{h}</b>", CELLC) for h in ("Case", "Position of plastic neutral axis",
+                                                      "Value of xu", "Moment capacity Mp", f"At {sample_loc}", "Applies at")]]
+    for row in first.table[1:]:
+        at = ", ".join(applies.get(row[0], [])) or "-"
+        b = row[0] in applies
+        c = int(row[0])
+        cells = [row[0], f"{row[1]} (Fig. I.{c})<br/>{_esc(row[2])}", _esc(MP_FORMULA[c][0]), _esc(MP_FORMULA[c][1]),
+                 _esc(row[3]) + "<br/>" + row[4], _esc(at)]
+        rows.append([Paragraph(("<b>%s</b>" if b else "%s") % x, CELL) for x in cells])
+    t = Table(rows, colWidths=[10 * mm, 34 * mm, 30 * mm, 48 * mm, 28 * mm, 22 * mm], hAlign="LEFT")
+    sty = [("GRID", (0, 0), (-1, -1), 0.5, colors.black), ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]
+    sty += [("BACKGROUND", (0, k), (-1, k), colors.HexColor("#E3F1E6")) for k, row in enumerate(first.table[1:], 1) if row[0] in applies]
+    t.setStyle(TableStyle(sty))
+    return [Paragraph("<b>Table I.1 Positive moment capacity of composite section with full shear interaction</b> (IRC:22-2015)", MONO), t]
+
+
+def _loc_table(recs_by_loc: dict) -> Table:
+    """S.No | Component | Unit | one column per location, as the IRC:SP:120 tables."""
+    locs = list(recs_by_loc)
+    order: list[tuple[str, str]] = []
+    def add(sym, unit):
+        if sym and (sym, unit) not in order and sym not in [o[0] for o in order]:
+            order.append((sym, unit))
+    for r in recs_by_loc.values():
+        for k, (_, u) in r.values.items():
+            add(k, u)
+        for st in r.steps:
+            if st.value is not None and st.sym:
+                add(st.sym, st.unit)
+    def val(r, sym):
+        if sym in r.values:
+            v, u = r.values[sym]
+            return fnum(v, u)
+        for st in r.steps:
+            if st.sym == sym and st.value is not None:
+                return fnum(st.value, st.unit)
+        return "-"
+    body = [[sym, _u(u)] + [val(recs_by_loc[l], sym) for l in locs] for sym, u in order]
+    any_r = next(iter(recs_by_loc.values()))
+    rs, ls = any_r.syms()
+    if any_r.table:
+        body.append(["Case (Table I.1)", "-"] + [next((row[0] for row in recs_by_loc[l].table[1:] if row[-1].lower().startswith("applicable")), "-") for l in locs])
+    if rs not in [o[0] for o in order]:
+        body.append([rs, _u(any_r.unit)] + [fnum(recs_by_loc[l].result) for l in locs])
+    if any(r.limit is not None for r in recs_by_loc.values()):
+        if ls not in [o[0] for o in order]:
+            body.append([ls, _u(any_r.unit)] + [fnum(recs_by_loc[l].limit) for l in locs])
+        body.append([f"{rs} / {ls}", "-"] + [f"{recs_by_loc[l].utilisation:.2f}" if recs_by_loc[l].utilisation is not None else "-" for l in locs])
+        body.append(["Status", "-"] + [recs_by_loc[l].verdict.value for l in locs])
+    loc_w = (172 - 10 - 40 - 14) / max(len(locs), 1)
+    rows = [[Paragraph("<b>S. No.</b>", CELLC), Paragraph("<b>Component</b>", CELLC), Paragraph("<b>Unit</b>", CELLC)]
+            + [Paragraph(f"<b>{_esc(l)}</b>", CELLC) for l in locs]]
+    for k, r in enumerate(body, 1):
+        rows.append([Paragraph(str(k), CELLC), Paragraph(_esc(r[0]), CELLC), Paragraph(_esc(r[1]), CELLC)]
+                    + [Paragraph(_esc(c), CELLC) for c in r[2:]])
+    t = Table(rows, colWidths=[10 * mm, 40 * mm, 14 * mm] + [loc_w * mm] * len(locs), hAlign="LEFT", repeatRows=1)
+    sty = [("GRID", (0, 0), (-1, -1), 0.5, colors.black), ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG),
+           ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]
+    if body and body[-1][0] == "Status":
+        for j, l in enumerate(locs, 3):
+            v = recs_by_loc[l].verdict
+            c = {Verdict.OK: GREEN, Verdict.NOT_OK: RED, Verdict.WARN: AMBER}.get(v)
+            if c is not None:
+                sty.append(("TEXTCOLOR", (j, len(body)), (j, len(body)), c))
+    t.setStyle(TableStyle(sty))
+    return t
+
+
+def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
+    """One criterion of a module: heading and clause in the margin, formula with 'where,', a sample calculation at
+    the governing location, Table I.1 where it applies, and every location in one table."""
+    locs = list(recs_by_loc)
+    util = {l: (r.utilisation if r.utilisation is not None else -1) for l, r in recs_by_loc.items()}
+    sample = max(locs, key=lambda l: util[l]) if any(u >= 0 for u in util.values()) else locs[-1]
+    rec = recs_by_loc[sample]
+    body = [Paragraph(f"{num} {_esc(rec.title.split(' (')[0])}", CRIT)]
+    if rec.formula and not rec.steps:
+        body.append(Paragraph("<br/>".join(_esc(x.strip()) for x in str(rec.formula).split(";") if x.strip()), MONO))
+    body += _where(rec, module)
+    out = [_margin(body, rec.clause)]
+    if rec.steps:
+        lead = (f"A sample calculation is presented for {sample}" + ("; the other locations are tabulated below." if len(locs) > 1 else "."))
+        out += [Spacer(1, 1.5 * mm), Paragraph(lead, MONO), Spacer(1, 1 * mm)] + _sample(rec)
+    if rec.table and rec.key == "plastic_mp":
+        out += [Spacer(1, 2 * mm)] + _case_table(recs_by_loc, sample)
+    if rec.sketch.get("type") == "pna":
+        from scd.report.sketch import pna_figure
+        out += [Spacer(1, 1 * mm), _fig_image(pna_figure(rec.sketch), 115),
+                Paragraph(f"Position of the plastic neutral axis at {sample} (IRC:22 Fig. I.{rec.sketch.get('case', 1)})", CENTER_S)]
+    out += [Spacer(1, 2 * mm), _loc_table(recs_by_loc)]
+    notes = {}
+    for l, r in recs_by_loc.items():
+        if r.note:
+            notes.setdefault(r.note, []).append(l)
+    for note, at in notes.items():
+        lab = "" if len(locs) == 1 else (" (all locations)" if len(at) == len(locs) else f" ({', '.join(at)})")
+        out.append(Paragraph(f"<i>Note{lab}:</i> {_esc(note)}", MONO))
+    if rec.basis:
+        out.append(Paragraph(f"<i>Basis:</i> {_esc(rec.basis)}", SMALL))
+    out.append(Spacer(1, 5 * mm))
+    return out
+
+
+CENTER_S = ParagraphStyle("CenterS", parent=BODY, alignment=TA_CENTER, fontSize=7.5, leading=9, textColor=GREY)
+
+
+def _group(results: dict) -> list[dict]:
+    """Records of one module grouped by key across locations, in first-seen order."""
+    groups: dict[str, dict] = {}
+    for loc, recs in results.items():
+        seen: dict[str, int] = {}
+        for r in recs:
+            seen[r.key] = seen.get(r.key, 0) + 1
+            gk = f"{r.key}#{seen[r.key]}"
+            groups.setdefault(gk, {})[loc] = r
+    return list(groups.values())
+
+
 def _check_chapters(ck: ChecksResult) -> list:
     out = []
     for n, m in enumerate(CHECK_MODULES, 6):
         out += [PageBreak(), Paragraph(f"{n}. {m.name} (Module {n - 2})", H1), Paragraph(CHECK_INTRO.get(m.key, ""), BODY),
                 Paragraph("; ".join(m.codes), SMALL), Spacer(1, 3 * mm)]
-        for k, (loc, recs) in enumerate(ck.results.get(m.key, {}).items(), 1):
-            out.append(Paragraph(f"{n}.{k} {loc}", H2))
-            blocks = [x for r in recs for x in record_block(r)]
-            out += blocks or [Paragraph("No checks at this location.", SMALL)]
+        res = ck.results.get(m.key, {})
+        if res:
+            out.append(Paragraph("Locations checked: " + ", ".join(res) + ".", MONO))
+        groups = _group(res)
+        for k, g in enumerate(groups, 1):
+            out += _criterion(f"{n}.{k}", g, m.key)
+        if not groups:
+            out.append(Paragraph("No checks.", SMALL))
     return out
 
 

@@ -434,14 +434,15 @@ function recHtml(rec) {
   const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : rec.verdict === 'WARNING' ? '<span class="pill warn">WARNING</span>' : '<span class="pill info">INFO</span>';
   const util = rec.limit ? Math.min(rec.result / rec.limit, 1.4) : null;
   const d = rec.desc || {};
-  const inputs = rec.values.length ? `<table class="wk"><tbody>${rec.values.map(([k, v, un]) => `<tr><td class="ds">${esc(d[k] || '')}</td><td class="sy">${esc(k)}</td><td class="eq">=</td><td class="vl"><b>${fnum(v)}</b></td><td class="un">${esc(u(un))}</td></tr>`).join('')}</tbody></table>` : '';
+  const inputs = rec.values.length ? `<table class="wk"><tbody>${rec.values.map(([k, v, un]) => `<tr><td class="sy">${esc(k)}</td><td class="eq">=</td><td class="vl"><b>${fnum(v)}</b> ${esc(u(un))}</td><td class="ds">${esc(d[k] || '')}</td></tr>`).join('')}</tbody></table>` : '';
   const rhs = (sym, f) => sym && f.startsWith(sym + ' =') ? f.slice(sym.length + 2).trim() : f;
   const steps = (rec.steps || []).length ? `<table class="wk steps"><tbody>${rec.steps.map((st) => {
     if (st.text) return `<tr><td colspan="3" class="tx">${esc(st.text)}</td></tr>`;
-    const lines = [rhs(st.sym, st.formula)]; if (st.subst && st.subst !== lines[0]) lines.push(st.subst);
-    const rows = lines.filter(Boolean).map((l, k) => `<tr><td class="sy">${k ? '' : esc(st.sym)}</td><td class="eq">=</td><td>${esc(l)}</td></tr>`);
-    if (st.value != null) rows.push(`<tr><td class="sy">${rows.length ? '' : esc(st.sym)}</td><td class="eq">=</td><td><b>${fnum(st.value)}</b> ${esc(u(st.unit))}${st.desc ? ` <span class="mut">${esc(st.desc)}</span>` : ''}</td></tr>`);
-    return rows.join('');
+    const parts = [esc(rhs(st.sym, st.formula))]; if (st.subst && st.subst !== st.formula) parts.push(esc(st.subst));
+    if (st.value != null) parts.push(`<b>${fnum(st.value)}</b> ${esc(u(st.unit))}${st.desc ? ` <span class="mut">${esc(st.desc)}</span>` : ''}`);
+    const ps = parts.filter(Boolean), one = ps.join(' = ');
+    if (one.replace(/<[^>]+>/g, '').length < 110) return `<tr><td class="sy">${esc(st.sym)}</td><td class="eq">=</td><td>${one}</td></tr>`;
+    return ps.map((l, k) => `<tr><td class="sy">${k ? '' : esc(st.sym)}</td><td class="eq">=</td><td>${l}</td></tr>`).join('');
   }).join('')}</tbody></table>` : `<div class="fm">${esc(rec.formula).split(';').map((x) => x.trim()).filter(Boolean).join('<br>')}</div>`;
   const tbl = (rec.table || []).length ? `<table class="tbl cases"><thead><tr>${rec.table[0].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rec.table.slice(1).map((r) => `<tr class="${r[r.length - 1].startsWith('Applicable') ? 'app' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
   const [rs, ls] = rec.syms || ['Result', 'Capacity'];

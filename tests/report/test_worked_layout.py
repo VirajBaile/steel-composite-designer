@@ -28,6 +28,7 @@ def test_pdf_prints_worked_steps_and_case_table(tmp_path):
     out = tmp_path / "n.pdf"
     build_pdf(p, [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()], out, run_checks(p))
     txt = "".join(pg.extract_text() for pg in PdfReader(out).pages)
-    for s in ("Cross-sectional area of steel beam", "Position of neutral", "Within web of steel", "Applicable",
-              "(330/1.10)", "Hence OK"):
+    for s in ("Cross-sectional area of steel beam", "Table I.1 Positive moment capacity", "steel (Fig. I.3)",
+              "Applicable", "/1.10) / {(0.67/1.50)", "Component", "where,", "A sample calculation is presented for",
+              "Hence, the plastic neutral axis lies within the web"):
         assert s in txt, s

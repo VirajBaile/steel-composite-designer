@@ -76,5 +76,16 @@ DESC: dict[str, str] = {
 }
 
 
-def describe(sym: str) -> str:
-    return DESC.get(sym, "")
+BY_MODULE: dict[str, dict[str, str]] = {
+    "shear_studs": {"d": "Diameter of stud", "h": "Height of stud", "n": "Number of studs in a row", "e": "Clear edge distance",
+                    "pitch": "Transverse pitch of studs", "Y": "Distance from the neutral axis to the centroid of the transformed concrete",
+                    "I": "Moment of inertia of the composite section", "s": "Longitudinal spacing of studs"},
+    "splice": {"d": "Bolt diameter", "n": "Number of bolts", "e": "Edge distance", "t": "Thickness of the thinner plate"},
+    "bracing": {"d": "Bolt diameter", "n": "Number of bolts", "L": "Length of member", "h": "Depth of the cross frame"},
+    "seismic_stopper": {"d": "Clear depth of web", "e": "Lever arm of the load", "n": "Number of stoppers"},
+    "welds": {"s": "Weld size (leg)", "I": "Moment of inertia of the section"},
+}
+
+
+def describe(sym: str, module: str = "") -> str:
+    return BY_MODULE.get(module, {}).get(sym) or DESC.get(sym, "")
