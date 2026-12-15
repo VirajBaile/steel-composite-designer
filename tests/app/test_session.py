@@ -234,3 +234,51 @@ def test_fill_placeholder_forces_on_request():
     s.project.forces = default_forces(s.project.sections)
     r = s.fill_placeholder_forces()
     assert not r["errors"] and [l.name for l in s.project.forces.locations] == ["End span", "Splice I", "Splice II", "Mid span"]
+
+
+# ----- bridge layout (Module 1, v0.13)
+def test_state_has_bridge_layout_and_components():
+    st = _js(Session().state())
+    assert st["project"]["layout"]["spans"] == [57174.0]
+    b = st["bridge"]
+    assert b["errors"] == [] and b["plan"]["girders"][0]["name"] == "G1"
+    assert any(c["key"] == "splices" and c["count"] == 44 for c in b["components"])
+
+
+def test_set_layout_validates_and_marks_dirty():
+    s = Session()
+    lay = _js(s.state())["project"]["layout"]
+    lay["splices"] = [20000, 10000]
+    out = s.set_layout(lay)
+    assert out["errors"] and s.dirty is False
+    lay["splices"] = [15000, 30000, 45000]
+    out = s.set_layout(lay)
+    assert out["errors"] == [] and s.dirty is True
+    assert out["bridge"]["components"][1]["count"] == 33
+
+
+def test_sync_layout_copies_counts_into_check_inputs():
+    s = Session()
+    assert s.state()["bridge"]["diffs"]                 # Excel check inputs differ from the drawing layout
+    s.sync_layout()
+    assert s.state()["bridge"]["diffs"] == []
+    assert s.project.checks.stiffener_spacing == 2500
+
+
+def test_renaming_a_section_renames_its_zones():
+    s = Session()
+    s.rename_section("Mid", "Midspan")
+    assert [z.section for z in s.project.layout.zones] == ["End", "Midspan", "End"]
+    s.delete_section("Midspan")
+    assert [z.section for z in s.project.layout.zones] == ["End", "End", "End"]
+
+
+def test_fewer_girders_trims_the_stopper_lists():
+    s = Session()
+    d = _js(s.state())["project"]["design"]
+    d["n_girders"] = 8
+    assert s.set_design(d, "inner")["errors"] == []
+    lay = s.project.layout
+    assert lay.long_stopper_girders == list(range(1, 9)) and lay.n_bearings == 8
+    assert all(b <= 7 for b in lay.trans_stopper_bays)
+    assert s.state()["bridge"]["errors"] == []

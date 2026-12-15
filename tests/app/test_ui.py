@@ -259,3 +259,47 @@ def test_stiffener_and_cross_frame_pages_have_3d_views(page):
     pg.wait_for_function("document.getElementById('v3info').textContent.includes('K frame')")
     pg.wait_for_timeout(500)
     assert app.session.project.checks.br_type == 3
+
+
+def test_bridge_layout_pages_render_with_the_whole_bridge_in_3d(page):
+    """Viraj (v0.13): Module 1 shows the whole bridge in 3D: girders, splices, bracing, diaphragms, arrestors."""
+    pg, app, _ = page
+    for target in ("dd:bridge", "dd:spans", "dd:girders", "dd:bracing", "dd:stiff"):
+        pg.evaluate(f"go('{target}')")
+        pg.wait_for_selector("#v3d")
+        assert pg.locator(".page").count() == 1
+    pg.evaluate("go('dd:bridge')")
+    pg.wait_for_function("window.SCD3D && window.SCD3D.ready")
+    pg.wait_for_function("document.getElementById('v3info').textContent.includes('splices')")
+    info = pg.inner_text("#v3info")
+    assert "11 girders" in info and "44 splices" in info and "110 intermediate cross frames" in info
+    assert "Field splices (bolted)" in pg.inner_text("#content")
+
+
+def test_editing_a_splice_distance_updates_the_project(page):
+    pg, app, _ = page
+    pg.evaluate("go('dd:girders')")
+    pg.wait_for_selector("[data-lyl='splices.0']")
+    pg.fill("[data-lyl='splices.0']", "11")
+    pg.wait_for_function("S.st.project.layout.splices[0] === 11000", timeout=15000)
+    assert app.session.project.layout.splices[0] == 11000
+    pg.fill("[data-lyl='splices.0']", "30")            # after splice 2: refused, banner shown, last valid kept
+    pg.wait_for_function("document.getElementById('lyBanner').textContent.includes('increase')", timeout=15000)
+    assert app.session.project.layout.splices[0] == 11000
+
+
+def test_adding_a_span_makes_the_girder_continuous(page):
+    pg, app, _ = page
+    pg.evaluate("go('dd:spans')")
+    pg.click("[data-lyadd='spans']")
+    pg.wait_for_timeout(700)
+    lay = app.session.project.layout
+    assert lay.span_type == "continuous" and len(lay.spans) == 2
+
+
+def test_layout_values_can_be_copied_into_the_check_inputs(page):
+    pg, app, _ = page
+    pg.evaluate("go('dd:bridge')")
+    pg.click("[data-cmd2='syncLayout']")
+    pg.wait_for_timeout(700)
+    assert app.session.project.checks.stiffener_spacing == 2500

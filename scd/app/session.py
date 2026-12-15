@@ -15,6 +15,7 @@ from scd.materials import concrete, is2062
 from scd.modules.design_data import MODULE as DD_MODULE
 from scd.modules.design_data.calcs import run_design_data
 from scd.modules.design_data.fields import GROUPS
+from scd.modules.design_data import layout as LY
 from scd.modules.section_properties import MODULE as SP_MODULE
 from scd.modules.section_properties.classification import classify_section
 from scd.modules.section_properties.runner import SectionReport, run_section_calcs
@@ -94,12 +95,45 @@ class Session:
         return {"project": {"info": dataclasses.asdict(p.info),
                             "sections": {k: dataclasses.asdict(g) for k, g in p.sections.items()},
                             "design": dataclasses.asdict(p.design), "girder": p.girder,
-                            "forces": p.forces.to_dict(), "checks": p.checks.to_dict()},
+                            "forces": p.forces.to_dict(), "checks": p.checks.to_dict(),
+                            "layout": dataclasses.asdict(p.layout)},
+                "bridge": self._bridge(),
                 "deck": dataclasses.asdict(p.deck), "derived": self._derived(),
                 "previews": {k: self._preview(g) for k, g in p.sections.items()},
                 "forces_warnings": p.forces.warnings(), "forces_note": self.forces_note,
                 "path": str(self.path) if self.path else None, "dirty": self.dirty,
                 "results": self.last_run}
+
+    def _bridge(self) -> dict:
+        p = self.project
+        errs = p.layout.validate(p.sections, p.design.bearing_to_end, p.design.n_girders)
+        out = {"errors": errs, "diffs": LY.differences(p.layout, p.design, p.checks)}
+        if errs or p.design.validate():
+            return {**out, "plan": None, "components": [], "spec": None}
+        from scd.modules.design_data.bridge3d import bridge_spec
+        return {**out, "plan": LY.girder_plan(p), "components": LY.components(p), "spec": bridge_spec(p)}
+
+    def set_layout(self, layout: dict) -> dict:
+        p = self.project
+        try:
+            lay = LY.layout_from_dict(layout)
+        except (ValueError, TypeError, KeyError) as e:
+            return {"errors": [f"Check the layout: {e}"], "bridge": self._bridge()}
+        errs = lay.validate(p.sections, p.design.bearing_to_end, p.design.n_girders)
+        if errs:
+            return {"errors": errs, "bridge": {**self._bridge(), "errors": errs}}
+        if lay != p.layout:
+            p.layout = lay
+            self._changed()
+        return {"errors": [], "bridge": self._bridge()}
+
+    def sync_layout(self) -> dict:
+        p = self.project
+        c = LY.sync_to_checks(p.layout, p.design, p.checks)
+        if c != p.checks:
+            p.checks = c
+            self._changed()
+        return {"errors": [], "bridge": self._bridge()}
 
     def _bf_top(self) -> float:
         return next(iter(self.project.sections.values())).top[0].b
@@ -141,6 +175,14 @@ class Session:
         if errs:
             return {"errors": errs, "derived": self._derived()}
         if dd != self.project.design or girder != self.project.girder:
+            lay, old_n = self.project.layout, self.project.design.n_girders
+            if dd.n_girders != old_n:               # keep the layout lists on girders that exist
+                lay.long_stopper_girders = [g for g in lay.long_stopper_girders if g <= dd.n_girders]
+                if lay.long_stopper_girders and max(lay.long_stopper_girders, default=0) == min(old_n, dd.n_girders) and old_n < dd.n_girders:
+                    lay.long_stopper_girders += list(range(old_n + 1, dd.n_girders + 1))
+                lay.trans_stopper_bays = [b for b in lay.trans_stopper_bays if b <= dd.n_girders - 1]
+                if lay.bearings_under == "girders" and lay.n_bearings == old_n:
+                    lay.n_bearings = dd.n_girders
             self.project.design, self.project.girder = dd, girder
             self._changed()
         return {"errors": [], "derived": self._derived(), "deck": dataclasses.asdict(self.project.deck)}
@@ -221,6 +263,9 @@ class Session:
         for loc in self.project.forces.locations:
             if loc.section == old:
                 loc.section = new
+        for z in self.project.layout.zones:
+            if z.section == old:
+                z.section = new
         self._changed()
         return {"ok": True}
 
@@ -232,6 +277,9 @@ class Session:
         for loc in self.project.forces.locations:
             if loc.section == name:
                 loc.section = first
+        for z in self.project.layout.zones:
+            if z.section == name:
+                z.section = first
         self._changed()
         return {"ok": True}
 

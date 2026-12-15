@@ -8,6 +8,7 @@ from pathlib import Path
 from scd import APP_NAME
 from scd.materials.concrete import GRADES as CONCRETE_GRADES
 from scd.modules.design_data.calcs import effective_width
+from scd.modules.design_data.layout import layout_from_dict
 from scd.modules.design_data.model import GIRDER_POSITIONS, DesignData
 from scd.modules.section_properties.geometry import Deck, IGirder, Plate
 
@@ -17,7 +18,7 @@ from scd.modules.checks.inputs import CheckInputs
 
 from .model import Project, ProjectInfo
 
-SCHEMA = 4   # 3: design forces; 4: check inputs and Construction combinations
+SCHEMA = 5   # 3: design forces; 4: check inputs and Construction combinations; 5: bridge layout
 
 
 class ProjectFileError(Exception):
@@ -106,7 +107,7 @@ def load(path: Path) -> Project:
     if not isinstance(d, dict):
         raise ProjectFileError(f"{path.name} is not a project file.")
     schema = d.get("schema")
-    if schema not in (1, 2, 3, SCHEMA):
+    if schema not in (1, 2, 3, 4, SCHEMA):
         if isinstance(schema, int) and schema > SCHEMA:
             raise ProjectFileError(f"{path.name} was saved by a newer version of {APP_NAME}. Please update.")
         raise ProjectFileError(f"{path.name} is not a valid {APP_NAME} project (schema {schema!r}).")
@@ -117,6 +118,12 @@ def load(path: Path) -> Project:
             raise ValueError(f"girder must be 'inner' or 'outer', not {girder!r}")
         sections = {k: _girder(v) for k, v in d.get("sections", {}).items()} or base.sections
         forces = forces_from_dict(d["forces"]) if d.get("forces") else default_forces(sections)
+        layout = layout_from_dict(d.get("layout"))
+        if not d.get("layout"):                  # older file: fit the drawing's zones to this file's sections
+            names = list(sections)
+            for k, z in enumerate(layout.zones):
+                if z.section not in sections:
+                    z.section = names[-1] if 0 < k < len(layout.zones) - 1 else names[0]
         return Project(
             info=ProjectInfo(**{k: str(v) for k, v in _known(ProjectInfo, d.get("info") or {}).items()}),
             sections=sections,
@@ -124,6 +131,7 @@ def load(path: Path) -> Project:
             girder=girder,
             forces=forces,
             checks=CheckInputs.from_dict(d.get("checks")),
+            layout=layout,
         )
     except (TypeError, KeyError, AttributeError, ValueError) as e:
         raise ProjectFileError(f"{path.name} has missing or invalid data: {e}") from e

@@ -142,7 +142,9 @@ function ribbon() {
       + grp('Calculate', tb('run', 'run', 'Run all', 'Run all modules (F5)') + tb('pdf', 'pdf', 'Export PDF', 'Write the design note'))
       + grp('View', tb('theme', 'theme', document.documentElement.classList.contains('dark') ? 'Light' : 'Dark', 'Switch between light and dark mode'));
   } else if (S.tab === 'dd') {
-    p = grp('Inputs', tb('go:dd:geometry', 'geometry', 'Geometry', 'Spans, girders, deck width', S.page === 'dd:geometry') + tb('go:dd:deck', 'deck', 'Deck slab', 'Slab, deck sheet, modular ratios', S.page === 'dd:deck')
+    p = grp('Bridge layout', tb('go:dd:bridge', 'geometry', 'Bridge 3D', 'The whole structure in 3D and the components to be designed', S.page === 'dd:bridge') + tb('go:dd:spans', 'geometry', 'Spans', 'Span type, spans, alignment, skew, bearings', S.page === 'dd:spans')
+        + tb('go:dd:girders', 'section', 'Girders', 'Girders, splices, section zones and tapers', S.page === 'dd:girders') + tb('go:dd:bracing', 'check', 'Bracing', 'End diaphragms, cross frames, seismic stoppers', S.page === 'dd:bracing') + tb('go:dd:stiff', 'flange', 'Stiffeners', 'Bearing, vertical and longitudinal stiffeners', S.page === 'dd:stiff'))
+      + grp('Inputs', tb('go:dd:geometry', 'geometry', 'Geometry', 'Spans, girders, deck width', S.page === 'dd:geometry') + tb('go:dd:deck', 'deck', 'Deck slab', 'Slab, deck sheet, modular ratios', S.page === 'dd:deck')
         + tb('go:dd:materials', 'steel', 'Materials', 'Concrete and structural steel', S.page === 'dd:materials') + tb('go:dd:connections', 'studs', 'Studs & welds', 'Shear studs, rebar and welds', S.page === 'dd:connections'))
       + grp('Girder being designed', tb('girder:inner', 'inner', 'Inner', 'Design an inner girder', g === 'inner') + tb('girder:outer', 'outer', 'Outer', 'Design an outer (edge) girder', g === 'outer'))
       + grp('Codes', `<div class="rnote">Effective width to <b>IRC:22 cl. 603.2.1</b>, concrete to <b>IRC:112 Table 6.5</b>, steel to <b>IS 2062 Table 2</b>, welds to <b>IRC:24 cl. 512.4.5.1.1</b>, modular ratios to <b>IRC:22 cl. 604.3</b>. Values update as you type.</div>`);
@@ -187,7 +189,7 @@ function nav() {
   const prev = st.previews, res = st.results;
   const dd = st.derived.length ? '<span class="dot ok" title="Inputs valid"></span>' : '<span class="dot bad" title="Check the inputs"></span>';
   let h = `<div class="ptitle">Project</div><div class="nav">${row('welcome', 'home', 'Start')}${row('info', 'info', 'Project info')}</div>`;
-  h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:geometry', 'geometry', 'Geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
+  h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:bridge', 'geometry', 'Bridge in 3D', S.st.bridge && S.st.bridge.errors.length ? '<span class="dot bad" title="Check the layout"></span>' : '')}${row('dd:spans', 'geometry', 'Spans and supports')}${row('dd:girders', 'section', 'Girders, splices, zones')}${row('dd:bracing', 'check', 'Diaphragms, bracing, stoppers')}${row('dd:stiff', 'flange', 'Stiffeners')}${row('dd:geometry', 'geometry', 'Deck geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
   h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n) => row('sec:' + n, 'section', esc(n), prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')).join('')
     + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
   const fl = (S.fd || st.project.forces).locations;
@@ -223,6 +225,7 @@ function page() {
   let h = '';
   if (p === 'welcome') h = pWelcome();
   else if (p === 'info') h = pInfo();
+  else if (typeof LYPAGES !== 'undefined' && LYPAGES[p]) h = pLayout(p);
   else if (PAGES[p]) h = pDesign(p);
   else if (p.startsWith('sec:')) h = pSection(p.slice(4));
   else if (p === 'forces') h = pForcesHome();
@@ -830,8 +833,11 @@ function mount3d(again) {
   if (!el) { if (window.SCD3D) window.SCD3D.dispose(); return; }
   if (!window.SCD3D) { if (!v3Pending) { v3Pending = true; window.addEventListener('scd3d-ready', () => { v3Pending = false; mount3d(); }, {once: true}); } return; }
   try {
-    const sp = v3dSpec(S.page.slice(4));
+    const lyp = S.page.startsWith('dd:');
+    const sp = lyp ? bridge3dSpec() : v3dSpec(S.page.slice(4));
+    if (!sp) { window.SCD3D.dispose(); el.innerHTML = '<div class="mut" style="padding:20px">Fix the highlighted layout input to see the bridge.</div>'; return; }
     const r = window.SCD3D.mount(el, sp, {assembled: again || v3Assembled});
+    if (lyp) { applyLayers(); const info = document.getElementById('v3info'); if (r && info) info.textContent = bridgeInfo(r); return; }
     const info = document.getElementById('v3info');
     if (r && info && sp.kind === 'girder') info.textContent = `Girder end over the bearing, section “${sp.g.name}”: ${r.brg} pair${r.brg > 1 ? 's' : ''} of bearing stiffeners ${f0s(sp.brg.b)} × ${f0s(sp.brg.t)}, ${r.stiff} pairs of intermediate stiffeners ${f0s(sp.int.b)} × ${f0s(sp.int.t)} at ${f0s(sp.c)} mm, ${r.studs} studs Ø${f0s(sp.studs.d)} × ${f0s(sp.studs.h)} on the length shown.`;
     else if (r && info && sp.kind === 'frame') info.textContent = `${['', 'X frame, gussets bolted to the connection stiffeners', 'X frame, gussets welded to the connection stiffeners', 'K frame, diagonals to the bottom chord centre'][sp.type] || ''}: girders ${f0s(sp.spacing)} mm apart, ${r.members} members of 2 ISA ${f0s(sp.ab)} × ${f0s(sp.ab)} × ${f0s(sp.at)} back to back, gussets ${f0s(sp.gt)} mm, ${r.bolts} bolts M${f0s(sp.bd)}.`;
@@ -1214,6 +1220,7 @@ async function pushDesign(girder) {
   if (r.errors.length) { S.errors.design = r.errors; if ($('#ddBanner')) $('#ddBanner').innerHTML = banner(r.errors); status('Check the design data'); nav(); return; }
   delete S.errors.design;
   await refresh();
+  if (typeof LYPAGES !== 'undefined' && LYPAGES[S.page]) { S.ly = null; remount3dSoon(); }
   if ($('#ddBanner')) $('#ddBanner').innerHTML = '';
   if ($('#ddSketch')) $('#ddSketch').innerHTML = sketchesFor(S.page);
   status(''); inspector(); renderChrome();
@@ -1243,6 +1250,7 @@ function bindPage() {
   c.querySelectorAll('[data-v3]').forEach((el) => el.onclick = () => { if (!window.SCD3D) return; v3Assembled = el.dataset.v3 === 'assembled'; el.dataset.v3 === 'play' ? window.SCD3D.play() : window.SCD3D.assembled(); });
   c.querySelectorAll('[data-v3v]').forEach((el) => el.onclick = () => window.SCD3D && window.SCD3D.setView(el.dataset.v3v));
   mount3d();
+  if (typeof LYPAGES !== 'undefined' && LYPAGES[S.page]) bindLayout();
   if (S.page.startsWith('forces')) bindForces();
   c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300);

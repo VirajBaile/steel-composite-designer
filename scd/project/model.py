@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from scd.modules.checks.inputs import CheckInputs
+from scd.modules.design_data.layout import Layout
 from scd.modules.design_data.model import DesignData
 from scd.modules.forces.model import Forces, default_forces
 from scd.modules.forces.pp83 import placeholder_forces
@@ -28,6 +29,7 @@ class Project:
     girder: str = "inner"   # girder being designed: "inner" or "outer"
     forces: Forces = field(default_factory=Forces)
     checks: CheckInputs = field(default_factory=CheckInputs)
+    layout: Layout = field(default_factory=Layout)   # whole-bridge layout (v0.13)
 
     # Values the Section Properties module reads, all from Design Data.
     @property

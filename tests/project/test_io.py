@@ -26,7 +26,7 @@ def test_file_header(tmp_path):
     f = tmp_path / "a.sbd"
     save(_pp83(), f)
     d = json.loads(f.read_text())
-    assert d["schema"] == 4 and d["app"] == "Steel Composite Designer"
+    assert d["schema"] == 5 and d["app"] == "Steel Composite Designer"
 
 
 def test_unknown_keys_ignored_and_missing_info_defaulted(tmp_path):
@@ -123,3 +123,23 @@ def test_check_inputs_round_trip(tmp_path):
     _io.save(p, f)
     q = _io.load(f)
     assert q.checks.stud_dia == 22.0 and q.checks.studs_per_row == 4 and isinstance(q.checks.studs_per_row, int)
+
+
+def test_layout_round_trips_and_old_files_get_the_drawing_layout(tmp_path):
+    from scd.project.io import load, save
+    from scd.project.model import Project
+    p = Project.default()
+    p.layout.splices = [15000.0, 30000.0]
+    p.layout.alignment, p.layout.radius = "curved", 350000.0
+    save(p, tmp_path / "a.sbd")
+    q = load(tmp_path / "a.sbd")
+    assert q.layout == p.layout
+    import json
+    d = json.loads((tmp_path / "a.sbd").read_text())
+    d.pop("layout"); d["schema"] = 4
+    d["sections"] = {"Support": d["sections"]["End"], "Centre": d["sections"]["Mid"]}
+    for loc in d["forces"]["locations"]:
+        loc["section"] = "Support"
+    (tmp_path / "b.sbd").write_text(json.dumps(d))
+    r = load(tmp_path / "b.sbd")
+    assert [z.section for z in r.layout.zones] == ["Support", "Centre", "Support"]

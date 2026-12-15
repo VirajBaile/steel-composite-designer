@@ -78,7 +78,7 @@ function pose(parts, t) {
   parts.anim.forEach((m) => {
     const {a, b} = m.userData, k = seg(t, a, b);
     m.position.copy(m.userData.final).addScaledVector(m.userData.from, 1 - k);
-    m.visible = t >= a - 0.02;
+    m.visible = t >= a - 0.02 && !m.userData.hidden;
   });
   parts.boltsets.forEach(([set, a, b]) => placeBolts(set, t, a, b));
 }
@@ -265,6 +265,212 @@ function buildFrame(scene, s, mats) {
   return parts;
 }
 
+/* ---------- whole bridge (v0.13): girders by zone and taper, splices, cross frames, end diaphragms, bearings,
+   stiffeners, seismic stoppers and the deck, laid out from Module 1. For understanding only. ---------- */
+const STEPS_BRIDGE = [
+  [0.0, 1.4, '1 · Pier caps and bearings'],
+  [1.4, 4.2, '2 · Girder pieces are lifted in, span by span'],
+  [4.2, 5.6, '3 · Field splices bolted up'],
+  [5.6, 7.4, '4 · End diaphragms and intermediate cross frames'],
+  [7.4, 8.6, '5 · Stiffeners and seismic stoppers'],
+  [8.6, 10.0, '6 · Deck slab (shown see-through)'],
+  [10.0, 1e9, 'Assembled. Drag to orbit, scroll to zoom, right-drag to pan. Tick the boxes to show or hide parts'],
+];
+function label(text, scale = 1) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 96;
+  x.font = 'bold 54px Century Gothic, Segoe UI, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(20,24,30,0.72)'; x.beginPath(); x.roundRect(8, 10, 240, 76, 18); x.fill();
+  x.fillStyle = '#ffffff'; x.fillText(text, 128, 50);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: false, transparent: true, sizeAttenuation: false}));
+  s.scale.set(0.075, 0.028, 1); s.renderOrder = 10; return s;
+}
+const _X = new THREE.Vector3(1, 0, 0);
+/* a box from A to B (centre line), cross-section h (up) x w (across) */
+const barE = (...a) => bar(...a);
+function bar(A, B, h, w, mat, edges = true) {
+  const L = A.distanceTo(B), m = edges ? box(L, h, w, mat) : new THREE.Mesh(new THREE.BoxGeometry(L, h, w), mat);
+  m.castShadow = true; m.position.copy(A).add(B).multiplyScalar(0.5);
+  const u = B.clone().sub(A).normalize(), hz = new THREE.Vector3(u.x, 0, u.z).normalize();
+  m.quaternion.setFromUnitVectors(_X, hz);                                   // heading in plan
+  if (Math.abs(u.y) > 1e-6) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(hz, u).normalize(), hz.angleTo(u)));
+  return m;
+}
+function buildBridge(scene, s, mats) {
+  const parts = newParts(), n = s.n, S = s.spacing, plan = s.plan, Lg = plan.length;
+  const curved = s.alignment === 'curved' && s.radius > 0, R = s.radius;
+  const ys = plan.girders.map((g) => g.y);
+  const secs = s.sections, names = Object.keys(secs), first = secs[names[0]];
+  const Dmax = Math.max(...Object.values(secs).map((g) => g.tb + g.dw + g.tf));
+  const yTop = Dmax * MM;                                            // girder tops level, bottoms follow the depth
+  // plan position of a point x along G1, y across (mm) -> world X, Z (m) and heading
+  const P = (x, y) => {
+    if (!curved) return {X: x * MM, Z: y * MM, a: 0};
+    const r = R - y, f = x / R; return {X: r * Math.sin(f) * MM, Z: (R - r * Math.cos(f)) * MM, a: f};
+  };
+  const V = (x, y, up) => { const p = P(x, y); return new THREE.Vector3(p.X, up, p.Z); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const secAt = (x) => {                                             // section dims at x (tapers interpolate)
+    const z = plan.zones.find((q) => x >= q.x0 - 1e-6 && x <= q.x1 + 1e-6) || (x < 0 ? plan.zones[0] : plan.zones[plan.zones.length - 1]);
+    if (z.kind === 'section') return secs[z.section] || first;
+    const a = secs[z.from] || first, b = secs[z.to] || first, t = (x - z.x0) / Math.max(z.x1 - z.x0, 1);
+    return Object.fromEntries(Object.keys(a).map((k) => [k, lerp(a[k], b[k], t)]));
+  };
+  const skewAt = (k) => { const ns = plan.supports.length; return k === 0 ? plan.skew[0] : k === ns - 1 ? plan.skew[1] : lerp(plan.skew[0], plan.skew[1], k / (ns - 1)); };
+  const supX = (k, y) => plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);   // support line at girder offset y
+  const G = {}; ['girders', 'splices', 'frames', 'diaphragms', 'stiffeners', 'bearings', 'stoppers', 'deck', 'piers', 'labels'].forEach((k) => { G[k] = new THREE.Group(); G[k].name = k; scene.add(G[k]); });
+  const deckMat = new THREE.MeshStandardMaterial({color: 0xb9bec4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false});
+  const conc = new THREE.MeshStandardMaterial({color: 0xa9adb2, roughness: 0.95, metalness: 0});
+  mats.deck = deckMat; mats.conc = conc;
+  let nPieces = 0;
+  // ----- girders: pieces between zone ends, tapers (in steps) and splices
+  plan.girders.forEach((gd, i) => {
+    const y = gd.y, brk = new Set([gd.x0, gd.x1, ...s.splices.map((q) => q.x)]);
+    plan.zones.forEach((z) => { brk.add(z.x0); brk.add(z.x1); if (z.kind === 'taper') for (let k = 1; k < 5; k++) brk.add(lerp(z.x0, z.x1, k / 5)); });
+    let xs = [...brk].filter((x) => x >= gd.x0 - 1e-6 && x <= gd.x1 + 1e-6).sort((a, b) => a - b);
+    if (curved) { const more = []; for (let k = 0; k < xs.length - 1; k++) { const m = Math.ceil((xs[k + 1] - xs[k]) / 3000); for (let j = 1; j < m; j++) more.push(lerp(xs[k], xs[k + 1], j / m)); } xs = [...xs, ...more].sort((a, b) => a - b); }
+    const gap = 5;                                                   // at a splice the pieces stop short
+    for (let k = 0; k < xs.length - 1; k++) {
+      let a = xs[k], b = xs[k + 1]; if (b - a < 1) continue;
+      if (s.splices.some((q) => Math.abs(q.x - a) < 1e-3)) a += gap; if (s.splices.some((q) => Math.abs(q.x - b) < 1e-3)) b -= gap;
+      const g = secAt((a + b) / 2), D = (g.tb + g.dw + g.tf) * MM, yb = yTop - D;
+      const inTaper = plan.zones.some((z) => z.kind === 'taper' && (a + b) / 2 > z.x0 && (a + b) / 2 < z.x1);
+      const pc = new THREE.Group(), bar = (A1, B1, h1, w1, m1) => barE(A1, B1, h1, w1, m1, !inTaper);
+      const A = (up) => V(a, y, up), B = (up) => V(b, y, up);
+      pc.add(bar(A(yb + g.tb * MM / 2), B(yb + g.tb * MM / 2), g.tb * MM, g.bb * MM, mats.girder));
+      pc.add(bar(A(yb + (g.tb + g.dw / 2) * MM), B(yb + (g.tb + g.dw / 2) * MM), g.dw * MM, g.tw * MM, mats.girder2));
+      pc.add(bar(A(yTop - g.tf * MM / 2), B(yTop - g.tf * MM / 2), g.tf * MM, g.bf * MM, mats.girder));
+      if (s.long.n > 0) for (let j = 0; j < s.long.n; j++) {         // longitudinal web stiffeners, one side of the web
+        const yl = yTop - (g.tf + g.dw * s.long.pos * (j + 1)) * MM, off = (g.tw / 2 + s.long.b / 2) * MM;
+        const h = P((a + b) / 2, y), nz = new THREE.Vector3(-Math.sin(h.a), 0, Math.cos(h.a)).multiplyScalar(off);
+        pc.add(bar(A(yl).add(nz), B(yl).add(nz), s.long.t * MM, s.long.b * MM, mats.plate2));
+      }
+      G.girders.add(pc); nPieces++;
+      // erection: pieces of each span come in from above, start end first
+      const t0 = 1.4 + 2.4 * ((a - gd.x0) / Math.max(gd.length, 1)) + 0.25 * (i / Math.max(n - 1, 1));
+      anim(parts, pc, new THREE.Vector3(0, 4, 0), t0, t0 + 0.5);
+      // deck strip over this piece
+      const wL = i === 0 ? s.cantilever : S / 2, wR = i === n - 1 ? s.cantilever : S / 2, yc = y + (wR - wL) / 2;
+      const dk = bar(V(a, yc, yTop + s.slab_t * MM / 2), V(b, yc, yTop + s.slab_t * MM / 2), s.slab_t * MM, (wL + wR) * MM, deckMat, false);
+      dk.castShadow = false; G.deck.add(dk); anim(parts, dk, new THREE.Vector3(0, 2, 0), 8.6 + 0.8 * (a / Lg), 9.2 + 0.8 * (a / Lg));
+    }
+    const lb = label('G' + (i + 1), Math.max(1, Lg / 40000)); const p0 = V(gd.x0 - 1500, y, yTop + 0.6); lb.position.copy(p0); G.labels.add(lb);
+  });
+  // ----- splices: outer plate + two inner plates on each flange, a plate each side of the web
+  s.splices.forEach((q, si) => {
+    plan.girders.forEach((gd) => {
+      if (q.x <= gd.x0 || q.x >= gd.x1) return;
+      const y = gd.y, g = secAt(q.x), D = (g.tb + g.dw + g.tf) * MM, yb = yTop - D, h = P(q.x, y);
+      const nz = new THREE.Vector3(-Math.sin(h.a), 0, Math.cos(h.a));
+      const grp = new THREE.Group();
+      const plate = (L, up, w, t, off) => { const c = V(q.x, y, up).addScaledVector(nz, off * MM); const d = new THREE.Vector3(Math.cos(h.a), 0, Math.sin(h.a)).multiplyScalar(L * MM / 2);
+        grp.add(bar(c.clone().sub(d), c.clone().add(d), t * MM, w * MM, mats.plate)); };
+      plate(q.top.L, yTop + q.top.tp * MM / 2, q.top.wo, q.top.tp, 0);
+      plate(q.bot.L, yb - q.bot.tp * MM / 2, q.bot.wo, q.bot.tp, 0);
+      for (const sg of [-1, 1]) {
+        const ci = s.splices[si] && (g.tw / 2 + 10 + q.top.wi / 2);
+        plate(q.top.L, yTop - (g.tf + q.top.tp / 2) * MM, q.top.wi, q.top.tp, sg * ci);
+        plate(q.bot.L, yb + (g.tb + q.bot.tp / 2) * MM, q.bot.wi, q.bot.tp, sg * (g.tw / 2 + 10 + q.bot.wi / 2));
+        const wc = V(q.x, y, yb + (g.tb + g.dw / 2) * MM).addScaledVector(nz, sg * (g.tw / 2 + q.web.tp / 2) * MM), dd = new THREE.Vector3(Math.cos(h.a), 0, Math.sin(h.a)).multiplyScalar(q.web.L * MM / 2);
+        const wp = bar(wc.clone().sub(dd), wc.clone().add(dd), Math.min(q.web.h, g.dw - 60) * MM, q.web.tp * MM, mats.plate); grp.add(wp);
+      }
+      G.splices.add(grp); parts.plates += 8;
+      anim(parts, grp, new THREE.Vector3(0, 0, 1.2), 4.2 + 1.0 * (si / Math.max(s.splices.length, 1)), 4.7 + 1.0 * (si / Math.max(s.splices.length, 1)));
+    });
+    const lb = label(`Splice-${q.type}`, Math.max(1, Lg / 40000)); lb.position.copy(V(q.x, -1200, yTop + 0.7)); G.labels.add(lb);
+  });
+  // ----- an X frame (or K) between two points on adjacent girders, at depth h about the girder mid-depth
+  let nFrames = 0;
+  const frame = (x1, y1, x2, y2, grp, t0) => {
+    const g1 = secAt(x1), g2 = secAt(x2), d1 = Math.min(s.br.h, g1.dw - 300) * MM, d2 = Math.min(s.br.h, g2.dw - 300) * MM;
+    const m1 = yTop - (g1.tf + g1.dw / 2) * MM, m2 = yTop - (g2.tf + g2.dw / 2) * MM, sz = s.br.ab * MM;
+    const a = P(x1, y1), b = P(x2, y2), u = new THREE.Vector3(b.X - a.X, 0, b.Z - a.Z).normalize(), tw = 0.15;
+    const A = (up) => new THREE.Vector3(a.X, up, a.Z).addScaledVector(u, tw), B = (up) => new THREE.Vector3(b.X, up, b.Z).addScaledVector(u, -tw);
+    const f = new THREE.Group(), T1 = m1 + d1 / 2, B1 = m1 - d1 / 2, T2 = m2 + d2 / 2, B2 = m2 - d2 / 2;
+    f.add(bar(A(T1), B(T2), sz, sz, mats.angle), bar(A(B1), B(B2), sz, sz, mats.angle));
+    if (s.br.type === 3) { const M = A(B1).add(B(B2)).multiplyScalar(0.5); f.add(bar(A(T1), M, sz, sz, mats.angle), bar(B(T2), M, sz, sz, mats.angle)); }
+    else f.add(bar(A(B1), B(T2), sz, sz, mats.angle), bar(A(T1), B(B2), sz, sz, mats.angle));
+    grp.add(f); nFrames++; anim(parts, f, new THREE.Vector3(0, 2.5, 0), t0, t0 + 0.45);
+  };
+  // connection stiffener pair (full depth) at x on girder y
+  const csMat = mats.plate2, stiffPairs = [];
+  const stiffPair = (x, y, b, t, list) => list.push({x, y, b, t});
+  s.bracing_x.forEach((x, k) => {
+    for (let i = 0; i < n - 1; i++) frame(x, ys[i], x, ys[i + 1], G.frames, 5.6 + 1.6 * (k / Math.max(s.bracing_x.length, 1)) + 0.1 * (i / n));
+    ys.forEach((y) => stiffPair(x, y, s.stiff.cs_b, s.stiff.cs_t, stiffPairs));
+  });
+  // ----- supports: end diaphragms, bearings, bearing stiffeners, pier caps, stoppers
+  const brgStiff = [];
+  plan.supports.forEach((_, k) => {
+    const isEnd = k === 0 || k === plan.supports.length - 1;
+    const xg = ys.map((y) => supX(k, y));
+    for (let i = 0; i < n - 1; i++) {
+      if (s.end_diaphragm === 'frame' || !isEnd) { frame(xg[i], ys[i], xg[i + 1], ys[i + 1], G.diaphragms, 5.6 + 0.1 * i); continue; }
+      const a = P(xg[i], ys[i]), b = P(xg[i + 1], ys[i + 1]), u = new THREE.Vector3(b.X - a.X, 0, b.Z - a.Z).normalize();
+      const g = secAt(xg[i]), off = (g.tw / 2 + 5) * MM, c = s.cg;
+      const Dg = s.bearings_under === 'diaphragm' ? (g.tb + g.dw + g.tf) : c.D, top = yTop, bot = yTop - Dg * MM;
+      const A = (up) => new THREE.Vector3(a.X, up, a.Z).addScaledVector(u, off), B = (up) => new THREE.Vector3(b.X, up, b.Z).addScaledVector(u, -off);
+      const dg = new THREE.Group();
+      dg.add(bar(A(top - c.tt * MM / 2), B(top - c.tt * MM / 2), c.tt * MM, c.bt * MM, mats.girder2));
+      dg.add(bar(A((top + bot) / 2), B((top + bot) / 2), (Dg - c.tt - c.tb) * MM, c.tw * MM, mats.girder));
+      dg.add(bar(A(bot + c.tb * MM / 2), B(bot + c.tb * MM / 2), c.tb * MM, c.bb * MM, mats.girder2));
+      G.diaphragms.add(dg); anim(parts, dg, new THREE.Vector3(0, 2.5, 0), 5.6 + 0.12 * i, 6.1 + 0.12 * i);
+    }
+    // bearings
+    const pts = [];
+    if (s.bearings_under === 'girders') {
+      const nb = Math.min(s.n_bearings, n);
+      const idx = nb >= n ? ys.map((_, i) => i) : Array.from({length: nb}, (_, j) => Math.round(nb === 1 ? (n - 1) / 2 : j * (n - 1) / (nb - 1)));
+      idx.forEach((i) => { const g = secAt(xg[i]); pts.push({x: xg[i], y: ys[i], top: yTop - (g.tb + g.dw + g.tf) * MM}); for (let p = 0; p < s.stiff.pairs; p++) brgStiff.push({x: xg[i] + (p - (s.stiff.pairs - 1) / 2) * 250, y: ys[i], b: s.stiff.brg_b, t: s.stiff.brg_t}); });
+    } else {
+      const span = ys[n - 1] - ys[0], nb = Math.max(1, s.n_bearings);
+      for (let j = 0; j < nb; j++) { const y = nb === 1 ? span / 2 : (j + 0.5) * span / nb; const x = plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180), g = secAt(x); pts.push({x, y, top: yTop - (g.tb + g.dw + g.tf) * MM}); }
+    }
+    const capTop = Math.min(...pts.map((q) => q.top)) - 0.08;
+    pts.forEach((q) => { const c = V(q.x, q.y, (q.top + capTop) / 2), m = box(0.6, q.top - capTop, 0.6, mats.bearing); m.position.copy(c); m.rotation.y = -P(q.x, q.y).a; G.bearings.add(m); anim(parts, m, new THREE.Vector3(0, -1.5, 0), 0.6, 1.3); });
+    // pier cap along the support line
+    const yL = ys[0] - s.cantilever, yR = ys[n - 1] + s.cantilever, capH = 1.2;
+    const xL = plan.supports[k] - yL * Math.tan(skewAt(k) * Math.PI / 180), xR = plan.supports[k] - yR * Math.tan(skewAt(k) * Math.PI / 180);
+    const cap = bar(V(xL, yL, capTop - capH / 2), V(xR, yR, capTop - capH / 2), capH, isEnd ? 2.0 : 2.4, conc, false); cap.receiveShadow = true;
+    G.piers.add(cap); anim(parts, cap, new THREE.Vector3(0, -3, 0), 0, 0.9);
+    parts.ground = Math.min(parts.ground ?? 0, capTop - capH - 0.05);
+    // seismic stoppers at the two ends
+    if (isEnd) {
+      const dir = k === 0 ? -1 : 1;
+      s.stoppers.girders.forEach((gi) => { const i = gi - 1; if (i < 0 || i >= n) return; const gd = plan.girders[i], xe = k === 0 ? gd.x0 : gd.x1, g = secAt(xe);
+        const yb = yTop - (g.tb + g.dw + g.tf) * MM, h = yb - capTop, m = box(0.45, Math.max(h + 0.25, 0.3), 0.9, conc); m.position.copy(V(xe + dir * 350, gd.y, capTop + Math.max(h + 0.25, 0.3) / 2)); m.rotation.y = -P(xe, gd.y).a;
+        G.stoppers.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
+      s.stoppers.bays.forEach((bi) => { const i = bi - 1; if (i < 0 || i >= n - 1) return; const y = (ys[i] + ys[i + 1]) / 2, x = plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);
+        const bottom = yTop - s.cg.D * MM, h = Math.max(bottom - capTop - 0.05, 0.3), m = box(0.45, h, 0.45, conc); m.position.copy(V(x, y, capTop + h / 2)); m.rotation.y = -P(x, y).a;
+        G.stoppers.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
+    }
+  });
+  // ----- intermediate vertical stiffeners at spacing on each span, clear of the cross frames
+  const vst = [];
+  if (s.stiff.vs > 0) plan.girders.forEach((gd) => plan.supports.slice(0, -1).forEach((_, k) => {
+    const a = supX(k, gd.y), b = supX(k + 1, gd.y), m = Math.ceil((b - a) / s.stiff.vs - 1e-9);
+    for (let j = 1; j < m; j++) { const x = a + j * (b - a) / m; if (!s.bracing_x.some((q) => Math.abs(q - x) < 400)) stiffPair(x, gd.y, s.stiff.b, s.stiff.t, vst); }
+  }));
+  // instanced stiffener plates: one instance per plate (both sides of the web)
+  const stiffMesh = (list, mat) => {
+    if (!list.length) return null;
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length * 2); im.castShadow = true;
+    let j = 0;
+    list.forEach((q) => { const g = secAt(q.x), h = P(q.x, q.y), nz = new THREE.Vector3(-Math.sin(h.a), 0, Math.cos(h.a));
+      for (const sg of [-1, 1]) { const c = V(q.x, q.y, yTop - (g.tf + g.dw / 2) * MM).addScaledVector(nz, sg * (g.tw / 2 + q.b / 2) * MM);
+        _q.setFromAxisAngle(_up, -h.a); _s.set(q.t * MM, g.dw * MM, q.b * MM); im.setMatrixAt(j++, _m.compose(c, _q, _s)); } });
+    im.count = j; return im;
+  };
+  [[stiffPairs, csMat], [brgStiff, mats.plate], [vst, mats.plate2]].forEach(([l, mt]) => { const im = stiffMesh(l, mt); if (im) G.stiffeners.add(im); });
+  anim(parts, G.stiffeners, new THREE.Vector3(0, 3, 0), 7.4, 8.2);
+  // centre and size
+  const bb = new THREE.Box3(); ['girders', 'piers', 'deck'].forEach((k) => bb.expandByObject(G[k]));
+  const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  Object.assign(parts, {steps: STEPS_BRIDGE, L: Math.max(sz.x, sz.z), H: sz.y, W: Math.min(sz.x, sz.z), L0: sz.x, W0: sz.z, yb: yTop - Dmax * MM, zb: (P(0, ys[Math.floor((n - 1) / 2)] + S / 2).Z) - c.z, center: new THREE.Vector3(c.x, 0, c.z), groups: G,
+    pieces: nPieces, frames: nFrames, stiff: vst.length, count: 0});
+  return parts;
+}
+
 export function mount(el, spec, opts = {}) {
   dispose();
   let renderer;
@@ -299,25 +505,26 @@ export function mount(el, spec, opts = {}) {
     bearing: new THREE.MeshStandardMaterial({color: 0x2c2f33, metalness: 0.1, roughness: 0.9}),
   };
   const kind = spec.kind || 'splice';
-  const parts = (kind === 'girder' ? buildGirder : kind === 'frame' ? buildFrame : buildSplice)(scene, spec, mats);
+  const parts = (kind === 'bridge' ? buildBridge : kind === 'girder' ? buildGirder : kind === 'frame' ? buildFrame : buildSplice)(scene, spec, mats);
   scene.position.copy(parts.center).multiplyScalar(-1);          // the model centred on the origin
   const state0 = {};
   const R = Math.max(parts.H, parts.L) + 1;
   Object.assign(sun.shadow.camera, {left: -R, right: R, top: R, bottom: -R, near: 0.5, far: 6 * R}); sun.position.set(R * 0.8, R * 1.6, R);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({opacity: dark ? 0.35 : 0.18}));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(40, 4 * R), Math.max(40, 4 * R)), new THREE.ShadowMaterial({opacity: dark ? 0.35 : 0.18}));
   ground.rotation.x = -Math.PI / 2; ground.position.y = parts.ground; ground.receiveShadow = true; scene.add(ground);
 
-  const cam = new THREE.PerspectiveCamera(36, W / H, 0.01, 200);
+  const cam = new THREE.PerspectiveCamera(36, W / H, 0.01, Math.max(200, R * 8));
   const cy = parts.H / 2;
-  state0.k = Math.max(parts.H * 1.15 + 0.8, parts.L * (kind === 'girder' ? 0.75 : 1.3), kind === 'frame' ? parts.W * 1.1 : 0); state0.kind = kind;
+  state0.k = kind === 'bridge' ? parts.L * 0.62 : Math.max(parts.H * 1.15 + 0.8, parts.L * (kind === 'girder' ? 0.75 : 1.3), kind === 'frame' ? parts.W * 1.1 : 0); state0.kind = kind;
   cam.position.copy(viewPos(kind === 'frame' ? 'frame' : 'iso', cy, state0.k));
   const ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.target.set(0, cy, 0); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.3; ctl.maxDistance = 40; ctl.update();
+  ctl.addEventListener('change', () => { if (cur) cur.needs = 2; }); ctl.target.set(0, cy, 0); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.3; ctl.maxDistance = Math.max(40, state0.k * 4); ctl.update();
 
-  const state = Object.assign(state0, {renderer, scene, cam, ctl, parts, el, t: opts.assembled ? 99 : 0, playing: !opts.assembled, speed: 1, last: performance.now(), raf: 0, pm, cap, mats});
+  const state = Object.assign(state0, {needs: 3, renderer, scene, cam, ctl, parts, el, t: opts.assembled ? 99 : 0, playing: !opts.assembled, speed: 1, last: performance.now(), raf: 0, pm, cap, mats});
   cur = state;
   pose(parts, state.t);
-  const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (w && h) { renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); } });
+  if (kind === 'bridge') setView('iso');
+  const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (w && h) { renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); state.needs = 2; } });
   ro.observe(el); state.ro = ro;
   const loop = (now) => {
     if (!el.isConnected) { dispose(); return; }
@@ -326,15 +533,16 @@ export function mount(el, spec, opts = {}) {
     if (state.playing) { state.t += dt * state.speed; pose(parts, state.t); if (state.t > last[0] + 0.2) state.playing = false; }
     const st = ST.find(([a, b]) => state.t >= a && state.t < b) || last;
     if (cap.dataset.s !== st[2]) { cap.dataset.s = st[2]; cap.textContent = st[2]; }
-    ctl.update(); renderer.render(scene, cam);
+    const moved = ctl.update();
+    if (state.playing || moved || state.needs) { renderer.render(scene, cam); state.needs = Math.max(0, (state.needs | 0) - 1); }   // render on demand
     state.raf = requestAnimationFrame(loop);
   };
   state.raf = requestAnimationFrame(loop);
-  return {bolts: parts.count, plates: parts.plates, studs: parts.studs, stiff: parts.stiff, brg: parts.brg, members: parts.members};
+  return {bolts: parts.count, plates: parts.plates, studs: parts.studs, stiff: parts.stiff, brg: parts.brg, members: parts.members, pieces: parts.pieces, frames: parts.frames};
 }
 
-export function play() { if (!cur) return; cur.t = 0; cur.playing = true; pose(cur.parts, 0); }
-export function assembled() { if (!cur) return; cur.t = 99; cur.playing = false; pose(cur.parts, cur.t); }
+export function play() { if (!cur) return; cur.needs = 3; cur.t = 0; cur.playing = true; pose(cur.parts, 0); }
+export function assembled() { if (!cur) return; cur.needs = 3; cur.t = 99; cur.playing = false; pose(cur.parts, cur.t); }
 function viewPos(v, cy, k) {
   if (v === 'frame') return new THREE.Vector3(k * 1.25, cy + k * 0.25, k * 0.55);
   if (v === 'side') return new THREE.Vector3(0, cy, k * 1.75);
@@ -344,17 +552,25 @@ function viewPos(v, cy, k) {
 }
 export function setView(v) {
   if (!cur) return; const cy = cur.parts.H / 2;
-  if (v === 'close') {             // close-up: splice bottom flange / girder bearing / frame bottom corner
+  if (v === 'close' && cur.kind !== 'bridge') {             // close-up: splice bottom flange / girder bearing / frame bottom corner
     if (cur.kind === 'girder') { const x = 0.3 - cur.parts.L / 2; cur.cam.position.set(x - 1.9, 1.0, 2.2); cur.ctl.target.set(x + 0.4, 0.5, 0); }
     else if (cur.kind === 'frame') { const z = -cur.parts.W / 2; cur.cam.position.set(0.9, 0.55, z + 0.9); cur.ctl.target.set(0, 0.25, z + 0.25); }
     else { cur.cam.position.set(0.55, 0.45, 0.95); cur.ctl.target.set(0, 0.12, 0); }
+    cur.ctl.update(); return;
+  }
+  if (cur.kind === 'bridge') {
+    const k = cur.k, L = cur.parts.L;
+    const pos = {iso: [k * 0.75, cy + k * 0.8, k * 1.55], side: [0, cy, k * 1.25], top: [0.001, cy + k * 2.6, 0.05], under: [k * 0.7, -k * 0.75, k * 1.35], close: [-cur.parts.L0 / 2 - 5, cur.parts.yb + 1.4, -cur.parts.W0 / 2 - 4]}[v] || [k, k, k];
+    cur.cam.position.set(...pos);
+    if (v === 'close') cur.ctl.target.set(-cur.parts.L0 / 2 + 3, cur.parts.yb + 0.6, -cur.parts.W0 / 2 + 5); else cur.ctl.target.set(0, cy, 0);
     cur.ctl.update(); return;
   }
   if (v === 'iso' && cur.kind === 'frame') v = 'frame';
   if (v === 'side' && cur.kind === 'frame') { cur.cam.position.set(cur.k * 1.9, cy, 0); cur.ctl.target.set(0, cy, 0); cur.ctl.update(); return; }   // look along the span, at the frame
   cur.cam.position.copy(viewPos(v, cy, cur.k)); cur.ctl.target.set(0, cy, 0); cur.ctl.update();
 }
-export function seek(t) { if (!cur) return; cur.t = t; cur.playing = false; pose(cur.parts, t); }
+export function layer(name, on) { const g = cur && cur.parts.groups && cur.parts.groups[name]; if (!g) return; g.userData.hidden = !on; cur.needs = 3; g.visible = on && (!g.userData.final || cur.t >= g.userData.a - 0.02); }
+export function seek(t) { if (!cur) return; cur.needs = 3; cur.t = t; cur.playing = false; pose(cur.parts, t); }
 export function resetView() { setView('iso'); }
 export function dispose() {
   if (!cur) return;
@@ -366,5 +582,5 @@ export function dispose() {
   s.ctl.dispose(); s.renderer.dispose(); if (s.renderer.domElement.parentNode) s.renderer.domElement.remove();
 }
 
-window.SCD3D = {mount, play, seek, assembled, resetView, setView, dispose, ready: true};
+window.SCD3D = {mount, play, seek, assembled, resetView, setView, dispose, layer, ready: true};
 window.dispatchEvent(new Event('scd3d-ready'));
