@@ -54,6 +54,9 @@ def _stopper(tag: str, title: str, inp, grade: str, F_total: float, n: int, desi
                     basis="The stopper is a short welded I-section cantilever loaded at height e. IRC:24 cl. 509.2.1.2 "
                           "(Zp for a compact section, Ze for semi-compact flanges), reduced for high shear by cl. "
                           "509.2.1.3 / 510.2 with Mfd from the flanges alone."))
+    if hs:
+        recs[-1].limit_sym = "Mdv"
+        recs[-1].values["Mdv"] = (Mcap, "kNm")
     # Weld of the stopper base to the girder flange: fillet all round the I-shape footprint
     s = inp.st_weld
     Lw = 2 * b + 2 * L

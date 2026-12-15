@@ -63,11 +63,18 @@ TITLE = ParagraphStyle("Title", parent=_ss["Title"], fontSize=22, leading=28, al
 CENTER = ParagraphStyle("Center", parent=BODY, alignment=TA_CENTER, fontSize=11, leading=15)
 
 
+_SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
 def fnum(v: float | None, unit: str = "") -> str:
     if v is None:
         return "-"
-    if unit in ("mm4", "mm3") or abs(v) >= 1e7:
-        return f"{v:.4E}"
+    if unit in ("mm4", "mm3", "mm6") or abs(v) >= 1e7:
+        import math
+        if v == 0 or math.isinf(v) or math.isnan(v):
+            return "0" if v == 0 else "-"
+        e = int(math.floor(math.log10(abs(v))))
+        return f"{v / 10 ** e:.4f} × 10{str(e).translate(_SUP)}"
     if unit == "mm":
         return f"{v:,.1f}"
     if abs(v) >= 1000:
@@ -318,7 +325,8 @@ CALC_HEAD = ParagraphStyle("CalcHead", parent=BODY, fontSize=9.5, leading=13, fo
 
 
 def _u(unit: str) -> str:
-    return {"mm2": "mm²", "mm3": "mm³", "mm4": "mm⁴", "mm6": "mm⁶", "-": ""}.get(unit, unit)
+    from scd.core import symfmt
+    return symfmt.unit(unit)
 
 
 def _esc(t: str) -> str:
@@ -637,7 +645,7 @@ def _where(rec: CalcRecord, module: str = "") -> list:
     from scd.core.symbols import describe
     from scd.core import symfmt
     syms = symfmt.symbols_of(rec)
-    rows = [[Paragraph(_rl(symfmt.sub(symfmt.esc(k), syms | set(k.split()))), MONO), "=", Paragraph(_esc(describe(k, module)), MONO)]
+    rows = [[Paragraph(_rl(symfmt.sub(symfmt.esc(k), syms | symfmt._own(k))), MONO), "=", Paragraph(_esc(describe(k, module)), MONO)]
             for k in rec.values if describe(k, module)]
     return [Paragraph("where,", MONO), _lines_table(rows)] if rows else []
 
@@ -713,7 +721,7 @@ def _loc_table(recs_by_loc: dict) -> Table:
     rs, ls = any_r.syms()
     if any_r.table:
         body.append(["Case (Table I.1)", "-"] + [next((row[0] for row in recs_by_loc[l].table[1:] if row[-1].lower().startswith("applicable")), "-") for l in locs])
-    if rs not in [o[0] for o in order]:
+    if rs not in [o[0] for o in order] and not (rs == "Result" and all(r.limit is None for r in recs_by_loc.values())):
         body.append([rs, any_r.unit] + [fnum(recs_by_loc[l].result) for l in locs])
     if any(r.limit is not None for r in recs_by_loc.values()):
         if ls not in [o[0] for o in order]:
@@ -724,7 +732,7 @@ def _loc_table(recs_by_loc: dict) -> Table:
     rows = [[Paragraph("<b>S. No.</b>", CELLC), Paragraph("<b>Component</b>", CELLC), Paragraph("<b>Unit</b>", CELLC)]
             + [Paragraph(f"<b>{_esc(l)}</b>", CELLC) for l in locs]]
     for k, r in enumerate(body, 1):
-        comp = _rl(symfmt.sub(symfmt.esc(r[0]), symfmt.symbols_of(any_r) | set(r[0].replace("/", " ").split())))
+        comp = _rl(symfmt.sub(symfmt.esc(r[0]), symfmt.symbols_of(any_r) | symfmt._own(r[0])))
         rows.append([Paragraph(str(k), CELLC), Paragraph(comp, CELLC), Paragraph(_u(r[1]) if r[1] != "-" else "-", CELLC)]
                     + [Paragraph(c if "</super>" in c else _esc(c), CELLC) for c in r[2:]])
     t = Table(rows, colWidths=[10 * mm, 40 * mm, 14 * mm] + [loc_w * mm] * len(locs), hAlign="LEFT", repeatRows=1)
@@ -747,7 +755,8 @@ def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
     util = {l: (r.utilisation if r.utilisation is not None else -1) for l, r in recs_by_loc.items()}
     sample = max(locs, key=lambda l: util[l]) if any(u >= 0 for u in util.values()) else locs[-1]
     rec = recs_by_loc[sample]
-    body = [Paragraph(f"{num} {_esc(rec.title.split(' (')[0])}", CRIT)]
+    from scd.core import symfmt
+    body = [Paragraph(f"{num} {_rl(symfmt.text(_re.sub(r" \([^()]*\)$", "", rec.title)))}", CRIT)]
     if rec.formula and not rec.steps:
         from scd.core import symfmt
         body.append(Paragraph("<br/>".join(_rl(x) for x in symfmt.formula_lines(rec)), MONO))
@@ -769,7 +778,7 @@ def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
             notes.setdefault(r.note, []).append(l)
     for note, at in notes.items():
         lab = "" if len(locs) == 1 else (" (all locations)" if len(at) == len(locs) else f" ({', '.join(at)})")
-        out.append(Paragraph(f"<i>Note{lab}:</i> {_esc(note)}", MONO))
+        out.append(Paragraph(f"<i>Note{lab}:</i> {_rl(symfmt.text(note))}", MONO))
     if rec.basis:
         out.append(Paragraph(f"<i>Basis:</i> {_esc(rec.basis)}", SMALL))
     out.append(Spacer(1, 5 * mm))

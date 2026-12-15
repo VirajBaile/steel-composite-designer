@@ -16,5 +16,34 @@ def test_large_numbers_use_power_of_ten_and_infinity_is_safe():
 def test_every_check_has_a_worked_sample():
     r = run_checks(Project.default())
     missing = [(m, loc, rec.key) for m, by in r.results.items() for loc, recs in by.items() for rec in recs
-               if not symfmt.sample(rec)]
+               if not symfmt.sample(rec) and (rec.values or rec.limit is not None)]  # narrative-only records have no numbers
     assert missing == []
+
+
+def _recs(module):
+    r = run_checks(Project.default())
+    return [rec for recs in r.results[module].values() for rec in recs]
+
+
+def test_seismic_force_symbols_are_zone_and_importance_factor():
+    from scd.core.symbols import describe
+    assert describe("Z", "seismic_stopper").startswith("Zone factor")
+    assert describe("I", "seismic_stopper").startswith("Importance factor")
+
+
+def test_result_line_stops_before_the_limit():
+    for rec in _recs("seismic_stopper") + _recs("stiffeners"):
+        for row in symfmt.sample(rec):
+            if "parts" in row:
+                assert not any("≤" in p for p in row["parts"]), (rec.key, row)
+
+
+def test_high_shear_stopper_compares_with_mdv():
+    for rec in _recs("seismic_stopper"):
+        if rec.key.endswith("_m") and "Mdv" in rec.values:
+            assert rec.syms()[1] == "Mdv"
+
+
+def test_pdf_numbers_have_no_e_notation():
+    from scd.report.pdf import fnum
+    assert "E" not in fnum(5.1767e7, "mm3") and "10⁷" in fnum(5.1767e7, "mm3")

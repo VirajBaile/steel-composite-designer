@@ -54,7 +54,8 @@ def record_dict(r: CalcRecord, module: str = "") -> dict:
                        "unit": st.unit, "desc": st.desc, "text": st.text} for st in r.steps],
             "table": r.table, "sketch": r.sketch, "syms": list(r.syms()),
             "sample": symfmt.sample(r), "flines": symfmt.formula_lines(r),
-            "symh": {k: symfmt.sub(symfmt.esc(k), set(k.split())) for k in list(r.values) + [st.sym for st in r.steps if st.sym] + list(r.syms())}}
+            "titleh": symfmt.text(r.title), "noteh": symfmt.text(r.note) if r.note else "",
+            "symh": {k: symfmt.sub(symfmt.esc(k), {t for t in k.replace("/", " ").split() if t not in symfmt.WORDS and not symfmt._plain_word(t)} | symfmt.COMMON) for k in list(r.values) + [st.sym for st in r.steps if st.sym] + list(r.syms())}}
 
 
 def _girder_from(d: dict):

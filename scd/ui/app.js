@@ -10,7 +10,7 @@ function fnum(v, unit) {
   return Number(v.toFixed(Math.abs(v) < 1 ? 4 : 2)).toLocaleString('en-US', {maximumFractionDigits: 4});
 }
 const UNIT = {mm2: 'mm²', mm3: 'mm³', mm4: 'mm⁴', '-': ''};
-const u = (x) => UNIT[x] ?? x ?? '';
+const u = (x) => UNIT[x] ?? (x ? String(x).replace(/m([234])\b/g, (_, d) => 'm' + '²³⁴'[d - 2]) : '');
 
 const S = {meta: null, st: null, page: 'welcome', tab: 'home', resSec: null, resView: 'revised', resStage: 0, errors: {}};
 
@@ -434,10 +434,10 @@ function pnaSvg(k) {
   let st = blk(0, cBot, -1, '#C9CED6', 'F<tspan font-size="8" dy="3">cc</tspan>');
   if (k.case === 1) st += blk(sTop, D, 1, '#9EC3EC', 'F<tspan font-size="8" dy="3">st</tspan><tspan dy="-3"> = A</tspan><tspan font-size="8" dy="3">s</tspan><tspan dy="-3"> f</tspan><tspan font-size="8" dy="3">y</tspan><tspan dy="-3"> / γ</tspan><tspan font-size="8" dy="3">m</tspan>');
   else st += blk(sTop, xu, -1, '#F2C4C4', 'F<tspan font-size="8" dy="3">sc</tspan>') + blk(xu, D, 1, '#9EC3EC', 'F<tspan font-size="8" dy="3">st</tspan><tspan dy="-3"> (f</tspan><tspan font-size="8" dy="3">y</tspan><tspan dy="-3">/γ</tspan><tspan font-size="8" dy="3">m</tspan><tspan dy="-3">)</tspan>');
-  const na = `<line x1="${x0 - 10}" x2="${bx + bw + 120}" y1="${Y(xu)}" y2="${Y(xu)}" stroke="#d70015" stroke-dasharray="6 4" stroke-width="1.4"/>`
-    + `<text x="${x0 - 12}" y="${Y(xu) - 4}" font-size="11" fill="#d70015">PNA</text>`
-    + `<line x1="${x0 + 270}" x2="${x0 + 270}" y1="${Y(0)}" y2="${Y(xu)}" stroke="#d70015" stroke-width="1" marker-end="url(#ar)" marker-start="url(#ar)"/>`
-    + `<text x="${x0 + 276}" y="${Y(xu / 2) + 4}" font-size="11" fill="#d70015">x<tspan font-size="8" dy="3">u</tspan><tspan dy="-3"> = ${fnum(xu)} mm</tspan></text>`;
+  const na = `<line x1="${x0 - 10}" x2="${bx + bw + 120}" y1="${Y(xu)}" y2="${Y(xu)}" class="na" stroke="#d70015" stroke-dasharray="6 4" stroke-width="1.4"/>`
+    + `<text x="${x0 - 12}" y="${Y(xu) - 4}" font-size="11" font-weight="600" class="na" fill="#d70015">PNA</text>`
+    + `<line x1="${x0 + 270}" x2="${x0 + 270}" y1="${Y(0)}" y2="${Y(xu)}" class="na" stroke="#d70015" stroke-width="1" marker-end="url(#ar)" marker-start="url(#ar)"/>`
+    + `<text x="${x0 + 276}" y="${Y(xu / 2) + 4}" font-size="11" font-weight="600" class="na" fill="#d70015">x<tspan font-size="8" dy="3">u</tspan><tspan dy="-3"> = ${fnum(xu)} mm</tspan></text>`;
   const dims = `<text x="${x0 + 110}" y="${y0 - 8}" font-size="10.5" text-anchor="middle" fill="currentColor" opacity=".75">b<tspan font-size="8" dy="3">eff</tspan><tspan dy="-3"> = ${fnum(k.beff)}</tspan></text>`
     + `<text x="${x0 + 110 + k.beff * sx / 2 + 4}" y="${Y(k.ds / 2) + 4}" font-size="10.5" fill="currentColor" opacity=".75">d<tspan font-size="8" dy="3">s</tspan><tspan dy="-3"> = ${fnum(k.ds)}</tspan></text>`
     + `<line x1="${bx}" x2="${bx}" y1="${Y(0) - 6}" y2="${Y(D) + 6}" stroke="#33475B" stroke-width=".8"/>`
@@ -473,7 +473,7 @@ function pReport() {
   return head('pdf', 'Report', 'A design note ready for submission', `<button class="tbtn prim" data-cmd="pdf">${icon('pdf', 16)} Export PDF…</button>`)
     + `<div class="grid2"><div class="card"><h2>${icon('pdf', 18)} What goes in</h2><ol style="line-height:1.9;margin:0;padding-left:20px">
         <li>Cover: ${esc(i.client || '[client]')}, ${esc(i.project || '[project]')}, ${esc(i.structure || '[structure]')}</li><li>Contents</li>
-        <li><b>Design data</b>: every input and each derived value with its clause</li><li><b>Section properties</b>: sketch, original and revised tables per section</li><li><b>Classification</b>: each check with formula, values and verdict</li></ol></div>
+        <li><b>Design data</b>: every input and each derived value with its clause</li><li><b>Section properties</b>: sketch, original and revised tables per section</li><li><b>Classification</b>: each check with formula, values and verdict</li><li><b>Design forces</b>: the force tables per location, with the axis convention</li><li><b>Design checks, modules 4 to 15</b>: summary table, then every criterion in the IRC:22 / IRC:SP:120 layout (formula, where-list, sample calculation, table for all locations)</li><li><b>References</b> and <b>Basis of design</b> (Annex A)</li></ol></div>
       <div class="card"><h2>${icon('info', 18)} Names on the report</h2><p class="mut">Client, project, structure, designed by and checked by come from Project info.</p><button class="tbtn" data-go="info">Edit project info</button></div></div>`;
 }
 
@@ -590,7 +590,7 @@ function critHtml(num, g, allLocs) {
   const locs = allLocs.filter((l) => g[l]);
   const sl = g[S.chkLoc] ? S.chkLoc : locs[locs.length - 1];
   const rec = g[sl], d = rec.desc || {}, sh = (k) => (rec.symh && rec.symh[k]) || esc(k);
-  const head = `<div class="crit-h"><div><div class="crit-t">${num} ${esc(rec.title.split(' (')[0])}</div>`
+  const head = `<div class="crit-h"><div><div class="crit-t">${num} ${(rec.titleh || esc(rec.title)).replace(/ \([^()]*\)$/, '')}</div>`
     + (rec.steps && rec.steps.length ? '' : `<div class="crit-f">${(rec.flines || []).join('<br>')}</div>`)
     + (Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${sh(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
     + `</div><div class="crit-ref">${esc(rec.clause).split('; ').join('<br>')}</div></div>`;
@@ -620,7 +620,7 @@ function critHtml(num, g, allLocs) {
   const [rs, ls] = rec.syms || ['Result', 'Capacity'];
   const body = trows.map(([sym, un]) => [symOf[sym], esc(u(un)), ...locs.map((l) => val(g[l], sym))]);
   if (rec.table && rec.table.length) body.push(['Case (Table I.1)', '-', ...locs.map((l) => ((g[l].table || []).slice(1).find((r) => r[r.length - 1].startsWith('Applicable')) || ['-'])[0])]);
-  if (!seen.has(rs)) body.push([sh(rs), esc(u(rec.unit)), ...locs.map((l) => fnum(g[l].result))]);
+  if (!seen.has(rs) && !(rs === 'Result' && locs.every((l) => g[l].limit == null))) body.push([sh(rs), esc(u(rec.unit)), ...locs.map((l) => fnum(g[l].result))]);
   if (locs.some((l) => g[l].limit != null)) {
     if (!seen.has(ls)) body.push([sh(ls), esc(u(rec.unit)), ...locs.map((l) => g[l].limit != null ? fnum(g[l].limit) : '-')]);
     body.push(['Ratio', '-', ...locs.map((l) => g[l].utilisation != null ? g[l].utilisation.toFixed(2) : '-')]);
@@ -629,8 +629,8 @@ function critHtml(num, g, allLocs) {
   const tbl = `<table class="tbl sno"><thead><tr><th>S. No.</th><th>Component</th><th>Unit</th>${locs.map((l) => `<th class="${l === sl ? 'sel' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
     + body.map((r, k) => `<tr><td>${k + 1}</td>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   const notes = {};
-  locs.forEach((l) => { if (g[l].note) (notes[g[l].note] = notes[g[l].note] || []).push(l); });
-  const nt = Object.entries(notes).map(([n, at]) => `<div class="cnote"><i>Note${locs.length > 1 ? (at.length === locs.length ? ' (all locations)' : ` (${at.map(esc).join(', ')})`) : ''}:</i> ${esc(n)}</div>`).join('');
+  locs.forEach((l) => { if (g[l].note) (notes[g[l].noteh || esc(g[l].note)] = notes[g[l].noteh || esc(g[l].note)] || []).push(l); });
+  const nt = Object.entries(notes).map(([n, at]) => `<div class="cnote"><i>Note${locs.length > 1 ? (at.length === locs.length ? ' (all locations)' : ` (${at.map(esc).join(', ')})`) : ''}:</i> ${n}</div>`).join('');
   const why = rec.basis ? `<details class="why"><summary>Basis of this check</summary>${esc(rec.basis)}</details>` : '';
   return `<div class="crit">${head}${sample}${t1}${fig}${tbl}${nt}${why}</div>`;
 }

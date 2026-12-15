@@ -10,10 +10,17 @@ WORDS = {"min", "max", "and", "for", "the", "if", "of", "to", "at", "in", "on", 
          "sin", "cos", "mm", "kN", "kNm", "MPa", "Case", "Status", "pitch", "height", "dia", "bolts", "rows", "columns",
          "flange", "hole", "holes", "limit", "margin", "plates", "stoppers", "studs", "vertical", "horizontal", "centrifugal",
          "bottom", "top", "outer", "thicker", "wind", "pairs", "Result", "Capacity", "Value", "used", "across", "along",
-         "per", "line", "row", "frame", "part", "plate", "lim", "long", "short", "term", "live", "steel", "stage", "total",
+         "per", "bolt", "weld", "welds", "plate", "line", "row", "frame", "part", "plate", "lim", "long", "short", "term", "live", "steel", "stage", "total",
          "permanent", "added", "loads", "shrinkage", "transverse", "provided", "required", "deck", "girder", "Hence",
          "Since", "lies", "Design", "value", "Required", "Provided", "Ratio", "web", "slab", "Plastic", "Compact", "Semi", "where", "with", "than", "less", "more", "applies"}
-TOKEN = re.compile(r"(?<![\w&#])([A-Za-zα-ωΑ-Ω])([a-z0-9]{1,4}(?:,[A-Za-z]{1,3})?|LT|cr|LT,?[a-z]*)(?!\w)")
+TOKEN = re.compile(r"(?<![\w&#])([A-Za-zα-ωΑ-Ω])([a-z0-9]{1,4}(?:,[A-Za-z]{1,5})?|LT|cr|LT,?[a-z]*)(?!\w)")
+
+
+# Symbols the codes always print with a subscript, wherever they appear (headings, labels, notes).
+COMMON = {"fy", "fu", "fyw", "fyf", "fck", "fcd", "fbd", "fub", "fwd", "γm0", "γm1", "γmw", "γmb", "γmf", "γmv", "γm", "γc",
+          "Vd", "Vp", "Vcr", "Vn", "Vsd", "Vnsf", "Vdsf", "Md", "Mdv", "Mp", "Mcr", "Mfd", "Mu", "Qu", "Qr", "Zp", "Ze", "Zpz",
+          "tw", "tf", "bf", "beff", "ds", "dc", "xu", "yt", "yc", "Fq", "Fqd", "Fd", "Fh", "Ah", "As", "Af", "Av", "Ae", "An",
+          "Ag", "Iw", "Lw", "λLT", "αLT", "φLT", "χLT", "Md,LT", "τb", "τcr", "fb", "fe", "fa", "fp", "Tdn", "Tdg", "Tdb"}
 
 
 def sub(text: str, only: set[str] | None = None) -> str:
@@ -29,8 +36,22 @@ def sub(text: str, only: set[str] | None = None) -> str:
 def symbols_of(rec) -> set[str]:
     out = set()
     for k in list(rec.values) + [s.sym for s in rec.steps if s.sym]:
-        out.update(k.split())
-    return {t for t in out if t not in WORDS}
+        out.update(k.replace("/", " ").split())
+    return {t for t in out if t not in WORDS and not _plain_word(t)} | COMMON
+
+
+def _own(k: str) -> set[str]:
+    return {t for t in k.replace("/", " ").split() if t not in WORDS and not _plain_word(t)}
+
+
+def _plain_word(t: str) -> bool:
+    """'inner', 'outer', 'flange': a lowercase word of 5+ letters is prose, not a symbol."""
+    return len(t) >= 5 and t.isalpha() and t.islower() and t not in COMMON
+
+
+def text(t: str) -> str:
+    """Escape prose (a heading, a note) and subscript the well-known symbols in it."""
+    return sub(_sci_text(esc(t)), COMMON - {"As", "An", "Ae", "Ag", "Af", "Av"})
 
 
 # ------------------------------------------------------------------ worked sample, shared by the app and the PDF
@@ -68,7 +89,7 @@ def _sci_text(t: str) -> str:
 
 
 def unit(u: str) -> str:
-    return UNITS.get(u, u or "")
+    return UNITS.get(u) if u in UNITS else re.sub(r"m([234])\b", lambda m: "m" + "²³⁴"[int(m.group(1)) - 2], u or "")
 
 
 def fml(text: str, syms: set[str]) -> str:
@@ -94,7 +115,7 @@ def sample(rec) -> list[dict]:
     stepsyms = {s.sym for s in rec.steps}
     for k, (v, u) in rec.values.items():
         if k not in stepsyms:
-            rows.append({"sym": sub(esc(k), syms | set(k.split())), "parts": [f"{num(v, u)} {unit(u)}".strip()]})
+            rows.append({"sym": sub(esc(k), syms | _own(k)), "parts": [f"{num(v, u)} {unit(u)}".strip()]})
     for st in rec.steps:
         if st.text:
             t = st.text
@@ -105,9 +126,10 @@ def sample(rec) -> list[dict]:
             parts.append(fml(st.subst, syms))
         if st.value is not None:
             parts.append(f"<b>{num(st.value, st.unit)}</b> {unit(st.unit)}".strip())
-        rows.append({"sym": sub(esc(st.sym), syms | set(st.sym.split())), "parts": [p for p in parts if p]})
-    if not rec.steps and rs not in rec.values:
+        rows.append({"sym": sub(esc(st.sym), syms | _own(st.sym)), "parts": [p for p in parts if p]})
+    if not rec.steps and rs not in rec.values and not (rec.limit is None and rs in WORDS | {"Result"}):
         first = str(rec.formula or "").split(";")[0].strip()
+        first = first.split("≤")[0].split("≥")[0].strip()
         parts = [fml(_rhs(rs, first), syms)] if first.startswith(rs + " =") else []
         rows.append({"sym": sub(esc(rs), syms | {rs}), "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})
     if rec.limit is not None:

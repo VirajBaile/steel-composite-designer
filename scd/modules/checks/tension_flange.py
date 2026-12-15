@@ -41,7 +41,7 @@ def run_tension_flange(ctx: Ctx, k: int, design) -> list[CalcRecord]:
         values={"Agf": (n["Agf"], "mm2"), "holes across": (n["nt"], ""), "do": (n["do"], "mm"), "tf": (n["tf"], "mm"),
                 "Anf": (n["Anf"], "mm2"), "Anf/Agf": (n["ratio"], ""), "fy": (n["fy"], "MPa"), "fu": (n["fu"], "MPa"),
                 "limit": (n["limit"], ""), "Aef": (n["Aef"], "mm2")},
-        result=n["Aef"], unit="mm2", verdict=Verdict.INFO,
+        result=n["Aef"], unit="mm2", verdict=Verdict.INFO, result_sym="Aef",
         note=("The holes reduce the tension flange: the flexure checks below use Aef." if n["reduce"]
               else "The holes need not be considered; the gross flange is used."),
         basis="IRC:24 cl. 509.2.1.4(a): the effect of holes in the tension flange on the design bending strength need not "

@@ -82,7 +82,12 @@ BY_MODULE: dict[str, dict[str, str]] = {
                     "I": "Moment of inertia of the composite section", "s": "Longitudinal spacing of studs"},
     "splice": {"d": "Bolt diameter", "n": "Number of bolts", "e": "Edge distance", "t": "Thickness of the thinner plate"},
     "bracing": {"d": "Bolt diameter", "n": "Number of bolts", "L": "Length of member", "h": "Depth of the cross frame"},
-    "seismic_stopper": {"d": "Clear depth of web", "e": "Lever arm of the load", "n": "Number of stoppers"},
+    "seismic_stopper": {"d": "Clear depth of web", "e": "Lever arm of the load", "n": "Number of stoppers",
+                        "Z": "Zone factor (IRC:6 Table 19)", "I": "Importance factor (IRC:6 Table 20)",
+                        "Sa/g": "Spectral acceleration coefficient", "Ah": "Horizontal seismic coefficient",
+                        "W": "Seismic weight of the superstructure", "LL transverse": "Live load considered in the transverse direction",
+                        "Fh long": "Longitudinal seismic force", "Fh": "Seismic force on the span", "γ": "Load factor, seismic combination",
+                        "stoppers": "Number of stoppers", "D": "Overall depth of stopper", "Mdv": "Design bending strength reduced for high shear"},
     "welds": {"s": "Weld size (leg)", "I": "Moment of inertia of the section"},
 }
 

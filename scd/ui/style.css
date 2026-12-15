@@ -342,3 +342,5 @@ details.why{margin-top:6px;font-size:12px;color:var(--fg2)}
 details.why summary{cursor:pointer;color:var(--cap)}
 .figc svg.pna{color:var(--fg)}
 .figc svg.pna rect{stroke:var(--fg2)}
+.dark .figc svg.pna text.na{fill:#ff7a85}
+.dark .figc svg.pna line.na{stroke:#ff7a85}
