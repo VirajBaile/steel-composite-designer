@@ -148,23 +148,23 @@ def pna_figure(s: dict, size: tuple[float, float] = (7.2, 3.2)) -> Figure:
     bx, bw = 1.55 * D, 0.16 * D
     cbot = 0.8 * xu if case == 1 else ds
     rect(bx - bw, -cbot, bw, cbot, "#C9CED6", 0.5)
-    ax.text(bx - bw - 0.02 * D, -cbot / 2, "Fcc", ha="right", va="center", fontsize=7.5)
+    ax.text(bx - bw - 0.02 * D, -cbot / 2, r"$F_{cc}$", ha="right", va="center", fontsize=7.5)
     top_s = ds + h
     if case == 1:
         rect(bx, -D, bw, D - top_s, "#9EC3EC", 0.5)
-        ax.text(bx + bw + 0.02 * D, -(top_s + D) / 2, "Fst = As fy/γm", va="center", fontsize=7.5)
+        ax.text(bx + bw + 0.02 * D, -(top_s + D) / 2, r"$F_{st} = A_s f_y/\gamma_m$", va="center", fontsize=7.5)
     else:
         rect(bx - bw, -xu, bw, xu - top_s, "#F2C4C4", 0.5)
-        ax.text(bx - bw - 0.02 * D, -(top_s + xu) / 2, "Fsc", ha="right", va="center", fontsize=7.5)
+        ax.text(bx - bw - 0.02 * D, -(top_s + xu) / 2, r"$F_{sc}$", ha="right", va="center", fontsize=7.5)
         rect(bx, -D, bw, D - xu, "#9EC3EC", 0.5)
-        ax.text(bx + bw + 0.02 * D, -(xu + D) / 2, "Fst (fy/γm)", va="center", fontsize=7.5)
+        ax.text(bx + bw + 0.02 * D, -(xu + D) / 2, r"$F_{st}\ (f_y/\gamma_m)$", va="center", fontsize=7.5)
     ax.plot([bx, bx], [0.04 * D, -D - 0.04 * D], color="#33475B", lw=0.7)
     ax.plot([-0.05 * D, W * 0.95], [-xu, -xu], color="#B3261E", lw=1.1, ls="--")
     ax.text(-0.05 * D, -xu + 0.02 * D, "PNA", color="#B3261E", fontsize=7.5, va="bottom")
     ax.annotate("", (1.02 * D, 0), (1.02 * D, -xu), arrowprops=dict(arrowstyle="<->", color="#B3261E", lw=0.8))
-    ax.text(1.05 * D, -xu / 2, f"xu = {xu:,.0f} mm", color="#B3261E", fontsize=7.5, va="center")
-    ax.text(cx, 0.04 * D, f"beff = {beff:,.0f}", ha="center", fontsize=7, color="#33475B")
-    ax.text(cx + beff * k / 2 + 0.02 * D, -ds / 2, f"ds = {ds:,.0f}", fontsize=7, va="center", color="#33475B")
+    ax.text(1.05 * D, -xu / 2, f"$x_u$ = {xu:,.0f} mm", color="#B3261E", fontsize=7.5, va="center", ha="left", rotation=90)
+    ax.text(cx, 0.04 * D, f"$b_{{eff}}$ = {beff:,.0f}", ha="center", fontsize=7, color="#33475B")
+    ax.text(cx - beff * k / 2 - 0.02 * D, -ds / 2, f"$d_s$ = {ds:,.0f}", fontsize=7, va="center", ha="right", color="#33475B")
     ax.text(bx, -D - 0.12 * D, "compression ←  |  → tension", ha="center", fontsize=7, color="#6B7280")
     ax.set_xlim(-0.1 * D, W)
     ax.set_ylim(-D - 0.18 * D, 0.12 * D)

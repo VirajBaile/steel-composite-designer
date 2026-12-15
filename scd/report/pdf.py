@@ -123,7 +123,11 @@ class _NumberedCanvas(rl_canvas.Canvas):
             self.setFont(FONT, 7.5)
             self.setFillColor(GREY)
             if self._pageNumber > 1:
-                self.drawString(18 * mm, h - 12 * mm, self.header_text)
+                from reportlab.pdfbase.pdfmetrics import stringWidth
+                ht = self.header_text
+                while ht and stringWidth(ht, FONT, 7.5) > w - 36 * mm:
+                    ht = ht[:-2]
+                self.drawString(18 * mm, h - 12 * mm, ht if ht == self.header_text else ht.rstrip() + "…")
                 self.line(18 * mm, h - 13.5 * mm, w - 18 * mm, h - 13.5 * mm)
             self.drawString(18 * mm, 10 * mm, f"{APP_NAME} v{__version__}")
             self.drawRightString(w - 18 * mm, 10 * mm, f"page {self._pageNumber} of {n}")
@@ -156,9 +160,9 @@ def _cover(p: Project) -> list:
 
 def _contents(reports: list[SectionReport]) -> list:
     items = ["1. Design data", "2. Section properties"] + \
-            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["3. Section classification", "4. Design forces",
-                                                                                "5. Summary of design checks"]
-    items += [f"{n}. {m.name}" for n, m in enumerate(CHECK_MODULES, 6)] + [f"{6 + len(CHECK_MODULES)}. Code references",
+            [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["   2.{0}. Section classification".format(len(reports) + 1),
+                                                                                "3. Design forces", "Summary of design checks"]
+    items += [f"{n}. {m.name}" for n, m in enumerate(CHECK_MODULES, 4)] + [f"{4 + len(CHECK_MODULES)}. Code references",
                                                                          "Annex A. Basis of design"]
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
@@ -294,7 +298,8 @@ def _web_revision(r: SectionReport) -> list:
 
 
 def _components_table(stage) -> Table:
-    rows = [["Component", "b x h (mm)", "A (mm2)", "y (mm)", "A.y (mm3)", "h (mm)", "A.h2 (mm4)", "I0 (mm4)", "I0+A.h2 (mm4)"]]
+    rows = [[Paragraph(_rl(f"<b>{x}</b>"), CELLC) for x in ("Component", "b × h<br/>(mm)", "A<br/>(mm²)", "y<br/>(mm)", "A·y<br/>(mm³)", "h<br/>(mm)",
+                                                       "A·h²<br/>(mm⁴)", "I<sub>0</sub><br/>(mm⁴)", "I<sub>0</sub> + A·h²<br/>(mm⁴)")]]
     for c in stage.components:
         rows.append([c.name, f"{c.b:,.1f} x {c.h:,.1f}", f"{c.A:,.0f}", f"{c.y:,.1f}", _sci3(c.Ay),
                      f"{c.lever:,.1f}", _sci3(c.Ah2), _sci3(c.I0), _sci3(c.I_total)])
@@ -426,7 +431,7 @@ def record_block(rec: CalcRecord) -> list:
 
 
 def _classification(reports: list[SectionReport]) -> list:
-    out = [Paragraph("3. Section classification", H1)]
+    out = [Paragraph("2A. Section classification", H1)]
     for r in reports:
         out.append(Paragraph(f"{r.label} section: {r.cls_original.label} as built, "
                              f"<b>{r.cls.label}</b> for design", H2))
@@ -450,7 +455,7 @@ def _f(v: float) -> str:
 
 def _forces(p: Project) -> list:
     f = p.forces
-    out = [PageBreak(), Paragraph("4. Design forces", H1),
+    out = [PageBreak(), Paragraph("3. Design forces", H1),
            Paragraph("Section forces per girder are taken from the global grillage analysis at each design location. "
                      "Axes: x along the span, y across the deck, z up. Each row below is one load combination whose "
                      "six forces act together and is checked as one set.", BODY), Spacer(1, 2 * mm)]
@@ -559,7 +564,7 @@ def _util(v) -> str:
 
 
 def _checks_summary(ck: ChecksResult) -> list:
-    out = [PageBreak(), Paragraph("5. Summary of design checks", H1),
+    out = [PageBreak(), Paragraph("Summary of design checks", H1),
            Paragraph("Worst utilisation (design effect / resistance) of each module at each force location. "
                      "NOT OK marks a check that fails; WARNING marks an action the code asks for (for example precamber), "
                      "or missing input. Chapters 6 to 17 give the working clause by clause; under each check, 'Basis' says why "
@@ -700,7 +705,7 @@ def _case_table(recs_by_loc: dict, sample_loc: str) -> list:
     sty = [("GRID", (0, 0), (-1, -1), 0.5, colors.black), ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]
     sty += [("BACKGROUND", (0, k), (-1, k), colors.HexColor("#E3F1E6")) for k, row in enumerate(first.table[1:], 1) if row[0] in applies]
     t.setStyle(TableStyle(sty))
-    return [Paragraph("<b>Table I.1 Positive moment capacity of composite section with full shear interaction</b> (IRC:22-2015)", MONO), t]
+    return [KeepTogether([Paragraph("<b>Table I.1 Positive moment capacity of composite section with full shear interaction</b> (IRC:22-2015)", MONO), t])]
 
 
 def _loc_table(recs_by_loc: dict) -> Table:
@@ -791,7 +796,7 @@ def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
         lab = "" if len(locs) == 1 else (" (all locations)" if len(at) == len(locs) else f" ({', '.join(at)})")
         out.append(Paragraph(f"<i>Note{lab}:</i> {_rl(symfmt.text(note))}", MONO))
     if rec.basis:
-        out.append(Paragraph(f"<i>Basis:</i> {_esc(rec.basis)}", SMALL))
+        out.append(Paragraph(f"<i>Basis:</i> {_rl(symfmt.text(rec.basis))}", SMALL))
     out.append(Spacer(1, 5 * mm))
     return out
 
@@ -813,8 +818,8 @@ def _group(results: dict) -> list[dict]:
 
 def _check_chapters(ck: ChecksResult) -> list:
     out = []
-    for n, m in enumerate(CHECK_MODULES, 6):
-        out += [PageBreak(), Paragraph(f"{n}. {m.name} (Module {n - 2})", H1), Paragraph(CHECK_INTRO.get(m.key, ""), BODY),
+    for n, m in enumerate(CHECK_MODULES, 4):
+        out += [PageBreak(), Paragraph(f"{n}. {m.name} (Module {n})", H1), Paragraph(CHECK_INTRO.get(m.key, ""), BODY),
                 Paragraph("; ".join(m.codes), SMALL), Spacer(1, 3 * mm)]
         res = ck.results.get(m.key, {})
         if res:
@@ -838,7 +843,7 @@ def _references(p: Project, reports: list[SectionReport], ck: ChecksResult | Non
         rows.append([ref.code, Paragraph(ref.clause, BODY), Paragraph(ref.title, BODY)])
     t = _table(rows, [32 * mm, 48 * mm, 94 * mm])
     t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT"), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    return [PageBreak(), Paragraph(f"{6 + len(CHECK_MODULES)}. Code references", H1),
+    return [PageBreak(), Paragraph(f"{4 + len(CHECK_MODULES)}. Code references", H1),
             Paragraph("Clauses applied in this design note. IRC:22-2015 governs the steel-concrete composite girder; "
                       "IRC:24-2010 governs the steel girder alone during construction; IRC:SP:120-2018 is the "
                       "explanatory handbook to IRC:22 whose worked method is followed for the slender web.", BODY),

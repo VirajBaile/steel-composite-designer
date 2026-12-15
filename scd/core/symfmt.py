@@ -13,14 +13,14 @@ WORDS = {"min", "max", "and", "for", "the", "if", "of", "to", "at", "in", "on", 
          "per", "bolt", "weld", "welds", "plate", "line", "row", "frame", "part", "plate", "lim", "long", "short", "term", "live", "steel", "stage", "total",
          "permanent", "added", "loads", "shrinkage", "transverse", "provided", "required", "deck", "girder", "Hence",
          "Since", "lies", "Design", "value", "Required", "Provided", "Ratio", "web", "slab", "Plastic", "Compact", "Semi", "where", "with", "than", "less", "more", "applies"}
-TOKEN = re.compile(r"(?<![\w&#])([A-Za-zα-ωΑ-Ω])([a-z0-9]{1,4}(?:,[A-Za-z]{1,5})?|LT|cr|LT,?[a-z]*)(?!\w)")
+TOKEN = re.compile(r"(?<![\w&#])([A-Za-zα-ωΑ-Ω])([a-z0-9]{1,4}(?:,[A-Za-z]{1,5})?|LT|cr|LT,?[a-z]*)(?![A-Za-z0-9_α-ωΑ-Ω])")
 
 
 # Symbols the codes always print with a subscript, wherever they appear (headings, labels, notes).
 COMMON = {"fy", "fu", "fyw", "fyf", "fck", "fcd", "fbd", "fub", "fwd", "γm0", "γm1", "γmw", "γmb", "γmf", "γmv", "γm", "γc",
           "Vd", "Vp", "Vcr", "Vn", "Vsd", "Vnsf", "Vdsf", "Md", "Mdv", "Mp", "Mcr", "Mfd", "Mu", "Qu", "Qr", "Zp", "Ze", "Zpz",
           "tw", "tf", "bf", "beff", "ds", "dc", "xu", "yt", "yc", "Fq", "Fqd", "Fd", "Fh", "Ah", "As", "Af", "Av", "Ae", "An",
-          "Ag", "Iw", "Lw", "Fc", "CD", "Vb", "wo", "wi", "Fh,long", "Fh,trans", "Fh", "Pz", "Pf", "Iy", "Iz", "It", "Iw", "Mcr", "Ky", "Kz", "LLT", "ry", "hf", "tp", "Asp", "Pz(33)", "λLT", "αLT", "φLT", "χLT", "Md,LT", "τb", "τcr", "fb", "fe", "fa", "fp", "Tdn", "Tdg", "Tdb"}
+          "Ag", "Iw", "Lw", "Fc", "CD", "Vb", "wo", "wi", "Fh,long", "Fh,trans", "Vtf", "τb", "fv", "wtf", "Vd,tf", "Vd,cr", "τcr,e", "λw", "Kv", "Kw", "LLT", "yg", "yj", "c1", "c2", "c3", "Vcr", "Vn", "Fh", "Pz", "Pf", "Iy", "Iz", "It", "Iw", "Mcr", "Ky", "Kz", "LLT", "ry", "hf", "tp", "Asp", "Pz(33)", "λLT", "αLT", "φLT", "χLT", "Md,LT", "τb", "τcr", "fb", "fe", "fa", "fp", "Tdn", "Tdg", "Tdb"}
 
 
 def sub(text: str, only: set[str] | None = None) -> str:
@@ -132,6 +132,10 @@ def sample(rec) -> list[dict]:
         rows.append({"sym": sub(esc(st.sym), syms | _own(st.sym)), "parts": [p for p in parts if p]})
     if not rec.steps and rs not in rec.values and not (rec.limit is None and rs in WORDS | {"Result"}):
         first = str(rec.formula or "").split(";")[0].strip()
+        for line in str(rec.formula or "").split(";"):
+            if line.strip().startswith(rs + " ="):
+                first = line.strip()
+                break
         first = re.split(r",\s+[^\s,=]+ =", first.split("≤")[0].split("≥")[0])[0].strip()
         parts = [fml(_rhs(rs, first), syms)] if first.startswith(rs + " =") else []
         rows.append({"sym": sub(esc(rs), syms | {rs}), "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})

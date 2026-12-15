@@ -61,7 +61,7 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                            "note; this is conservative for Vp. The IRC:SP:120 worked example 7.2(B) uses the full web; set "
                            "'Shear area on the revised web' to 0 in Check Inputs to follow it."))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
-                     "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1-μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
+                     "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1 − μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
                       "λw": (s["lam_w"], ""), "τb": (s["tau_b"], "MPa")},
                      s["Vd_cr"] / 1e3, "kN",
@@ -69,9 +69,10 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                      basis="Simple post-critical method of IRC:24 cl. 509.4.2.2(a), allowed for webs with or without "
                            "intermediate stiffeners provided there are stiffeners at the supports (IRC:SP:120 C.3.3.3.2). "
                            "Kv = 4 + 5.35/(c/d)² for c/d < 1 and 5.35 + 4/(c/d)² for c/d ≥ 1; E = 200 000 MPa, μ = 0.3."))
+    recs[-1].result_sym = "Vd"
     if s["tf_ok"]:
         recs.append(info("shear_tension_field", "Shear buckling, tension field method", ("vertical_shear", "shear_steel"),
-                         "φ = tan⁻¹(d/c)/1.5; fv = √(fyw² − 3τb² + ψ²) − ψ; Vtf = Av τb + 0.9 wtf tw fv sinφ ≤ Vp",
+                         "φ = tan⁻¹(d/c)/1.5; fv = √(fyw² − 3 τb² + ψ²) − ψ; Vtf = Av τb + 0.9 wtf tw fv sinφ ≤ Vp; Vd,tf = Vtf / γm0",
                          {"φ": (s["tf_phi_deg"], "°"), "Mfr,c": (s["Mfr_c"] / 1e6, "kNm"), "Mfr,t": (s["Mfr_t"] / 1e6, "kNm"),
                           "sc": (s["tf_sc"], "mm"), "st": (s["tf_st"], "mm"), "wtf": (s["tf_wtf"], "mm"),
                           "fv": (s["tf_fv"], "MPa")},
@@ -79,6 +80,7 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                          basis="IRC:24 cl. 509.4.2.2(b), usable only when 1.0 ≤ c/d ≤ 3.0 (IRC:SP:120 C.3.3.3.2). Vtf is "
                                "never less than Vcr, so the design value Vd = min(Vp, Vcr)/γm0 below does not rely on "
                                "tension field action and the end panel anchorage of IRC:24 cl. 509.5 is not needed."))
+        recs[-1].result_sym = "Vd,tf"
     elif s["c"] > 0:
         recs.append(info("shear_tension_field", "Tension field method not used", ("vertical_shear",), "1.0 ≤ c/d ≤ 3.0",
                          {"c/d": (s["c"] / s["d"], "")}, s["c"] / s["d"], "",
@@ -265,7 +267,7 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                 Step("Md", "Md = min(βb Zp fy/γm0, 1.2 Ze fy/γm0)", f"min({n(Md1)}, {n(Md2)})", sb["Md"] / 1e6, "kNm")]
     p = sb["ltb"]
     recs.append(info("ltb_mcr", "Elastic critical moment Mcr", ("ltb_mcr", "ltb_length"),
-                     "Mcr = c1 π²EIy/(KL)² {[(K/Kw)² Iw/Iy + G It (KL)²/(π²EIy) + (c2yg − c3yj)²]^0.5 − (c2yg − c3yj)}",
+                     "Mcr = c1 π² E Iy / (K LLT)² {√[(K/Kw)² Iw/Iy + G It (K LLT)² / (π² E Iy) + (c2 yg − c3 yj)²] − (c2 yg − c3 yj)}",
                      {"LLT": (i.L_LT, "mm"), "K": (i.K_LT, ""), "c1": (i.c1, ""), "c2": (i.c2, ""), "c3": (i.c3, ""),
                       "Iy": (p["Iy"], "mm4"), "Iw": (p["Iw"], "mm6"), "It": (p["It"], "mm4"),
                       "yg": (p["yg"], "mm"), "yj": (p["yj"], "mm"), "βf": (p["beta_f"], "")},
