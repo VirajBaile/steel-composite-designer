@@ -381,3 +381,36 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 @media (max-width:1300px){.compgrid{grid-template-columns:1fr}}
 .compsk svg{overflow:visible}
 .compsk svg text.cap{font-size:10px}
+.field.hf{align-items:flex-start}
+.field.hf .inp{margin-top:2px}
+.field .fh{display:block;font-size:11px;line-height:1.35;color:var(--cap);margin-top:2px;font-weight:400}
+/* v0.11 right-hand design panel */
+#main.wide{grid-template-columns:240px 1fr 450px}
+.dpanel{padding-bottom:20px}
+.dpanel .compgrid{grid-template-columns:1fr;gap:8px}
+.dpanel .compfields{grid-template-columns:1fr}
+.dpanel details.comp{padding:10px 10px;margin:10px 0}
+.dpanel .tbtn.wide{width:100%;justify-content:center;margin-top:10px}
+.dstat{border-radius:10px;padding:8px 10px;margin:4px 0 8px;font-weight:600;font-size:13px}
+.dstat span{display:block;font-weight:400;font-size:11.5px;opacity:.85;margin-top:2px}
+.dstat.ok{background:rgba(52,168,83,.12);color:#1e7a37}
+.dstat.bad{background:rgba(215,0,21,.10);color:#b3001a}
+.dstat.warn{background:var(--warnbg);color:#8a5a00}
+.dark .dstat.ok{color:#7ddc97}.dark .dstat.bad{color:#ff8a95}.dark .dstat.warn{color:#ffd27a}
+.rsk{display:flex;justify-content:center;margin:4px 0}
+.redit{display:grid;gap:4px;margin:4px 0}
+.redit .rhd,.redit .rrow{display:grid;grid-template-columns:1.2fr 1fr 14px 1fr;gap:6px;align-items:center;font-size:12px}
+.redit .rhd{color:var(--cap);font-size:11px}
+.redit input{width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);text-align:right;font:inherit}
+.locbar{font-size:13px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line2)}
+@media (max-width:1400px){#main.wide{grid-template-columns:220px 1fr 400px}}
+.dpanel .dstat{position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+
+/* 3D splice view (v0.11) */
+.v3card summary{cursor:pointer;margin-bottom:8px}
+.v3bar{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.v3bar .grow{flex:1}
+.v3d{position:relative;height:460px;border-radius:10px;overflow:hidden;background:var(--panel2,#eef2f6);border:1px solid var(--line,#d9dee4)}
+.v3d canvas{display:block;width:100%;height:100%;cursor:grab}
+.v3d canvas:active{cursor:grabbing}
+.v3cap{position:absolute;left:12px;bottom:10px;right:12px;padding:6px 10px;border-radius:8px;background:rgba(20,26,34,.72);color:#fff;font-size:12.5px;pointer-events:none;width:max-content;max-width:calc(100% - 24px)}

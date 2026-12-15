@@ -77,7 +77,9 @@ class Session:
                 for i, m in enumerate((DD_MODULE, SP_MODULE, FO_MODULE) + CHECK_MODULES, 1)]
         mods += [{"key": k, "name": n, "number": i, "status": "Planned", "ready": False, "codes": []}
                  for i, (k, n) in enumerate(PLANNED, 4 + len(CHECK_MODULES))]
-        check_groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec}
+        from scd.modules.checks.help import help_for
+        check_groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
+                                                 "help": help_for(n)}
                                                 for n, lab, u, f, dec in rows]} for t, rows in CHECK_GROUPS]
         groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
                                            "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]

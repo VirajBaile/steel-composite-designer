@@ -225,3 +225,22 @@ def test_component_pages_have_inputs_and_live_sketch(page):
     pg.select_option("select[data-ck='bolt_fub']", "800")
     pg.wait_for_timeout(800)
     assert app.session.project.checks.bolt_fub == 800
+
+
+def test_splice_page_has_3d_assembly_view(page):
+    """Viraj (v0.11): a 3D view of the girder, splice plates and bolts, with an assembly animation, in the software."""
+    pg, app, _ = page
+    pg.evaluate("go('chk:splice')")
+    pg.wait_for_selector("#v3d")
+    pg.wait_for_function("window.SCD3D && window.SCD3D.ready")
+    pg.wait_for_function("document.getElementById('v3info').textContent.includes('bolts')")
+    info = pg.inner_text("#v3info")
+    assert "8 plates" in info
+    n0 = int(info.split(" plates, ")[1].split(" bolts")[0])
+    pg.fill("#right [data-ck='s1_web_nr']", "20")       # 5 rows fewer, both sides of the joint, 3 columns: 30 bolts
+    pg.wait_for_function(f"!document.getElementById('v3info').textContent.includes(' {n0} bolts')")
+    n1 = int(pg.inner_text("#v3info").split(" plates, ")[1].split(" bolts")[0])
+    assert n0 - n1 == 30
+    pg.evaluate("go('chk:uls_flexure')")
+    pg.wait_for_timeout(200)
+    assert pg.locator("#v3d").count() == 0
