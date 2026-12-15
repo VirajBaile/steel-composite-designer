@@ -27,3 +27,19 @@ def warn(key, title, refs, formula, values, result, unit, limit=None, note="", b
     """A WARNING: the code asks for an action; not a failure."""
     return CalcRecord(key=key, title=title, clause=cite(*refs) if refs else "", formula=formula, values=values,
                       result=result, unit=unit, limit=limit, verdict=Verdict.WARN, note=note, basis=basis)
+
+
+def n(v: float, d: int | None = None) -> str:
+    """A number as written in a worked calculation: 330, 1.10, 0.67, 44,792.3, 1.4714E+06."""
+    if d is not None:
+        return f"{v:,.{d}f}"
+    a = abs(v)
+    if a == 0:
+        return "0"
+    if a >= 1e7:
+        return f"{v:.4E}"
+    if a >= 1000:
+        return f"{v:,.0f}" if float(v).is_integer() or a >= 1e5 else f"{v:,.1f}"
+    if a >= 100:
+        return f"{v:.1f}".rstrip("0").rstrip(".")
+    return f"{v:.3f}".rstrip("0").rstrip(".") if a >= 1 else f"{v:.3f}"

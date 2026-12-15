@@ -171,7 +171,7 @@ def _design_data(p: Project) -> list:
         out += [Paragraph(f"1.{k} {title}", H2), _inputs_table(d, [r[0] for r in rows])]
     n = len(GROUPS) + 1
     out += [PageBreak(), Paragraph(f"1.{n} Derived values", H2)]
-    out += [record_block(r) for r in rep.records]
+    out += [x for r in rep.records for x in record_block(r)]
     steel_head = Paragraph(f"1.{n + 1} Structural steel by element (IS 2062:2011)", H2)
     rows = [["Section", "Element", "Plates", "t total (mm)", "Grade", "fy (MPa)", "fu (MPa)"]]
     for name, g in p.sections.items():
@@ -313,26 +313,99 @@ def _section_props(reports: list[SectionReport]) -> list:
     return out
 
 
-def record_block(rec: CalcRecord) -> KeepTogether:
-    vals = ", ".join(f"{k} = {fnum(v)} {'' if u == '-' else u}".strip() for k, (v, u) in rec.values.items())
+MONO = ParagraphStyle("Calc", parent=BODY, fontSize=8.6, leading=11.5)
+CALC_HEAD = ParagraphStyle("CalcHead", parent=BODY, fontSize=9.5, leading=13, fontName=FONT_B)
+
+
+def _u(unit: str) -> str:
+    return {"mm2": "mm²", "mm3": "mm³", "mm4": "mm⁴", "mm6": "mm⁶", "-": ""}.get(unit, unit)
+
+
+def _esc(t: str) -> str:
+    return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _rhs(sym: str, formula: str) -> str:
+    """'a = (fy/γm)/...' -> '(fy/γm)/...' when the formula starts with the step's own symbol."""
+    head = f"{sym} ="
+    return formula[len(head):].strip() if sym and formula.startswith(head) else formula
+
+
+def record_block(rec: CalcRecord) -> list:
+    """One check written out vertically, as the IRC:SP:120 worked examples: inputs with symbol, description and
+    value; the formula; each derived value as formula = numbers = result; case table; result against the limit."""
+    from scd.core.symbols import describe
     colour = {Verdict.OK: GREEN, Verdict.NOT_OK: RED, Verdict.INFO: GREY, Verdict.WARN: AMBER}[rec.verdict]
-    res = f"{fnum(rec.result)} {rec.unit}".strip()
+    out = [Paragraph(f"{_esc(rec.title)} &nbsp; <font size=8 color='{GREY.hexval()}'>[{_esc(rec.clause)}]</font>", CALC_HEAD)]
+    W = [62 * mm, 26 * mm, 5 * mm, 30 * mm, 18 * mm]
+    if rec.values:
+        rows = [[Paragraph(_esc(describe(k)), SMALL), Paragraph(_esc(k), MONO), "=",
+                 Paragraph(f"<b>{fnum(v, u)}</b>", MONO), Paragraph(_u(u), SMALL)] for k, (v, u) in rec.values.items()]
+        t = Table(rows, colWidths=W, hAlign="LEFT")
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("FONT", (0, 0), (-1, -1), FONT, 8.6),
+                               ("ALIGN", (3, 0), (3, -1), "RIGHT"), ("TOPPADDING", (0, 0), (-1, -1), 0.6),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 0.6),
+                               ("LINEBELOW", (0, -1), (-1, -1), 0.3, colors.HexColor("#C5CBD3"))]))
+        out.append(t)
+    if rec.formula and not rec.steps:
+        lines = [x.strip() for x in str(rec.formula).split(";") if x.strip()]
+        out.append(Paragraph("<i>Formula</i><br/>" + "<br/>".join(_esc(x) for x in lines), MONO))
+    if rec.steps:
+        rows = []
+        for st in rec.steps:
+            if st.text:
+                rows.append([Paragraph(f"<i>{_esc(st.text)}</i>", MONO), "", ""])
+                continue
+            f = _rhs(st.sym, st.formula)
+            first = True
+            for line in [f, st.subst] if st.subst and st.subst != f else [f]:
+                if line:
+                    rows.append([Paragraph(_esc(st.sym) if first else "", MONO), "=", Paragraph(_esc(line), MONO)])
+                    first = False
+            if st.value is not None:
+                rows.append([Paragraph(_esc(st.sym) if first else "", MONO), "=",
+                             Paragraph(f"<b>{fnum(st.value, st.unit)}</b> {_u(st.unit)}"
+                                       + (f" &nbsp; <font size=7.5 color='{GREY.hexval()}'>{_esc(st.desc)}</font>" if st.desc else ""), MONO)])
+        t = Table(rows, colWidths=[30 * mm, 5 * mm, 137 * mm], hAlign="LEFT")
+        sty = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("FONT", (0, 0), (-1, -1), FONT, 8.6),
+               ("TOPPADDING", (0, 0), (-1, -1), 0.8), ("BOTTOMPADDING", (0, 0), (-1, -1), 0.8)]
+        sty += [("SPAN", (0, k), (2, k)) for k, st_row in enumerate(rows) if st_row[1] == ""]
+        t.setStyle(TableStyle(sty))
+        out += [Spacer(1, 1.5 * mm), t]
+    if rec.table:
+        hdr, body = rec.table[0], rec.table[1:]
+        rows = [[Paragraph(f"<b>{_esc(h)}</b>", SMALL) for h in hdr]]
+        for r in body:
+            app = r[-1].lower().startswith("applicable")
+            rows.append([Paragraph(("<b>%s</b>" % _esc(c)) if app else _esc(c), SMALL) for c in r])
+        t = Table(rows, colWidths=[12 * mm, 38 * mm, 50 * mm, 46 * mm, 26 * mm], hAlign="LEFT")
+        sty = [("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#C5CBD3")), ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG),
+               ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]
+        sty += [("BACKGROUND", (0, k), (-1, k), colors.HexColor("#E3F1E6")) for k, r in enumerate(body, 1)
+                if r[-1].lower().startswith("applicable")]
+        t.setStyle(TableStyle(sty))
+        out += [Spacer(1, 2 * mm), t]
+    if rec.sketch.get("type") == "pna":
+        from scd.report.sketch import pna_figure
+        out += [Spacer(1, 1 * mm), _fig_image(pna_figure(rec.sketch), 120)]
+    rs, ls = rec.syms()
+    res = f"{_esc(rs)} = <b>{fnum(rec.result)}</b> {_u(rec.unit)}"
     if rec.limit is not None:
-        res += f"  (limit {fnum(rec.limit)})"
-    verdict = rec.verdict.value
-    rows = [[Paragraph(f"<b>{rec.title}</b> &nbsp; <font size=8 color='{GREY.hexval()}'>{rec.clause}</font>", BODY), ""],
-            [Paragraph("Formula", SMALL), Paragraph(rec.formula, BODY)],
-            [Paragraph("Values", SMALL), Paragraph(vals or "-", BODY)],
-            [Paragraph("Result", SMALL), Paragraph(f"{res} &nbsp; <font color='{colour.hexval()}'><b>{verdict}</b></font>", BODY)]]
+        op = "≤" if rec.result <= rec.limit else "&gt;"
+        res += f" &nbsp;{op}&nbsp; {_esc(ls)} = <b>{fnum(rec.limit)}</b> {_u(rec.unit)}"
+        if rec.limit:
+            res += f" &nbsp;&nbsp; ratio {rec.result / rec.limit:.2f}"
+    res += f" &nbsp;&nbsp; <font color='{colour.hexval()}'><b>{'Hence ' if rec.verdict in (Verdict.OK, Verdict.NOT_OK) else ''}{rec.verdict.value}</b></font>"
+    box = Table([[Paragraph(res, BODY)]], colWidths=[172 * mm], hAlign="LEFT")
+    box.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.6, colour), ("BACKGROUND", (0, 0), (-1, -1), HEAD_BG)]))
+    out += [Spacer(1, 1.5 * mm), box]
     if rec.note:
-        rows.append([Paragraph("Note", SMALL), Paragraph(rec.note, BODY)])
+        out.append(Paragraph(f"<i>Note:</i> {_esc(rec.note)}", BODY))
     if rec.basis:
-        rows.append([Paragraph("Basis", SMALL), Paragraph(rec.basis, SMALL)])
-    t = Table(rows, colWidths=[30 * mm, 142 * mm])
-    t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#C5CBD3")),
-                           ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                           ("SPAN", (0, 0), (1, 0))]))
-    return KeepTogether([t, Spacer(1, 4 * mm)])
+        out.append(Paragraph(f"<i>Basis:</i> {_esc(rec.basis)}", SMALL))
+    out.append(Spacer(1, 5 * mm))
+    small = len(rec.values) + 2 * len(rec.steps) < 40 and not rec.sketch
+    return [KeepTogether(out)] if small else out
 
 
 def _classification(reports: list[SectionReport]) -> list:
@@ -340,7 +413,7 @@ def _classification(reports: list[SectionReport]) -> list:
     for r in reports:
         out.append(Paragraph(f"{r.label} section: {r.cls_original.label} as built, "
                              f"<b>{r.cls.label}</b> for design", H2))
-        out += [record_block(rec) for rec in r.records]
+        out += [x for rec in r.records for x in record_block(rec)]
     return out
 
 
@@ -519,7 +592,8 @@ def _check_chapters(ck: ChecksResult) -> list:
                 Paragraph("; ".join(m.codes), SMALL), Spacer(1, 3 * mm)]
         for k, (loc, recs) in enumerate(ck.results.get(m.key, {}).items(), 1):
             out.append(Paragraph(f"{n}.{k} {loc}", H2))
-            out += [record_block(r) for r in recs] or [Paragraph("No checks at this location.", SMALL)]
+            blocks = [x for r in recs for x in record_block(r)]
+            out += blocks or [Paragraph("No checks at this location.", SMALL)]
     return out
 
 

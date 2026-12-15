@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "steel-composite-designer"
-version = "0.8.1"
+version = "0.9.0"
 description = "Steel and steel-composite bridge girder design to IRC codes"
 requires-python = ">=3.11"
 dependencies = ["pywebview>=5.3", "matplotlib>=3.8", "reportlab>=4.0", "openpyxl>=3.1"]

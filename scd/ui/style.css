@@ -291,3 +291,21 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .ftbl tr.fth td{white-space:normal}
 .ftbl td.nm input{min-width:0}
 .ftbl input{min-width:0}
+/* worked-calculation layout (IRC:SP:120 style) */
+.rec table.wk{border-collapse:collapse;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.rec table.wk td{padding:1px 8px 1px 0;vertical-align:top;font-size:13px}
+.rec table.wk td.ds{color:var(--fg2);min-width:260px}
+.rec table.wk td.sy{min-width:90px;font-style:italic}
+.rec table.wk td.eq{color:var(--cap);padding-right:10px}
+.rec table.wk td.vl{text-align:right;min-width:80px}
+.rec table.wk td.un{color:var(--fg2)}
+.rec table.wk.steps{margin-top:8px}
+.rec table.wk td.tx{font-style:italic;padding:4px 0;color:var(--fg)}
+.rec table.cases{margin:8px 0;font-size:12.5px}
+.rec table.cases tr.app td{background:var(--okbg,#E3F1E6);font-weight:600}
+.rec .resline{margin-top:8px;padding:7px 10px;border-radius:7px;background:var(--thbg);border-left:3px solid var(--cap);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rec .resline.v-OK{border-left-color:var(--ok,#1E7B34)}
+.rec .resline.v-NOTOK{border-left-color:var(--bad)}
+.rec .resline.v-WARNING{border-left-color:#B26A00}
+.rec table.cases td,.rec table.cases th{text-align:left}
+.rec table.wk td.sy{min-width:130px}

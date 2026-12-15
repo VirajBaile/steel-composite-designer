@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import math
 
-from scd.core.records import CalcRecord, Verdict
+from scd.core.records import CalcRecord, Step, Verdict
 from scd.core.references import cite
 from scd.modules.section_properties.classification import SectionClass, classify_section
 
 from . import formulas as F
-from .common import chk, governing, info
+from .common import chk, governing, info, n
 from .context import Ctx, steel_rects_revised
 
 
@@ -172,6 +172,71 @@ def high_shear(Md: float, Mfd: float, V: float, Vd: float, Ze_fy_g: float, semi:
     return {"high": True, "beta": beta, "Mdv": min(Md - beta * (Md - Mfd), 1.2 * Ze_fy_g)}
 
 
+MP_FORMULA = {
+    1: ("xu = a As / beff", "Mp = As fy (dc + 0.5 ds − λ xu/2) / γm"),
+    2: ("xu = ds + (a As − beff ds) / (2 bf a)", "Mp = fy [As {dc + 0.5 ds (1 − λ)} − bf (xu − ds) {xu + (1 − λ) ds}] / γm"),
+    3: ("xu = ds + tf + {a (As − 2 Af) − beff ds} / (2 a tw)",
+        "Mp = fy [As {dc + 0.5 ds (1 − λ)} − 2 Af {0.5 tf + (1 − λ/2) ds} − tw (xu − ds − tf) {xu + (1 − λ) ds + tf}] / γm"),
+}
+
+
+def plastic_mp_record(ctx: Ctx, cs: dict, ccls) -> CalcRecord:
+    """Plastic moment of the composite section, written out as IRC:SP:120 worked example 7.2(C)."""
+    i, g, dk = ctx.inp, ctx.g, ctx.deck
+    As, Af, beff, ds, bf, tf, tw, dc = cs["As"], cs["Af"], dk.b_eff, dk.t, g.top[0].b, g.t_top, g.web_t, cs["dc"]
+    fy, fck, gm, gc, acc, eta, lam, a, xu = ctx.fy_min, ctx.fck, i.gamma_m0, i.gamma_c, i.alpha_cc, cs["eta"], cs["lam"], cs["a"], cs["xu"]
+    yt = ctx.steel.ytop_girder
+    bds, aAs, aAf = beff * ds, a * As, a * Af
+    lim2 = bds + 2 * aAf
+    case = cs["case"]
+    steps = [
+        Step("dc", "dc = yt + h + ds/2", f"{n(yt)} + {n(dk.haunch)} + {n(ds)}/2", dc, "mm",
+             desc="yt = centroid of steel beam from top of girder, h = haunch"),
+        Step("a", "a = (fy/γm) / {(αcc/γc) η λ fck}", f"({n(fy)}/{n(gm, 2)}) / {{({n(acc, 2)}/{n(gc, 2)}) × {n(eta, 2)} × {n(lam, 2)} × {n(fck)}}}", a, ""),
+        Step("beff ds", "beff × ds", f"{n(beff)} × {n(ds)}", bds, "mm2"),
+        Step("a As", "a × As", f"{n(a)} × {n(As)}", aAs, "mm2"),
+        Step("a Af", "a × Af", f"{n(a)} × {n(Af)}", aAf, "mm2"),
+        Step("beff ds + 2a Af", "beff ds + 2 a Af", f"{n(bds)} + 2 × {n(aAf)}", lim2, "mm2"),
+    ]
+    cond = {1: f"beff ds = {n(bds)} > a As = {n(aAs)}",
+            2: f"beff ds = {n(bds)} < a As = {n(aAs)} < beff ds + 2a Af = {n(lim2)}",
+            3: f"beff ds + 2a Af = {n(lim2)} < a As = {n(aAs)}"}[case]
+    where = {1: "within the concrete slab (Case 1)", 2: "within the top flange of the steel beam (Case 2)",
+             3: "within the web of the steel beam (Case 3)"}[case]
+    steps.append(Step("", text=f"Since {cond}, hence the plastic neutral axis lies {where}."))
+    xf, mf = MP_FORMULA[case]
+    xs = {1: f"{n(a)} × {n(As)} / {n(beff)}",
+          2: f"{n(ds)} + ({n(aAs)} − {n(bds)}) / (2 × {n(bf)} × {n(a)})",
+          3: f"{n(ds)} + {n(tf)} + {{{n(a)} × ({n(As)} − 2 × {n(Af)}) − {n(bds)}}} / (2 × {n(a)} × {n(tw)})"}[case]
+    ms = {1: f"{n(As)} × {n(fy)} × ({n(dc)} + 0.5 × {n(ds)} − {n(lam, 2)} × {n(xu)}/2) / {n(gm, 2)}",
+          2: f"{n(fy)} × [{n(As)} × {{{n(dc)} + 0.5 × {n(ds)} × (1 − {n(lam, 2)})}} − {n(bf)} × ({n(xu)} − {n(ds)}) × {{{n(xu)} + (1 − {n(lam, 2)}) × {n(ds)}}}] / {n(gm, 2)}",
+          3: f"{n(fy)} × [{n(As)} × {{{n(dc)} + 0.5 × {n(ds)} × (1 − {n(lam, 2)})}} − 2 × {n(Af)} × {{0.5 × {n(tf)} + (1 − {n(lam, 2)}/2) × {n(ds)}}} − {n(tw)} × ({n(xu)} − {n(ds)} − {n(tf)}) × {{{n(xu)} + (1 − {n(lam, 2)}) × {n(ds)} + {n(tf)}}}] / {n(gm, 2)}"}[case]
+    steps += [Step("xu", xf, xs, xu, "mm", desc="from the top of the slab"),
+              Step("Mp", mf, ms + " × 10⁻⁶", cs["Mp"] / 1e6, "kNm")]
+    ok = lambda c: "Applicable" if c == case else "Not applicable"
+    table = [["Case", "Position of neutral axis", "Condition", "Values", "Status"],
+             ["1", "Within slab", "beff ds > a As", f"{n(bds)} {'>' if bds > aAs else '<'} {n(aAs)}", ok(1)],
+             ["2", "Within top flange of steel", "beff ds < a As < beff ds + 2a Af",
+              f"{n(bds)} < {n(aAs)} {'<' if aAs < lim2 else '>'} {n(lim2)}", ok(2)],
+             ["3", "Within web of steel", "beff ds + 2a Af < a As", f"{n(lim2)} {'<' if lim2 < aAs else '>'} {n(aAs)}", ok(3)]]
+    vals = {"As": (As, "mm2"), "Af": (Af, "mm2"), "beff": (beff, "mm"), "bf": (bf, "mm"), "ds": (ds, "mm"),
+            "tf": (tf, "mm"), "tw": (tw, "mm"), "αcc": (acc, ""), "γc": (gc, ""), "γm": (gm, ""), "fck": (fck, "MPa"),
+            "η": (eta, ""), "λ": (lam, ""), "fy": (fy, "MPa")}
+    return CalcRecord(
+        key="plastic_mp", title="Plastic moment of resistance, composite section", clause=cite("plastic_moment", "semi_compact_mp", "partial_factors"),
+        formula=mf, values=vals, result=cs["Mp"] / 1e6, unit="kNm", verdict=Verdict.INFO, result_sym="Mp",
+        note=f"Plastic neutral axis {where}, xu = {n(xu)} mm from the top of the slab. Composite class {ccls.label}. "
+             + ("As is the revised area with the ineffective web removed (IRC:22 Annex I.2)." if ctx.hole else ""),
+        basis="Sagging strength with full shear connection, IRC:22 Annex I.1.1 Table I.1 (IRC:SP:120 worked "
+              "example 7.2(C)). The top flange is restrained by the deck through connectors spaced to cl. 606.9, "
+              "so it is Class 1 (cl. 603.1.3(1)). For a Semi-Compact steel section, Annex I.2 uses the same "
+              "plastic method on the effective (revised) section. Concrete: 0.36 fck design block via "
+              "αcc/γc, λ = 0.8, η = 1.0 (fck < 60 MPa); steel fy/γm0.",
+        steps=steps, table=table,
+        sketch={"type": "pna", "beff": beff, "ds": ds, "haunch": dk.haunch, "bf": bf, "tf": tf, "tw": tw,
+                "dw": g.web_d, "bb": g.bottom[0].b, "tb": g.t_bottom, "xu": xu, "case": case})
+
+
 def run_flexure(ctx: Ctx) -> list[CalcRecord]:
     i, recs = ctx.inp, []
     sb = steel_bending(ctx)
@@ -190,6 +255,14 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                            "1.2 Ze fy/γm0 cap avoids irreversible deformation of a simply supported girder. A slender web is "
                            "first revised by removing its ineffective part, and the revised section is treated as "
                            "Semi-Compact (IRC:22 cl. 603.1.3(4)). fy is the least of the plates (IS 2062 Table 2, by thickness)."))
+    r0 = recs[-1]
+    r0.result_sym = "Md"
+    Md1, Md2 = sb["beta"] * sb["Zp"] * sb["fy"] / i.gamma_m0 / 1e6, 1.2 * sb["Ze"] * sb["fy"] / i.gamma_m0 / 1e6
+    r0.steps = [Step("βb", "βb = 1.0 (Plastic, Compact); Ze/Zp (Semi-Compact)",
+                     "1.0" if sb["beta"] == 1 else f"{n(sb['Ze'])} / {n(sb['Zp'])}", sb["beta"], ""),
+                Step("βb Zp fy/γm0", "βb × Zp × fy / γm0", f"{n(sb['beta'])} × {n(sb['Zp'])} × {n(sb['fy'])} / {n(i.gamma_m0, 2)} × 10⁻⁶", Md1, "kNm"),
+                Step("1.2 Ze fy/γm0", "1.2 × Ze × fy / γm0", f"1.2 × {n(sb['Ze'])} × {n(sb['fy'])} / {n(i.gamma_m0, 2)} × 10⁻⁶", Md2, "kNm"),
+                Step("Md", "Md = min(βb Zp fy/γm0, 1.2 Ze fy/γm0)", f"min({n(Md1)}, {n(Md2)})", sb["Md"] / 1e6, "kNm")]
     p = sb["ltb"]
     recs.append(info("ltb_mcr", "Elastic critical moment Mcr", ("ltb_mcr", "ltb_length"),
                      "Mcr = c1 π²EIy/(KL)² {[(K/Kw)² Iw/Iy + G It (KL)²/(π²EIy) + (c2yg − c3yj)²]^0.5 − (c2yg − c3yj)}",
@@ -212,6 +285,17 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                      basis="IRC:24 cl. 509.2.2: αLT = 0.49 for welded sections (0.21 rolled). The top flange is laterally "
                            "unsupported until the concrete hardens (IRC:SP:120 C.3.3.3.1), so the construction moment is "
                            "checked against the smaller of Md and the LTB strength."))
+    r1 = recs[-1]
+    r1.result_sym = "Md,LT"
+    lt = sb
+    bz = sb["beta"] * sb["Zp"] * sb["fy"]
+    r1.steps = [Step("λLT", "λLT = √(βb Zp fy / Mcr)", f"√({n(sb['beta'])} × {n(sb['Zp'])} × {n(sb['fy'])} / {n(sb['Mcr'])})", lt["lam_LT"], ""),
+                Step("αLT", "αLT = 0.49 (welded), 0.21 (rolled)", "", lt["alpha_LT"], ""),
+                Step("φLT", "φLT = 0.5 [1 + αLT (λLT − 0.2) + λLT²]", f"0.5 × [1 + {n(lt['alpha_LT'], 2)} × ({n(lt['lam_LT'])} − 0.2) + {n(lt['lam_LT'])}²]", lt["phi_LT"], ""),
+                Step("χLT", "χLT = 1 / [φLT + √(φLT² − λLT²)] ≤ 1.0", f"1 / [{n(lt['phi_LT'])} + √({n(lt['phi_LT'])}² − {n(lt['lam_LT'])}²)]" if lt["lam_LT"] >= 0.4 else "1.0 (λLT < 0.4)", lt["chi_LT"], ""),
+                Step("fbd", "fbd = χLT fy / γm0", f"{n(lt['chi_LT'])} × {n(sb['fy'])} / {n(i.gamma_m0, 2)}", lt["fbd"], "MPa"),
+                Step("Md,LT", "Md,LT = min(βb Zp fbd, Md)", f"min({n(sb['beta'])} × {n(sb['Zp'])} × {n(lt['fbd'])} × 10⁻⁶, {n(sb['Md'] / 1e6)})", sb["Md_LT"] / 1e6, "kNm")]
+    recs[-2].result_sym = "Mcr"
     rows = ctx.rows("Construction")
     if rows:
         r = governing(rows, "My")
@@ -244,25 +328,12 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                         abs(M), "kNm", min(hs["Mdv"], sb["Md_LT"] / 1e6), note=nt,
                         basis="Construction combination of IRC:6 Table B.3 on the steel section alone. Where V > 0.6 Vd "
                               "the moment capacity is reduced as IRC:24 cl. 509.2.1.3 and 510.2."))
+        recs[-1].result_sym, recs[-1].limit_sym = "M", ("Mdv" if hs["high"] else "Md,LT")
     cs = composite_strength(ctx)
     ccls = composite_class(ctx)
     semi = ccls is SectionClass.SEMI_COMPACT
     cname = {1: "within the slab", 2: "within the top flange", 3: "within the web"}[cs["case"]]
-    recs.append(info("plastic_mp", "Plastic moment of resistance, composite section", ("plastic_moment", "semi_compact_mp", "partial_factors"),
-                     ["Mp = As fy (dc + 0.5ds − λxu/2)/γm",
-                      "Mp = fy[As{dc + 0.5ds(1 − λ)} − bf(xu − ds){xu + (1 − λ)ds}]/γm",
-                      "Mp = fy[As{dc + 0.5ds(1 − λ)} − 2Af{0.5tf + (1 − λ/2)ds} − tw(xu − ds − tf){xu + (1 − λ)ds + tf}]/γm"][cs["case"] - 1],
-                     {"As": (cs["As"], "mm2"), "Af": (cs["Af"], "mm2"), "beff": (ctx.deck.b_eff, "mm"), "ds": (ctx.deck.t, "mm"),
-                      "dc": (cs["dc"], "mm"), "fy": (ctx.fy_min, "MPa"), "fck": (ctx.fck, "MPa"), "a": (cs["a"], ""),
-                      "xu": (cs["xu"], "mm")},
-                     cs["Mp"] / 1e6, "kNm",
-                     note=f"Plastic neutral axis {cname} (Table I.1 case {cs['case']}). Composite class {ccls.label}. "
-                          + ("As is the revised area with the ineffective web removed (Annex I.2)." if ctx.hole else ""),
-                     basis="Sagging strength with full shear connection, IRC:22 Annex I.1.1 Table I.1 (IRC:SP:120 worked "
-                           "example 7.2(C)). The top flange is restrained by the deck through connectors spaced to cl. 606.9, "
-                           "so it is Class 1 (cl. 603.1.3(1)). For a Semi-Compact steel section, Annex I.2 uses the same "
-                           "plastic method on the effective (revised) section. Concrete: 0.36 fck design block via "
-                           "αcc/γc, λ = 0.8, η = 1.0 (fck < 60 MPa); steel fy/γm0."))
+    recs.append(plastic_mp_record(ctx, cs, ccls))
     Ze_c = min(ctx.short.Zbot, ctx.short.Ztop_girder)
     Ze_fy_c = Ze_c * ctx.fy_min / i.gamma_m0 / 1e6
     for ctype in ("ULS", "Seismic"):
@@ -296,4 +367,15 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                               "Plastic/Compact: Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0 with β = (2V/Vd − 1)² and Mfd the "
                               "plastic strength without the shear area (web); Semi-Compact: Mdv = Ze fy/γm0, with Ze the "
                               "elastic modulus of the whole (short-term composite) section at the steel fibre."))
+        rc = recs[-1]
+        rc.result_sym, rc.limit_sym = "M", ("Mdv" if hs["high"] else "Md")
+        rc.steps = [Step("Md", "Md = Mp (plastic moment of resistance above)", "", Md, "kNm"),
+                    Step("0.6 Vd", "0.6 × Vd", f"0.6 × {n(Vd)}", 0.6 * Vd, "kN"),
+                    Step("", text=(f"V = {n(V)} kN ≤ 0.6 Vd = {n(0.6 * Vd)} kN, hence no reduction of moment capacity for shear."
+                                   if not hs["high"] else f"V = {n(V)} kN > 0.6 Vd = {n(0.6 * Vd)} kN, hence high shear."))]
+        if hs["high"] and not semi:
+            rc.steps += [Step("β", "β = (2V/Vd − 1)²", f"(2 × {n(V)} / {n(Vd)} − 1)²", hs["beta"], ""),
+                         Step("Mdv", "Mdv = Md − β (Md − Mfd) ≤ 1.2 Ze fy/γm0", f"{n(Md)} − {n(hs['beta'])} × ({n(Md)} − {n(cs['Mfd'] / 1e6)})", hs["Mdv"], "kNm")]
+        elif hs["high"]:
+            rc.steps += [Step("Mdv", "Mdv = Ze fy / γm0 (Semi-Compact)", f"{n(Ze_c)} × {n(ctx.fy_min)} / {n(i.gamma_m0, 2)} × 10⁻⁶", hs["Mdv"], "kNm")]
     return recs

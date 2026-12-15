@@ -419,13 +419,36 @@ function compCard(r, stages) {
     ${p.Ztop_deck ? `<div class="kpi"><div class="k">Z top of deck</div><div class="v">${fnum(p.Ztop_deck, 'mm3')}<small>mm³</small></div></div>` : ''}</div>`;
   return `<div class="card"><h2>${icon('props', 18)} ${S.resView === 'revised' ? 'Revised section' : 'Section'} properties, part by part ${tabs}<span class="grow"></span><span class="hint">y from the bottom of steel${st.name.startsWith('Composite') ? '; slab b<sub>eff</sub>/m, IRC:22-2015 cl. 603.1, 603.2.1, 604.3' : ''}</span></h2>${tbl}${res}</div>`;
 }
+function pnaSvg(k) {
+  const D = k.ds + k.haunch + k.tf + k.dw + k.tb, W = 780, H = 230, sx = 300 / k.beff, sy = 190 / D, x0 = 170, y0 = 18;
+  const r = (x, y, w, h, c) => `<rect x="${x0 + x * sx}" y="${y0 + y * sy}" width="${Math.max(w * sx, 1.5)}" height="${Math.max(h * sy, 1.5)}" fill="${c}" stroke="#33475B" stroke-width=".6"/>`;
+  const yb = k.ds + k.haunch, yw = yb + k.tf, yf = yw + k.dw, yx = y0 + k.xu * sy;
+  return `<svg class="pna" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` + r(0, 0, k.beff, k.ds, '#D9DDE3')
+    + r((k.beff - k.bf) / 2, yb, k.bf, k.tf, '#4A90D9') + r((k.beff - k.tw) / 2, yw, k.tw, k.dw, '#4A90D9') + r((k.beff - k.bb) / 2, yf, k.bb, k.tb, '#4A90D9')
+    + `<line x1="${x0 - 30}" x2="${x0 + 330}" y1="${yx}" y2="${yx}" stroke="#d70015" stroke-dasharray="6 4" stroke-width="1.6"/>`
+    + `<text x="${x0 + 336}" y="${yx + 4}" font-size="12" fill="#d70015">PNA, xu = ${fnum(k.xu)} mm (Case ${k.case})</text>`
+    + `<text x="${x0 + 150}" y="${y0 - 5}" font-size="11" text-anchor="middle" fill="#6b7280">beff = ${fnum(k.beff)}</text>`
+    + `<text x="${x0 - 8}" y="${y0 + k.ds * sy / 2 + 4}" font-size="11" text-anchor="end" fill="#6b7280">ds = ${fnum(k.ds)}</text></svg>`;
+}
 function recHtml(rec) {
   const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : rec.verdict === 'WARNING' ? '<span class="pill warn">WARNING</span>' : '<span class="pill info">INFO</span>';
-  const vals = rec.values.map(([k, v, un]) => `${esc(k)} = <b>${fnum(v)}</b> ${esc(u(un))}`).join(' &nbsp;·&nbsp; ');
   const util = rec.limit ? Math.min(rec.result / rec.limit, 1.4) : null;
+  const d = rec.desc || {};
+  const inputs = rec.values.length ? `<table class="wk"><tbody>${rec.values.map(([k, v, un]) => `<tr><td class="ds">${esc(d[k] || '')}</td><td class="sy">${esc(k)}</td><td class="eq">=</td><td class="vl"><b>${fnum(v)}</b></td><td class="un">${esc(u(un))}</td></tr>`).join('')}</tbody></table>` : '';
+  const rhs = (sym, f) => sym && f.startsWith(sym + ' =') ? f.slice(sym.length + 2).trim() : f;
+  const steps = (rec.steps || []).length ? `<table class="wk steps"><tbody>${rec.steps.map((st) => {
+    if (st.text) return `<tr><td colspan="3" class="tx">${esc(st.text)}</td></tr>`;
+    const lines = [rhs(st.sym, st.formula)]; if (st.subst && st.subst !== lines[0]) lines.push(st.subst);
+    const rows = lines.filter(Boolean).map((l, k) => `<tr><td class="sy">${k ? '' : esc(st.sym)}</td><td class="eq">=</td><td>${esc(l)}</td></tr>`);
+    if (st.value != null) rows.push(`<tr><td class="sy">${rows.length ? '' : esc(st.sym)}</td><td class="eq">=</td><td><b>${fnum(st.value)}</b> ${esc(u(st.unit))}${st.desc ? ` <span class="mut">${esc(st.desc)}</span>` : ''}</td></tr>`);
+    return rows.join('');
+  }).join('')}</tbody></table>` : `<div class="fm">${esc(rec.formula).split(';').map((x) => x.trim()).filter(Boolean).join('<br>')}</div>`;
+  const tbl = (rec.table || []).length ? `<table class="tbl cases"><thead><tr>${rec.table[0].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rec.table.slice(1).map((r) => `<tr class="${r[r.length - 1].startsWith('Applicable') ? 'app' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+  const [rs, ls] = rec.syms || ['Result', 'Capacity'];
+  const res = `${esc(rs)} = <b>${fnum(rec.result)}</b> ${esc(u(rec.unit))}` + (rec.limit != null ? ` &nbsp;${rec.result <= rec.limit ? '≤' : '>'}&nbsp; ${esc(ls)} = <b>${fnum(rec.limit)}</b> ${esc(u(rec.unit))}${rec.limit ? ` &nbsp; ratio ${(rec.result / rec.limit).toFixed(2)}` : ''}` : '');
   return `<div class="rec"><div class="rh">${pill}<span class="rt">${esc(rec.title)}</span><span class="grow"></span><span class="cl">${esc(rec.clause)}</span></div>
-    <div class="fm">${esc(rec.formula)}</div><div class="vals">${vals}</div>
-    <div class="vals" style="margin-top:4px">Result <b style="color:var(--fg)">${fnum(rec.result)} ${esc(u(rec.unit))}</b>${rec.limit != null ? ` &nbsp; limit ${fnum(rec.limit)}` : ''}</div>
+    ${inputs}${steps}${tbl}${rec.sketch && rec.sketch.type === 'pna' ? pnaSvg(rec.sketch) : ''}
+    <div class="resline v-${rec.verdict.replace(' ', '')}">${res} ${pill}</div>
     ${util != null ? `<div class="bar"><i class="${rec.verdict === 'INFO' ? 'info' : rec.verdict === 'WARNING' ? 'warn' : util > 1 ? 'over' : ''}" style="width:${Math.min(util, 1) * 100}%"></i></div>` : ''}
     ${rec.note ? `<div class="note${rec.verdict === 'WARNING' ? ' warn' : ''}">${rec.verdict === 'WARNING' ? icon('warn', 14) + ' ' : ''}${esc(rec.note)}</div>` : ''}
     ${rec.basis ? `<div class="basis"><b>Why</b> ${esc(rec.basis)}</div>` : ''}</div>`;
