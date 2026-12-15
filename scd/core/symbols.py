@@ -86,7 +86,7 @@ BY_MODULE: dict[str, dict[str, str]] = {
                         "Z": "Zone factor (IRC:6 Table 19)", "I": "Importance factor (IRC:6 Table 20)",
                         "Sa/g": "Spectral acceleration coefficient", "Ah": "Horizontal seismic coefficient",
                         "W": "Seismic weight of the superstructure", "LL transverse": "Live load considered in the transverse direction",
-                        "Fh long": "Longitudinal seismic force", "Fh": "Seismic force on the span", "γ": "Load factor, seismic combination",
+                        "Fh long": "Longitudinal seismic force", "Fh trans": "Transverse seismic force", "Fh": "Seismic force on the span", "γ": "Load factor, seismic combination",
                         "stoppers": "Number of stoppers", "D": "Overall depth of stopper", "Mdv": "Design bending strength reduced for high shear"},
     "welds": {"s": "Weld size (leg)", "I": "Moment of inertia of the section"},
 }

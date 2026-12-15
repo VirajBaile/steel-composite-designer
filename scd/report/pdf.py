@@ -172,7 +172,7 @@ def _inputs_table(d, keys) -> Table:
             rows.append([label, str(v), ""])
         else:
             shown = v / factor
-            rows.append([label, f"{shown:,.{dec}f}", (unit or "-").replace("²", "2").replace("³", "3")])
+            rows.append([label, f"{shown:,.{dec}f}", _u(unit or "-") or "-"])
     return _table(rows, [95 * mm, 35 * mm, 25 * mm])
 
 
@@ -419,7 +419,7 @@ def record_block(rec: CalcRecord) -> list:
     if rec.note:
         out.append(Paragraph(f"<i>Note:</i> {_esc(rec.note)}", BODY))
     if rec.basis:
-        out.append(Paragraph(f"<i>Basis:</i> {_esc(rec.basis)}", SMALL))
+        out.append(Paragraph(f"<i>Basis:</i> {_rl(symfmt.text(rec.basis))}", SMALL))
     out.append(Spacer(1, 5 * mm))
     small = len(rec.values) + 2 * len(rec.steps) < 40 and not rec.sketch
     return [KeepTogether(out)] if small else out
@@ -737,6 +737,8 @@ def _loc_table(recs_by_loc: dict) -> Table:
             body.append([ls, any_r.unit] + [fnum(recs_by_loc[l].limit) for l in locs])
         body.append(["Ratio", "-"] + [f"{recs_by_loc[l].utilisation:.2f}" if recs_by_loc[l].utilisation is not None else "-" for l in locs])
         body.append(["Status", "-"] + [recs_by_loc[l].verdict.value for l in locs])
+    if not body:
+        return Spacer(1, 0)
     loc_w = (172 - 10 - 40 - 14) / max(len(locs), 1)
     rows = [[Paragraph("<b>S. No.</b>", CELLC), Paragraph("<b>Component</b>", CELLC), Paragraph("<b>Unit</b>", CELLC)]
             + [Paragraph(f"<b>{_esc(l)}</b>", CELLC) for l in locs]]

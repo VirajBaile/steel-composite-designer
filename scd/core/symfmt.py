@@ -20,7 +20,7 @@ TOKEN = re.compile(r"(?<![\w&#])([A-Za-zα-ωΑ-Ω])([a-z0-9]{1,4}(?:,[A-Za-z]{1
 COMMON = {"fy", "fu", "fyw", "fyf", "fck", "fcd", "fbd", "fub", "fwd", "γm0", "γm1", "γmw", "γmb", "γmf", "γmv", "γm", "γc",
           "Vd", "Vp", "Vcr", "Vn", "Vsd", "Vnsf", "Vdsf", "Md", "Mdv", "Mp", "Mcr", "Mfd", "Mu", "Qu", "Qr", "Zp", "Ze", "Zpz",
           "tw", "tf", "bf", "beff", "ds", "dc", "xu", "yt", "yc", "Fq", "Fqd", "Fd", "Fh", "Ah", "As", "Af", "Av", "Ae", "An",
-          "Ag", "Iw", "Lw", "λLT", "αLT", "φLT", "χLT", "Md,LT", "τb", "τcr", "fb", "fe", "fa", "fp", "Tdn", "Tdg", "Tdb"}
+          "Ag", "Iw", "Lw", "Fc", "CD", "Vb", "wo", "wi", "Fh,long", "Fh,trans", "Fh", "Pz", "Pf", "Iy", "Iz", "It", "Iw", "Mcr", "Ky", "Kz", "LLT", "ry", "hf", "tp", "Asp", "Pz(33)", "λLT", "αLT", "φLT", "χLT", "Md,LT", "τb", "τcr", "fb", "fe", "fa", "fp", "Tdn", "Tdg", "Tdb"}
 
 
 def sub(text: str, only: set[str] | None = None) -> str:
@@ -30,7 +30,10 @@ def sub(text: str, only: set[str] | None = None) -> str:
         if tok in WORDS or (only is not None and tok not in only):
             return tok
         return f"{m.group(1)}<sub>{m.group(2)}</sub>"
-    return TOKEN.sub(rep, text)
+    out = TOKEN.sub(rep, text)
+    if only is None or "CD" in only:
+        out = re.sub(r"(?<![\w>])CD(?!\w)", "C<sub>D</sub>", out)
+    return out
 
 
 def symbols_of(rec) -> set[str]:
@@ -93,7 +96,7 @@ def unit(u: str) -> str:
 
 
 def fml(text: str, syms: set[str]) -> str:
-    return sub(_sci_text(esc(text)), syms)
+    return sub(_sci_text(esc(text)).replace(" x ", " × "), syms)
 
 
 def formula_lines(rec) -> list[str]:
@@ -129,7 +132,7 @@ def sample(rec) -> list[dict]:
         rows.append({"sym": sub(esc(st.sym), syms | _own(st.sym)), "parts": [p for p in parts if p]})
     if not rec.steps and rs not in rec.values and not (rec.limit is None and rs in WORDS | {"Result"}):
         first = str(rec.formula or "").split(";")[0].strip()
-        first = first.split("≤")[0].split("≥")[0].strip()
+        first = re.split(r",\s+[^\s,=]+ =", first.split("≤")[0].split("≥")[0])[0].strip()
         parts = [fml(_rhs(rs, first), syms)] if first.startswith(rs + " =") else []
         rows.append({"sym": sub(esc(rs), syms | {rs}), "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})
     if rec.limit is not None:

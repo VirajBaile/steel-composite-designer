@@ -80,7 +80,7 @@ def run_stoppers(inp, design, grade: str) -> dict[str, list[CalcRecord]]:
     head = info("st_force", "Seismic force on the span", ("seismic_coeff", "seismic_restrainer"),
                 "Ah = (Z/2)(Sa/g) I; Fh,long = Ah W; Fh,trans = Ah (W + LL)",
                 {"Z": (inp.st_Z, ""), "Sa/g": (inp.st_Sa_g, ""), "I": (inp.st_I, ""), "Ah": (sf["Ah"], ""), "W": (inp.st_W, "kN"),
-                 "LL transverse": (inp.st_LL, "kN"), "Fh long": (sf["long"], "kN")}, sf["trans"], "kN",
+                 "LL transverse": (inp.st_LL, "kN"), "Fh long": (sf["long"], "kN"), "Fh trans": (sf["trans"], "kN")}, sf["trans"], "kN",
                 basis="IRC:6-2017 cl. 219.5.1 horizontal seismic coefficient without the response reduction factor, since "
                       "a stopper must stay elastic (cl. 219.10 seismic restrainers). Sa/g = 2.5 (plateau) as the design "
                       "note's 'Max' option; 20 percent of the live load in the transverse direction only.")

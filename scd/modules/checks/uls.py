@@ -61,7 +61,7 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                            "note; this is conservative for Vp. The IRC:SP:120 worked example 7.2(B) uses the full web; set "
                            "'Shear area on the revised web' to 0 in Check Inputs to follow it."))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
-                     "Kv; τcr,e = Kv π² E / [12(1-μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
+                     "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1-μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
                       "λw": (s["lam_w"], ""), "τb": (s["tau_b"], "MPa")},
                      s["Vd_cr"] / 1e3, "kN",

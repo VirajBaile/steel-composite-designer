@@ -344,3 +344,8 @@ details.why summary{cursor:pointer;color:var(--cap)}
 .figc svg.pna rect{stroke:var(--fg2)}
 .dark .figc svg.pna text.na{fill:#ff7a85}
 .dark .figc svg.pna line.na{stroke:#ff7a85}
+/* v0.9.5: the ribbon never widens the window; module buttons wrap their names */
+#ribbon{max-width:100vw;min-width:0;overflow:hidden}
+.rpanel{max-width:100vw}
+.rpanel .tb span{white-space:normal;max-width:88px;text-align:center;line-height:1.15}
+.rpanel .tb{height:auto;min-height:54px;padding:2px 4px}

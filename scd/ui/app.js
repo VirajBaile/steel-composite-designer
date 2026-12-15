@@ -9,7 +9,7 @@ function fnum(v, unit) {
   if (Math.abs(v) >= 100) return f0(v);
   return Number(v.toFixed(Math.abs(v) < 1 ? 4 : 2)).toLocaleString('en-US', {maximumFractionDigits: 4});
 }
-const UNIT = {mm2: 'mm²', mm3: 'mm³', mm4: 'mm⁴', '-': ''};
+const UNIT = {mm2: 'mm²', mm3: 'mm³', mm4: 'mm⁴', mm6: 'mm⁶', '-': ''};
 const u = (x) => UNIT[x] ?? (x ? String(x).replace(/m([234])\b/g, (_, d) => 'm' + '²³⁴'[d - 2]) : '');
 
 const S = {meta: null, st: null, page: 'welcome', tab: 'home', resSec: null, resView: 'revised', resStage: 0, errors: {}};
@@ -626,12 +626,12 @@ function critHtml(num, g, allLocs) {
     body.push(['Ratio', '-', ...locs.map((l) => g[l].utilisation != null ? g[l].utilisation.toFixed(2) : '-')]);
     body.push(['Status', '-', ...locs.map((l) => `<span class="st-${g[l].verdict.replace(' ', '')}">${g[l].verdict}</span>`)]);
   }
-  const tbl = `<table class="tbl sno"><thead><tr><th>S. No.</th><th>Component</th><th>Unit</th>${locs.map((l) => `<th class="${l === sl ? 'sel' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
+  const tbl = !body.length ? '' : `<table class="tbl sno"><thead><tr><th>S. No.</th><th>Component</th><th>Unit</th>${locs.map((l) => `<th class="${l === sl ? 'sel' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
     + body.map((r, k) => `<tr><td>${k + 1}</td>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   const notes = {};
   locs.forEach((l) => { if (g[l].note) (notes[g[l].noteh || esc(g[l].note)] = notes[g[l].noteh || esc(g[l].note)] || []).push(l); });
   const nt = Object.entries(notes).map(([n, at]) => `<div class="cnote"><i>Note${locs.length > 1 ? (at.length === locs.length ? ' (all locations)' : ` (${at.map(esc).join(', ')})`) : ''}:</i> ${n}</div>`).join('');
-  const why = rec.basis ? `<details class="why"><summary>Basis of this check</summary>${esc(rec.basis)}</details>` : '';
+  const why = rec.basis ? `<details class="why"><summary>Basis of this check</summary>${rec.basish || esc(rec.basis)}</details>` : '';
   return `<div class="crit">${head}${sample}${t1}${fig}${tbl}${nt}${why}</div>`;
 }
 

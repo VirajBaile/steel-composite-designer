@@ -47,3 +47,17 @@ def test_high_shear_stopper_compares_with_mdv():
 def test_pdf_numbers_have_no_e_notation():
     from scd.report.pdf import fnum
     assert "E" not in fnum(5.1767e7, "mm3") and "10⁷" in fnum(5.1767e7, "mm3")
+
+
+def test_narrative_record_has_no_empty_table_and_shear_formula_is_complete():
+    from scd.app.session import record_dict
+    r = run_checks(Project.default())
+    recs = r.results["uls_shear"]["End span"]
+    kv = next(x for x in recs if x.key == "shear_buckling")
+    assert symfmt.formula_lines(kv)[0].startswith("K<sub>v</sub> = 5.35")
+    d = record_dict(next(x for x in recs if x.key == "shear_end_panel"), "uls_shear")
+    assert "basish" in d and "titleh" in d
+
+
+def test_drag_coefficient_and_multiply_sign():
+    assert symfmt.fml("γw x Pz G CD h s", {"γw", "Pz", "CD"}) == "γ<sub>w</sub> × P<sub>z</sub> G C<sub>D</sub> h s"
