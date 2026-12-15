@@ -554,8 +554,9 @@ const FMAP = [
 ];
 let tForces = null;
 const FD = () => S.fd || (S.fd = JSON.parse(JSON.stringify(S.st.project.forces)));
-const fLocIdx = () => S.page.startsWith('forces:') ? +S.page.slice(7) : -1;
+const fLocIdx = () => S.page.startsWith('forces:') ? +S.page.slice(7) : S.page === 'forces' ? Math.min(S.floc || 0, FD().locations.length - 1) : -1;
 const fNum = (v) => v === 0 ? '' : String(Number(v.toFixed(3)));
+const fFilledAll = () => FD().locations.reduce((a, l) => a + fFilled(l), 0);
 const fFilled = (loc) => FTYPES.reduce((a, t) => a + (loc.combos[t] || []).filter((r) => FC.some((c) => r[c] !== 0)).length, 0);
 
 function pForcesHome() {
@@ -570,12 +571,15 @@ function pForcesHome() {
   return head('forces', 'Design forces', 'Module 3 · Section forces from your global analysis, per location and load combination',
       `<button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template…</button><button class="tbtn prim" data-cmd="fImport">${icon('import', 16)} Import from Excel…</button>`)
     + fWarn(w)
+    + (S.st.forces_note ? `<div class="banner">${icon('warn', 18)}<div><b>Placeholder forces</b>${esc(S.st.forces_note)}</div></div>` : '')
     + `<div class="card"><h2>${icon('forces', 18)} Enter the forces <span class="hint">three ways, use any mix</span></h2>
       <div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
-        <div class="note"><b>1 · Type them in</b><br>Open a location below; each combination type has its own table.</div>
+        <div class="note"><b>1 · Type them in</b><br>Pick a location just below; each combination type, including Construction stage (bare steel), has its own table.</div>
         <div class="note"><b>2 · Copy and paste</b><br>Copy a block of rows from Excel, Midas, SOFiSTiK or LUSAS, click the first cell of a table, Ctrl+V.</div>
         <div class="note"><b>3 · Import a workbook</b><br><a href="#" data-cmd="fTemplate">Excel template</a>, fill one sheet per location, then <a href="#" data-cmd="fImport">Import</a>.</div></div>
-      <div class="chips" style="margin-top:12px">${f.locations.map((l, i) => `<button class="tbtn prim" data-go="forces:${i}">${icon('location', 16)} ${esc(l.name)} · ${fFilled(l)} rows</button>`).join('')}</div></div>`
+      <div class="frow" style="margin-top:12px"><b>Location:</b> <span class="seg">${f.locations.map((l, i) => `<button data-fsel="${i}" class="${i === fLocIdx() ? 'on' : ''}">${esc(l.name)} · ${fFilled(l)}</button>`).join('')}</span>
+        <span class="grow"></span><button class="tbtn" data-cmd="fPlaceholder">${icon('excel', 16)} Fill with PP83-PP84 Excel forces</button></div></div>`
+    + (f.locations.length ? fEditor(fLocIdx()) : '<div class="empty">No locations yet. Add one below.</div>')
     + `<div class="card"><h2>${icon('axes', 18)} Our sign convention <span class="hint">read this once, then map your software's output to it</span></h2>
       <div class="sketch">${SK.forces3d()}</div>
       <div class="grid2" style="grid-template-columns:1.6fr 1fr;align-items:start;margin-top:10px"><div>${map}</div>
@@ -596,6 +600,13 @@ function fRowHtml(t, i, r, removable) {
 function pForcesLoc(i) {
   const f = FD(), l = f.locations[i];
   if (!l) return '<div class="empty">Location not found.</div>';
+  return head('location', `Forces at ${esc(l.name)}`, 'Module 3 · One row is one combination: all six forces act together',
+      `<span class="seg">${f.locations.map((x, k) => `<button data-go="forces:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`)
+    + fWarn(S.st.forces_warnings || []) + fEditor(i);
+}
+function fEditor(i) {
+  const f = FD(), l = f.locations[i];
+  if (!l) return '<div class="empty">Location not found.</div>';
   const secs = Object.keys(S.st.project.sections);
   const hdr = `<tr><th class="nm">Combination</th>${FC.map((c) => `<th>${c} <span class="u">${FUNIT[c]}</span></th>`).join('')}<th class="x"></th></tr>`;
   const blocks = FTYPES.map((t) => {
@@ -604,10 +615,7 @@ function pForcesLoc(i) {
       + rows.map((r, k) => fRowHtml(t, k, r, true)).join('') + '</tbody>';
   }).join('');
   const perm = `<table class="tbl ftbl"><thead>${hdr}</thead><tbody>${fRowHtml('perm_steel', 0, l.perm_steel, false).replace(/data-fc="perm_steel\.0\.name"/, 'data-fc="perm_steel.0.name" readonly')}${fRowHtml('perm_long', 0, l.perm_long, false).replace(/data-fc="perm_long\.0\.name"/, 'data-fc="perm_long.0.name" readonly')}</tbody></table>`;
-  return head('location', `Forces at ${esc(l.name)}`, 'Module 3 · One row is one combination: all six forces act together',
-      `<span class="seg">${f.locations.map((x, k) => `<button data-go="forces:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`)
-    + fWarn(S.st.forces_warnings || [])
-    + `<div class="card"><div class="frow">
+  return `<div class="card"><h2>${icon('location', 18)} Forces at ${esc(l.name)} <span class="hint">one row is one combination: all six forces act together</span></h2><div class="frow">
         <div class="field" style="margin:0"><label>Section at this location</label><div class="inp"><select data-floc="section">${secs.map((s) => `<option${s === l.section ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
         <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
         <span class="grow"></span><button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template</button><button class="tbtn" data-cmd="fImport">${icon('import', 16)} Import from Excel</button><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
@@ -691,11 +699,12 @@ function bindForces() {
     await pushForces(true); page();
   }));
   c.querySelectorAll('[data-fadd]').forEach((el) => el.onclick = async () => {
-    const rows = FD().locations[fLocIdx()].combos[el.dataset.fadd];
+    const cb = FD().locations[fLocIdx()].combos, rows = (cb[el.dataset.fadd] ||= []);
     rows.push({name: `Comb ${rows.length + 1}`, N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0});
     await pushForces(true); page();
     const last = $(`[data-fc="${el.dataset.fadd}.${rows.length - 1}.N"]`); if (last) last.focus();
   });
+  c.querySelectorAll('[data-fsel]').forEach((el) => el.onclick = () => { S.floc = +el.dataset.fsel; page(); });
   c.querySelectorAll('[data-fdel]').forEach((el) => el.onclick = async () => {
     const [t, i] = el.dataset.fdel.split('.'); FD().locations[fLocIdx()].combos[t].splice(+i, 1);
     await pushForces(true); page();
@@ -726,6 +735,11 @@ Object.assign(CMD, {
     const path = await pickPath('xlsx', (S.st.project.info.structure || 'Design') + ' forces.xlsx'); if (!path) return;
     const r = await api('forces_template', {path});
     r.ok ? toast('Excel template written: ' + esc(r.path) + '. Fill it in and use Import.') : toast(esc(r.error), 'bad');
+  },
+  async fPlaceholder() {
+    if (fFilledAll() && !(await modal({title: 'Replace the forces?', text: 'Every location is replaced by the PP83-PP84 Excel forces (End span, Splice I, Splice II, Mid span).', ok: 'Replace', danger: true}))) return;
+    await api('fill_placeholder_forces'); S.fd = null; await refresh(); S.floc = 0; go('forces', 'forces');
+    toast('PP83-PP84 Excel forces filled in as placeholders.');
   },
   async fImport() {
     const path = await pickPath('xlsx_open'); if (!path) return;

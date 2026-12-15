@@ -212,3 +212,25 @@ def test_meta_lists_check_modules_ready():
     m = Session().meta()
     ready = [x["number"] for x in m["modules"] if x["ready"]]
     assert ready == list(range(1, 16)) and m["check_groups"]
+
+
+def test_empty_forces_get_excel_placeholders_on_open(tmp_path):
+    from scd.project.model import default_forces
+    s = Session()
+    s.project.forces = default_forces(s.project.sections)
+    out = tmp_path / "empty.sbd"
+    s.save(str(out))
+    s2 = Session()
+    assert s2.open(str(out))["ok"]
+    f = s2.project.forces
+    assert sum(1 for l in f.locations for t in l.combos for r in l.combos[t] if r.My) > 0
+    assert any(l.combos["Construction"] and l.combos["Construction"][0].My for l in f.locations)
+    assert "placeholder" in s2.state()["forces_note"].lower()
+
+
+def test_fill_placeholder_forces_on_request():
+    from scd.project.model import default_forces
+    s = Session()
+    s.project.forces = default_forces(s.project.sections)
+    r = s.fill_placeholder_forces()
+    assert not r["errors"] and [l.name for l in s.project.forces.locations] == ["End span", "Splice I", "Splice II", "Mid span"]

@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import math
 import dataclasses
+from scd.modules.forces.pp83 import placeholder_forces
 from pathlib import Path
 
 from scd import APP_NAME, __version__
@@ -31,6 +32,11 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "pp83_84a.sbd"
 PLANNED: list[tuple[str, str]] = []   # every planned module of the I-girder is built (v0.8.0)
 
 
+def _forces_empty(f) -> bool:
+    rows = [r for l in f.locations for t in l.combos for r in l.combos[t]] + [r for l in f.locations for r in (l.perm_steel, l.perm_long)]
+    return not any(getattr(r, c) for r in rows for c in ("N", "Vy", "Vz", "Mx", "My", "Mz"))
+
+
 def _fin(x):
     """JSON has no Infinity or NaN: send null instead."""
     return x if not isinstance(x, float) or math.isfinite(x) else None
@@ -53,6 +59,7 @@ class Session:
         self.path: Path | None = None
         self.dirty = False
         self.last_run: dict | None = None
+        self.forces_note = ""
 
     # ----- reading
     def meta(self) -> dict:
@@ -78,7 +85,7 @@ class Session:
                             "forces": p.forces.to_dict(), "checks": p.checks.to_dict()},
                 "deck": dataclasses.asdict(p.deck), "derived": self._derived(),
                 "previews": {k: self._preview(g) for k, g in p.sections.items()},
-                "forces_warnings": p.forces.warnings(),
+                "forces_warnings": p.forces.warnings(), "forces_note": self.forces_note,
                 "path": str(self.path) if self.path else None, "dirty": self.dirty,
                 "results": self.last_run}
 
@@ -263,7 +270,26 @@ class Session:
         except io.ProjectFileError as e:
             return {"ok": False, "error": str(e)}
         self.project, self.path, self.dirty, self.last_run = p, Path(path), False, None
+        self.forces_note = ""
+        if _forces_empty(p.forces):
+            self._placeholders()
+            self.forces_note = ("This file had no design forces, so the PP83-PP84 Excel forces were filled in as "
+                                "placeholders. Replace them with your own, then save.")
         return {"ok": True}
+
+    def _placeholders(self) -> None:
+        secs = list(self.project.sections)
+        f = placeholder_forces()
+        for loc in f.locations:                  # keep the placeholder on sections this project has
+            if loc.section not in self.project.sections:
+                loc.section = secs[0] if loc.section == "End" else secs[-1]
+        self.project.forces = f
+        self._changed()
+
+    def fill_placeholder_forces(self) -> dict:
+        self._placeholders()
+        self.forces_note = "The PP83-PP84 Excel forces were filled in as placeholders."
+        return {"errors": [], "warnings": self.project.forces.warnings()}
 
     def open_example(self) -> dict:
         r = self.open(str(EXAMPLE))

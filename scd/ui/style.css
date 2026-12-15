@@ -287,3 +287,7 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .rec .basis b{color:var(--fg);margin-right:4px}
 .basis-t{width:100%;table-layout:fixed} .basis-t td,.basis-t th{white-space:normal;text-align:left;vertical-align:top;font-size:12.5px;line-height:1.45} .basis-t td:nth-child(4),.basis-t th:nth-child(4){width:110px;text-align:center}
 .basis-t th:nth-child(1){width:28%} .basis-t th:nth-child(2){width:20%}
+.ftbl{width:100%;table-layout:fixed}
+.ftbl tr.fth td{white-space:normal}
+.ftbl td.nm input{min-width:0}
+.ftbl input{min-width:0}

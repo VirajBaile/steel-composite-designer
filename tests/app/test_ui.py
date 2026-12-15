@@ -189,3 +189,15 @@ def test_modules_11_to_15_pages(page):
     assert "Splice details used: set 2" in pg.inner_text(".page")
     pg.evaluate("go('chk:inputs')")
     assert "Splice II: bottom flange" in pg.inner_text(".page")
+
+
+def test_forces_home_page_has_entry_tables(page):
+    pg, app, _ = page
+    pg.evaluate("go('forces')")
+    pg.wait_for_selector(".ftbl")
+    txt = pg.inner_text(".page")
+    assert "Construction stage (bare steel)" in txt and "Our sign convention" in txt
+    pg.click("[data-fsel='3']")                              # pick Mid span on the same page
+    pg.fill("[data-fc='Construction.0.My']", "4321")
+    pg.wait_for_timeout(800)
+    assert app.session.project.forces.locations[3].combos["Construction"][0].My == 4321
