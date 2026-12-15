@@ -275,7 +275,7 @@ def _web_revision(r: SectionReport) -> list:
         return []
     fyw = r.class_table.summary[1].fy
     rows = [["Item", "Working", "Value"],
-            ["Limit for Semi-Compact web", f"126 e = 126 x (250/{fyw:g})^0.5", f"{w.limit_ratio:.2f}"],
+            ["Limit for Semi-Compact web", f"126 ε = 126 × √(250/{fyw:g})", f"{w.limit_ratio:.2f}"],
             ["Web depth limit for Semi-Compact", f"126 e tw = {w.limit_ratio:.2f} x {w.tw:g}", f"{w.limit_depth:,.1f} mm"],
             ["Ineffective excess width of web", f"d - 126 e tw = {w.d:,.1f} - {w.limit_depth:,.1f}", f"{w.excess:,.1f} mm"],
             ["Effective web in compression dc", f"yt - excess - tf = {w.yt:,.1f} - {w.excess:,.1f} - {w.tf:g}", f"{w.dc:,.1f} mm"],
@@ -468,10 +468,10 @@ def _forces(p: Project) -> list:
     rows += [[k, Paragraph(m, BODY), a, b, c, UNITS[k]] for k, m, a, b, c in SOFTWARE_NAMES]
     t = _table(rows, [14 * mm, 76 * mm, 24 * mm, 20 * mm, 18 * mm, 14 * mm])
     t.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "LEFT")]))
-    out += [Paragraph("4.1 Sign convention and names used by analysis software", H2), t]
+    out += [Paragraph("3.1 Sign convention and names used by analysis software", H2), t]
     fr = [["Combination type", "γ on steel-stage row", "γ on long-term row"]]
     fr += [[k, f"{v[0]:.2f}", f"{v[1]:.2f}"] for k, v in f.factors.items()]
-    out += [Paragraph("4.2 Construction stages", H2),
+    out += [Paragraph("3.2 Construction stages", H2),
             Paragraph(f"Two unfactored permanent rows are given per location: steel girder + wet concrete, acting on the "
                       f"steel section alone, and SIDL + wearing coat, acting on the long-term composite section "
                       f"(m = {p.design.m_long:g}). For each combination the remaining moment "
@@ -481,7 +481,7 @@ def _forces(p: Project) -> list:
     head = ["Combination"] + [f"{c} ({UNITS[c]})" for c in COMPONENTS]
     cw = [40 * mm] + [21 * mm] * 6
     for n, loc in enumerate(f.locations, 3):
-        part = [Paragraph(f"4.{n} {loc.name}: section {loc.section}", H2)]
+        part = [Paragraph(f"3.{n} {loc.name}: section {loc.section}", H2)]
         if loc.flip_my:
             part.append(Paragraph("The sign of My from the analysis was reversed so that sagging is positive.", SMALL))
         pr = [head] + [[r.name] + [_f(getattr(loc.design_row(r), c)) for c in COMPONENTS] for r in (loc.perm_steel, loc.perm_long)]
@@ -870,7 +870,7 @@ def _basis() -> list:
 def build_pdf(p: Project, reports: list[SectionReport], path: Path, checks: ChecksResult | None = None) -> None:
     ck = checks or run_checks(p)
     _NumberedCanvas.header_text = (f"{p.info.project or 'Project'} - {p.info.structure or ''}  |  "
-                                   f"{APP_NAME} v{__version__}, Modules 1-{3 + len(CHECK_MODULES)} (Draft, under QA)")
+                                   f"{APP_NAME} v{__version__} (draft, under QA)")
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=20 * mm, bottomMargin=18 * mm, title="Design note", author=APP_NAME)
     story = (_cover(p) + _contents(reports) + _design_data(p) + _section_props(reports) + _classification(reports)

@@ -221,7 +221,8 @@ def run_splice(ctx: Ctx, k: int) -> list[CalcRecord]:
     recs = [info("sp_set", f"Splice details used: set {k} ({'Splice I' if k == 1 else 'Splice II'} in Check inputs)",
                  ("bolt_area",), "HSFG bolts in double shear",
                  {"bolt d": (i.bolt_d, "mm"), "fub": (i.bolt_fub, "MPa"), "hole": (i.bolt_d + i.hole_clear, "mm")}, k, "",
-                 basis="The first location named 'Splice' uses detail set 1, the others set 2. Bolt property class 10.9 "
-                       "(fub = 1000 MPa) to IS 3757; hole d + 1.5 mm (IRC:24 cl. 512.5.4(a)).")]
+                 basis=("The first location named 'Splice' uses detail set 1, the others set 2. HSFG bolts of property class "
+                        f"{'10.9' if i.bolt_fub >= 1000 else '8.8' if abs(i.bolt_fub - 800) < 1 else f'fub {i.bolt_fub:g} MPa'} to IS 3757 "
+                        f"(fub = {i.bolt_fub:g} MPa); hole d + {i.hole_clear:g} mm (IRC:24 cl. 512.5.4(a))."))]
     recs += _flange(ctx, "top", k) + _flange(ctx, "bottom", k) + _web(ctx, k)
     return recs

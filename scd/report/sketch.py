@@ -164,7 +164,7 @@ def pna_figure(s: dict, size: tuple[float, float] = (7.2, 3.2)) -> Figure:
     ax.annotate("", (1.02 * D, 0), (1.02 * D, -xu), arrowprops=dict(arrowstyle="<->", color="#B3261E", lw=0.8))
     ax.text(1.05 * D, -xu / 2, f"$x_u$ = {xu:,.0f} mm", color="#B3261E", fontsize=7.5, va="center", ha="left", rotation=90)
     ax.text(cx, 0.04 * D, f"$b_{{eff}}$ = {beff:,.0f}", ha="center", fontsize=7, color="#33475B")
-    ax.text(cx - beff * k / 2 - 0.02 * D, -ds / 2, f"$d_s$ = {ds:,.0f}", fontsize=7, va="center", ha="right", color="#33475B")
+    ax.text(cx - beff * k / 2 + 0.02 * D, -ds / 2, f"$d_s$ = {ds:,.0f}", fontsize=7, va="center", ha="left", color="#33475B")
     ax.text(bx, -D - 0.12 * D, "compression ←  |  → tension", ha="center", fontsize=7, color="#6B7280")
     ax.set_xlim(-0.1 * D, W)
     ax.set_ylim(-D - 0.18 * D, 0.12 * D)

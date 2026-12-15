@@ -53,7 +53,7 @@ def classify_outstand(b: float, t: float, fy: float, flange_type: str,
     ratio = b / t
     cls = _classify(ratio, limits)
     rec = _record(key, title,
-                  f"b/tf <= {k[0]}e / {k[1]}e / {k[2]}e ({flange_type}), e = (250/fy)^0.5",
+                  f"b/tf <= {k[0]}ε / {k[1]}ε / {k[2]}ε ({flange_type}), ε = √(250/fy)",
                   {"b": (b, "mm"), "tf": (t, "mm"), "fy": (fy, "MPa"), "e": (eps, "")},
                   ratio, limits, cls)
     return cls, rec
@@ -65,7 +65,7 @@ def classify_web(d: float, tw: float, fy: float) -> tuple[SectionClass, CalcReco
     ratio = d / tw
     cls = _classify(ratio, limits)
     rec = _record("class_web", "Web (neutral axis at mid-depth)",
-                  "d/tw <= 84e / 105e / 126e, e = (250/fy)^0.5",
+                  "d/tw <= 84ε / 105ε / 126ε, ε = √(250/fy)",
                   {"d": (d, "mm"), "tw": (tw, "mm"), "fy": (fy, "MPa"), "e": (eps, "")},
                   ratio, limits, cls)
     return cls, rec

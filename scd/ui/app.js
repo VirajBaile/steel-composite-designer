@@ -483,7 +483,7 @@ function pReport() {
 const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds', 'splice', 'tension_flange', 'cross_girder', 'bracing', 'seismic_stopper'];
 const CHK_SUB = {
   uls_flexure: 'Steel girder in construction (IRC:24 cl. 509.2) and composite plastic moment (IRC:22 Annex I), with the high-shear reduction',
-  uls_shear: 'Plastic and simple post-critical shear strength on the full web; tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
+  uls_shear: 'Plastic and simple post-critical shear strength on the revised web by default (full web switch in Inputs); tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
   sls: 'Stage-by-stage elastic stresses, shrinkage, frequent stress range, deck compression and deflection (IRC:22 cl. 604.3, IRC:112 cl. 12.2.1)',
   fatigue: 'Stress ranges against the detail category strength (IRC:22 cl. 605)',
   shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, detailing, transverse shear and reinforcement (IRC:22 cl. 606)',
@@ -503,7 +503,7 @@ const COMP_GROUPS = {
   sls: ['Serviceability'],
   fatigue: ['Fatigue'],
   shear_studs: ['Shear connectors'],
-  stiffeners: ['Stiffeners'],
+  stiffeners: ['Stiffeners', 'Web panels and lateral restraint'],
   welds: ['Welds'],
   splice: ['Splices: HSFG bolts', 'Splice I: top flange', 'Splice I: bottom flange', 'Splice I: web', 'Splice II: top flange', 'Splice II: bottom flange', 'Splice II: web'],
   tension_flange: ['Splices: HSFG bolts', 'Splice I: bottom flange', 'Splice II: bottom flange'],
@@ -613,7 +613,7 @@ function skSplice(mk) {
     }
     s += SV.dim(cx + (5 + e) * k, cy + wo * k / 2 + 8, cx + (5 + e + pl) * k, 0, `${f0s(pl)}`, 0).replace(/y2="0"/, '');
     s += SV.text(cx, cy + wo * k / 2 + 40, `plate ${f0s(wo)} × ${f0s(tp)}; ${nl} × ${nt} bolts each side; p ${f0s(pl)} / ${f0s(pt)}; e ${f0s(e)}`, 'class="cap" text-anchor="middle"');
-    return SV.wrap(W, 200, s, `${label}, plan (Splice ${which === 2 ? 'II' : 'I'})`);
+    return SV.wrap(W, cy + wo * k / 2 + 52, s, `${label}, plan (Splice ${which === 2 ? 'II' : 'I'})`);
   };
   const web = () => {
     const nc = Math.max(1, Math.round(cv(`${pre}web_nc`))), nr = Math.max(1, Math.round(cv(`${pre}web_nr`))), p = cv(`${pre}web_p`), ew = cv(`${pre}web_e`), tp = cv(`${pre}web_tp`);
@@ -627,7 +627,7 @@ function skSplice(mk) {
     return SV.wrap(W, g.dw * k + 60, s, 'Web splice, elevation');
   };
   const out = (mk === 'splice' ? flange('top', g.bf, 'Top flange') : '') + flange('bot', g.bb, 'Bottom flange') + (mk === 'splice' ? web() : '');
-  return `<div class="mut" style="margin-bottom:4px">Showing Splice ${which === 2 ? 'II' : 'I'}: pick Splice I / II above to switch. Bolts M${f0s(bd)}, hole ${f0s(bd + cv('hole_clear'))} mm.</div>` + out;
+  return `<div class="mut" style="margin-bottom:4px">Showing Splice ${which === 2 ? 'II' : 'I'}: pick Splice I / II above to switch. Bolts M${f0s(bd)}, hole ${Number((bd + cv('hole_clear')).toFixed(1))} mm.</div>` + out;
 }
 function skStiff() {
   const g = girderOf(), c = cv('stiffener_spacing'), b = cv('int_stiff_b'), t = cv('int_stiff_t'), bb = cv('brg_stiff_b'), bt = cv('brg_stiff_t'), np = Math.max(1, Math.round(cv('brg_stiff_pairs')));
@@ -637,7 +637,7 @@ function skStiff() {
   if (c > 0) for (let x = c; x < L - 10; x += c) s += SV.rect(x0 + x * k - 2, top + 5, 4, g.dw * k, 'class="stiff"');
   if (c > 0) s += SV.dim(x0 + c * k, top + 10 + g.dw * k, x0 + 2 * c * k, 0, `c = ${f0s(c)}`, 16).replace(/y2="0"/, '');
   s += SV.text(x0, top + g.dw * k + 50, `Bearing: ${np} pair${np > 1 ? 's' : ''} ${f0s(bb)} × ${f0s(bt)}; intermediate ${c > 0 ? `${f0s(b)} × ${f0s(t)} at ${f0s(c)}` : 'none'}`, 'class="cap"');
-  const elev = SV.wrap(W, g.dw * k + 60, s, 'Girder elevation near the support');
+  const elev = SV.wrap(W, top + g.dw * k + 62, s, 'Girder elevation near the support');
   const PW = 300, kk = 200 / (2 * Math.max(b, bb) + g.tw), cx = PW / 2;
   let q = SV.rect(cx - g.tw * kk / 2, 10, g.tw * kk, 120, 'class="steel"');
   q += SV.rect(cx + g.tw * kk / 2, 40, b * kk, t * kk, 'class="stiff"') + SV.rect(cx - g.tw * kk / 2 - b * kk, 40, b * kk, t * kk, 'class="stiff"');
@@ -655,17 +655,19 @@ function skBracing() {
   if (nd > 1) s += SV.line(x0 + s_ * k, y0, x0, y0 + h * k, 'class="mem"');
   s += SV.dim(x0, y0 + h * k + 12, x0 + s_ * k, 0, `${f0s(s_)}`, 8).replace(/y2="0"/, '') + SV.dim(x0 + s_ * k + 14, y0, 0, y0 + h * k, `${f0s(h)}`, 0, true).replace(/x1="0"/, '');
   s += SV.text(W / 2, y0 + h * k + 50, `ISA ${f0s(ab)} × ${f0s(ab)} × ${f0s(at)}, ${nd} diagonal${nd > 1 ? 's' : ''}, ${f0s(nb)} bolts at each end`, 'class="cap" text-anchor="middle"');
-  return SV.wrap(W, h * k + 70, s, `Intermediate cross frame (${nd > 1 ? 'X' : 'single diagonal'})`);
+  return SV.wrap(W, y0 + h * k + 62, s, `Intermediate cross frame (${nd > 1 ? 'X' : 'single diagonal'})`);
 }
 function skStopper() {
   const one = (p, label) => {
     const e = cv(`st_${p}_e`), D = cv(`st_${p}_d`), tw = cv(`st_${p}_tw`), b = cv(`st_${p}_b`), tf = cv(`st_${p}_tf`), L = cv(`st_${p}_L`);
-    const W = 210, k = 150 / Math.max(D, e, L, b), x0 = 30, yb = 175;
-    let s = SV.rect(x0 - 10, yb, 170, 8, 'class="steel"') + SV.rect(x0, yb - L * k, D * k, L * k, 'class="steelp"');
-    s += SV.line(x0 + D * k + 25, yb - e * k, x0 + D * k + 3, yb - e * k, 'class="load" marker-end="url(#arr)"');
-    s += SV.dim(x0 + D * k + 30, yb - e * k, 0, yb, `e = ${f0s(e)}`, 0, true).replace(/x1="0"/, '');
-    s += SV.text(x0, yb + 24, `I ${f0s(D)} × ${f0s(b)}, tw ${f0s(tw)}, tf ${f0s(tf)}`, 'class="cap"');
-    return SV.wrap(W, 205, `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d70015"/></marker></defs>` + s, label);
+    const H = 1.3 * e, W = 230, k = Math.min(120 / H, 140 / L), x0 = 20, yb = 160;
+    let s = SV.rect(x0 - 8, yb, L * k + 16, 7, 'class="steel"');
+    s += SV.rect(x0, yb - H * k, L * k, H * k, 'class="steelp"');
+    s += SV.line(x0 + L * k + 30, yb - e * k, x0 + L * k + 3, yb - e * k, 'class="load" marker-end="url(#arr)"');
+    s += SV.dim(x0 + L * k + 36, yb - e * k, 0, yb, `e = ${f0s(e)}`, 0, true).replace(/x1="0"/, '').replace('text-anchor="end"', 'text-anchor="start"').replace(/<text x="([\d.]+)"/, (m, x) => `<text x="${Number(x) + 8}"`);
+    s += SV.dim(x0, yb + 26, x0 + L * k, yb + 26, `L = ${f0s(L)}`, 0);
+    s += SV.text(x0, yb + 44, `I ${f0s(D)} × ${f0s(b)}, tw ${f0s(tw)}, tf ${f0s(tf)}`, 'class="cap"');
+    return SV.wrap(W, 210, `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d70015"/></marker></defs>` + s, label);
   };
   return `<div class="skrow">${one('l', 'Longitudinal stopper')}${one('t', 'Transverse stopper')}</div>`;
 }

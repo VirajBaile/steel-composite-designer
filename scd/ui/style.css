@@ -379,3 +379,5 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 .compsk .dim text{font-size:10px}
 .skrow{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:1300px){.compgrid{grid-template-columns:1fr}}
+.compsk svg{overflow:visible}
+.compsk svg text.cap{font-size:10px}
