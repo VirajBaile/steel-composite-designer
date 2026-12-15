@@ -311,3 +311,32 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .rec table.wk td.sy{min-width:130px}
 .rec table.wk td.vl{text-align:left;min-width:120px;white-space:nowrap}
 .rec table.wk td.ds{min-width:0;color:var(--cap);padding-left:14px}
+/* IRC:SP:120 layout of the design check pages */
+.card.sp{padding:18px 26px}
+.crit{border-top:1px solid var(--line);padding:16px 0 18px}
+.crit:first-of-type{border-top:0}
+.crit-h{display:grid;grid-template-columns:1fr 190px;gap:18px;align-items:start}
+.crit-t{font-weight:700;font-size:15px;margin-bottom:6px}
+.crit-f{font-size:13.5px;margin:4px 0 6px;line-height:1.6}
+.crit-ref{font-size:11px;color:var(--cap);text-align:left;border-left:2px solid var(--line);padding-left:8px;line-height:1.5}
+.where{font-size:13px;margin:4px 0}
+.where table{border-collapse:collapse;margin-top:2px}
+.where td{padding:1px 10px 1px 0;vertical-align:top}
+.where td.sy{font-style:italic;min-width:90px}
+.crit table.wk{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.crit table.wk td{padding:1.5px 8px 1.5px 0;vertical-align:top;font-size:13.5px}
+.crit table.wk td.sy{font-style:italic;min-width:120px}
+.crit table.wk td.eq{color:var(--cap)}
+.crit table.wk td.tx{padding:4px 0;font-style:italic}
+.t-cap{font-weight:700;margin:14px 0 6px;font-size:13.5px}
+.tbl.code td,.tbl.code th{text-align:left;vertical-align:middle;border:1px solid var(--line);font-size:12.5px;white-space:normal}
+.tbl.code tr.app td{background:var(--okbg);font-weight:600}
+.figc{margin:12px 0;text-align:center}
+.figc svg{max-width:100%;height:auto;background:var(--surface);border-radius:8px}
+.tbl.sno{margin-top:10px}
+.tbl.sno th,.tbl.sno td{text-align:center;border:1px solid var(--line);font-size:12.5px;padding:4px 8px}
+.tbl.sno th.sel{background:var(--accbg,rgba(0,113,227,.12))}
+.st-OK{color:var(--ok);font-weight:700}.st-NOTOK{color:var(--bad);font-weight:700}.st-WARNING{color:#B26A00;font-weight:700}
+.cnote{font-size:13px;margin-top:6px}
+details.why{margin-top:6px;font-size:12px;color:var(--fg2)}
+details.why summary{cursor:pointer;color:var(--cap)}

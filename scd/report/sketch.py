@@ -128,36 +128,45 @@ def web_revision_figure(g: IGirder, r, size: tuple[float, float] = (6.4, 4.2)) -
     return fig
 
 
-def pna_figure(s: dict, size: tuple[float, float] = (6.4, 3.6)) -> Figure:
-    """Composite section with the plastic neutral axis at xu and the stress blocks (IRC:22 Fig. I.1 to I.3)."""
+def pna_figure(s: dict, size: tuple[float, float] = (7.2, 3.2)) -> Figure:
+    """Composite section with the plastic neutral axis at xu and the plastic stress blocks, as IRC:22 Fig. I.1 to I.3."""
     fig = Figure(figsize=size)
-    ax = fig.add_axes([0.02, 0.04, 0.96, 0.92])
+    ax = fig.add_axes([0.01, 0.02, 0.98, 0.96])
     beff, ds, h, bf, tf, tw, dw, bb, tb, xu = (s[k] for k in ("beff", "ds", "haunch", "bf", "tf", "tw", "dw", "bb", "tb", "xu"))
+    case = s.get("case", 1)
     D = ds + h + tf + dw + tb
-    sx = 1.0                                    # draw true to scale, centred on x = 0
-    def rect(x0, y0, w, hh, fc, ec="#33475B", lw=0.8, hatch=None):
-        ax.add_patch(Rectangle((x0, y0), w, hh, facecolor=fc, edgecolor=ec, lw=lw, hatch=hatch))
-    y = 0.0                                     # y measured downwards from the top of the slab
-    rect(-beff / 2, -ds, beff, ds, "#D9DDE3")
-    if h:
-        rect(-bf / 2, -ds - h, bf, h, "#D9DDE3")
-    rect(-bf / 2, -(ds + h + tf), bf, tf, "#4A90D9")
-    rect(-tw / 2, -(ds + h + tf + dw), max(tw, beff / 300), dw, "#4A90D9")
-    rect(-bb / 2, -D, bb, tb, "#4A90D9")
-    # plastic neutral axis
-    ax.plot([-beff / 2 - 0.08 * beff, beff / 2 + 0.08 * beff], [-xu, -xu], color="#B3261E", lw=1.4, ls="--")
-    ax.annotate(f"PNA, xu = {xu:,.0f} mm", (beff / 2 + 0.09 * beff, -xu), color="#B3261E", fontsize=8, va="center")
-    ax.annotate("", (-beff / 2 - 0.12 * beff, 0), (-beff / 2 - 0.12 * beff, -xu),
-                arrowprops=dict(arrowstyle="<->", color="#B3261E", lw=0.8))
-    ax.annotate(f"beff = {beff:,.0f}", (0, 0.03 * D), ha="center", fontsize=7.5, color="#33475B")
-    ax.annotate(f"ds = {ds:,.0f}", (beff / 2 + 0.02 * beff, -ds / 2), fontsize=7.5, va="center", color="#33475B")
-    ax.annotate(f"{bf:,.0f} × {tf:,.0f}", (bf / 2 + 0.02 * beff, -(ds + h + tf / 2)), fontsize=7, va="center", color="#33475B")
-    ax.annotate(f"web {dw:,.0f} × {tw:,.0f}", (tw / 2 + 0.02 * beff, -(ds + h + tf + dw / 2)), fontsize=7, va="center", color="#33475B")
-    ax.annotate(f"{bb:,.0f} × {tb:,.0f}", (bb / 2 + 0.02 * beff, -D + tb / 2), fontsize=7, va="center", color="#33475B")
-    ax.annotate(f"Case {s.get('case', '')}: compression above the PNA, tension below", (0, -D - 0.08 * D), ha="center",
-                fontsize=7.5, color="#6B7280")
-    ax.set_xlim(-beff / 2 - 0.2 * beff, beff / 2 + 0.45 * beff)
-    ax.set_ylim(-D - 0.14 * D, 0.1 * D)
-    ax.set_aspect("auto")
+    W = 2.2 * D                                  # drawing width units; section drawn with beff scaled to 0.9 D
+    k = 0.9 * D / beff
+    cx = 0.45 * D
+
+    def rect(x0, y0, w, hh, fc, lw=0.6):
+        ax.add_patch(Rectangle((x0, y0), w, hh, facecolor=fc, edgecolor="#33475B", lw=lw))
+    rect(cx - beff * k / 2, -ds, beff * k, ds, "#D9DDE3")
+    rect(cx - bf * k / 2, -(ds + h + tf), bf * k, tf, "#4A90D9")
+    rect(cx - max(tw * k, D / 250) / 2, -(ds + h + tf + dw), max(tw * k, D / 250), dw, "#4A90D9")
+    rect(cx - bb * k / 2, -D, bb * k, tb, "#4A90D9")
+    bx, bw = 1.55 * D, 0.16 * D
+    cbot = 0.8 * xu if case == 1 else ds
+    rect(bx - bw, -cbot, bw, cbot, "#C9CED6", 0.5)
+    ax.text(bx - bw - 0.02 * D, -cbot / 2, "Fcc", ha="right", va="center", fontsize=7.5)
+    top_s = ds + h
+    if case == 1:
+        rect(bx, -D, bw, D - top_s, "#9EC3EC", 0.5)
+        ax.text(bx + bw + 0.02 * D, -(top_s + D) / 2, "Fst = As fy/γm", va="center", fontsize=7.5)
+    else:
+        rect(bx - bw, -xu, bw, xu - top_s, "#F2C4C4", 0.5)
+        ax.text(bx - bw - 0.02 * D, -(top_s + xu) / 2, "Fsc", ha="right", va="center", fontsize=7.5)
+        rect(bx, -D, bw, D - xu, "#9EC3EC", 0.5)
+        ax.text(bx + bw + 0.02 * D, -(xu + D) / 2, "Fst (fy/γm)", va="center", fontsize=7.5)
+    ax.plot([bx, bx], [0.04 * D, -D - 0.04 * D], color="#33475B", lw=0.7)
+    ax.plot([-0.05 * D, W * 0.95], [-xu, -xu], color="#B3261E", lw=1.1, ls="--")
+    ax.text(-0.05 * D, -xu + 0.02 * D, "PNA", color="#B3261E", fontsize=7.5, va="bottom")
+    ax.annotate("", (1.02 * D, 0), (1.02 * D, -xu), arrowprops=dict(arrowstyle="<->", color="#B3261E", lw=0.8))
+    ax.text(1.05 * D, -xu / 2, f"xu = {xu:,.0f} mm", color="#B3261E", fontsize=7.5, va="center")
+    ax.text(cx, 0.04 * D, f"beff = {beff:,.0f}", ha="center", fontsize=7, color="#33475B")
+    ax.text(cx + beff * k / 2 + 0.02 * D, -ds / 2, f"ds = {ds:,.0f}", fontsize=7, va="center", color="#33475B")
+    ax.text(bx, -D - 0.12 * D, "compression ←  |  → tension", ha="center", fontsize=7, color="#6B7280")
+    ax.set_xlim(-0.1 * D, W)
+    ax.set_ylim(-D - 0.18 * D, 0.12 * D)
     ax.axis("off")
     return fig

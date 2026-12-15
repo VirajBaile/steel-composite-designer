@@ -751,8 +751,8 @@ def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
         out += [Spacer(1, 2 * mm)] + _case_table(recs_by_loc, sample)
     if rec.sketch.get("type") == "pna":
         from scd.report.sketch import pna_figure
-        out += [Spacer(1, 1 * mm), _fig_image(pna_figure(rec.sketch), 115),
-                Paragraph(f"Position of the plastic neutral axis at {sample} (IRC:22 Fig. I.{rec.sketch.get('case', 1)})", CENTER_S)]
+        out += [Spacer(1, 1 * mm), _fig_image(pna_figure(rec.sketch), 150),
+                Paragraph(f"Fig. I.{rec.sketch.get('case', 1)} Stress distribution at {sample}, plastic neutral axis {['within the slab', 'within the top flange', 'within the web'][rec.sketch.get('case', 1) - 1]} (IRC:22-2015 Annex I)", CENTER_S)]
     out += [Spacer(1, 2 * mm), _loc_table(recs_by_loc)]
     notes = {}
     for l, r in recs_by_loc.items():

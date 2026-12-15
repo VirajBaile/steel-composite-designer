@@ -147,7 +147,9 @@ def test_design_checks_pages(page):
     pg.click("[data-chkloc='Mid span']")
     txt = pg.inner_text(".page")
     assert "Construction stage moment" in txt
-    assert "Why" in txt and "IRC:24 cl. 509.2.1.3" in txt      # every check says why it applies
+    full = pg.text_content(".page")
+    assert "Basis of this check" in txt and "IRC:24 cl. 509.2.1.3" in full     # every check keeps its justification (folded)
+    assert "S. No." in txt and "where," in txt                                  # IRC:SP:120 layout
 
 
 def test_basis_of_design_page(page):

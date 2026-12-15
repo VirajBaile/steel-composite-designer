@@ -43,12 +43,12 @@ def _fin(x):
     return x if not isinstance(x, float) or math.isfinite(x) else None
 
 
-def record_dict(r: CalcRecord) -> dict:
+def record_dict(r: CalcRecord, module: str = "") -> dict:
     return {"key": r.key, "title": r.title, "clause": r.clause, "formula": r.formula,
             "values": [[k, _fin(v), u] for k, (v, u) in r.values.items()], "result": _fin(r.result), "unit": r.unit,
             "limit": _fin(r.limit), "verdict": r.verdict.value, "note": r.note, "basis": r.basis,
             "utilisation": _fin(r.utilisation),
-            "desc": {k: describe(k) for k in r.values},
+            "desc": {k: describe(k, module) for k in r.values},
             "steps": [{"sym": st.sym, "formula": st.formula, "subst": st.subst, "value": _fin(st.value) if st.value is not None else None,
                        "unit": st.unit, "desc": st.desc, "text": st.text} for st in r.steps],
             "table": r.table, "sketch": r.sketch, "syms": list(r.syms())}
@@ -249,7 +249,7 @@ class Session:
             return {"errors": errs, "locations": [], "components": [], "results": {}, "summary": []}
         r = run_checks(p)
         return {"errors": r.errors, "locations": r.locations, "components": r.components, "summary": r.summary(),
-                "results": {mk: {loc: [record_dict(x) for x in recs] for loc, recs in by.items()}
+                "results": {mk: {loc: [record_dict(x, mk) for x in recs] for loc, recs in by.items()}
                             for mk, by in r.results.items()}}
 
     @staticmethod

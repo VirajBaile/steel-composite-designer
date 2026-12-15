@@ -79,6 +79,7 @@ def run_connectors(ctx: Ctx) -> list[CalcRecord]:
                      {"dia": (d, "mm"), "fck": (fck, "MPa"), "height": (i.stud_height, "mm")}, Qu, "kN", note=note,
                      basis="IRC:22 cl. 606.3.1 Table 7 gives Qu of headed studs by diameter and concrete grade "
                            "(IRC:SP:120 C.6.3.1); intermediate grades are interpolated linearly, as the design note does."))
+    recs[-1].result_sym = "Qu"
     if i.stud_height < h_nom:
         recs.append(CalcRecord(key="conn_height", title="Stud height", clause=cite("connector_static"),
                                formula="h ≥ nominal height of Table 7", values={"h": (i.stud_height, "mm")},
