@@ -285,6 +285,7 @@ def test_editing_a_splice_distance_updates_the_project(page):
     assert app.session.project.layout.splices[0] == 9500
     pg.fill("[data-lyl='splices.0']", "30")            # after splice 2: refused, banner shown, last valid kept
     pg.wait_for_function("document.getElementById('lyBanner').textContent.includes('increase')", timeout=15000)
+    assert "increase" in pg.inner_text(".lyerr")          # also beside the box (v0.13.4)
     assert app.session.project.layout.splices[0] == 9500
 
 

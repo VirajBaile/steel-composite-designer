@@ -442,3 +442,5 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 .inp select[data-ly]{min-width:230px}
 .tbl.lycomp td,.tbl.lycomp th{text-align:left}
 .tbl.lycomp td:nth-child(2),.tbl.lycomp th:nth-child(2){text-align:right}
+.lyerr{margin:-2px 0 8px;padding:8px 10px;border-radius:8px;background:rgba(214,69,65,.10);color:#b3261e;font-size:12.5px;line-height:1.45}
+.dark .lyerr{color:#ff8a80}

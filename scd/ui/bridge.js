@@ -136,10 +136,16 @@ async function pushLayout(now, full) {
   clearTimeout(tLayout);
   const send = async () => {
     const r = await api('set_layout', {layout: LYD()});
-    if (r.errors.length) { S.errors.layout = r.errors; const b = $('#lyBanner'); if (b) b.innerHTML = banner(r.errors); nav(); return; }
+    document.querySelectorAll('.lyerr').forEach((e) => e.remove());
+    if (r.errors.length) {
+      S.errors.layout = r.errors; const b = $('#lyBanner'); if (b) b.innerHTML = banner(r.errors);
+      const at = S.lyLast && S.lyLast.isConnected && S.lyLast.closest('.plate, .field, tr');   // the message also beside the box being typed in (v0.13.4)
+      if (at) at.insertAdjacentHTML('afterend', `<div class="lyerr">${icon('warn', 14)} ${r.errors.map(esc).join('<br>')}<br><span class="mut">The last valid value is kept until this is fixed.</span></div>`);
+      nav(); return;
+    }
     delete S.errors.layout;
     await refresh(); S.ly = null;
-    if (full) page();
+    if (full) { const y = $('#content').scrollTop, was = v3Assembled; v3Assembled = true; page(); v3Assembled = was; $('#content').scrollTop = y; }   // stay in place, no replay
     else { const b = $('#lyBanner'); if (b) b.innerHTML = ''; remount3dSoon(); }
     renderChrome(); inspector();
   };
@@ -155,6 +161,11 @@ function parseSet(txt) {
   return [...new Set(out)].sort((a, b) => a - b);
 }
 function bindLayout() {
+  if (!S.lyBound) {           // once: remember the box being edited, for the message beside it
+    S.lyBound = true;
+    $('#content').addEventListener('input', (e) => { if (e.target.matches('input, select')) S.lyLast = e.target; }, true);
+    $('#content').addEventListener('change', (e) => { if (e.target.matches('select')) S.lyLast = e.target; }, true);
+  }
   const c = $('#content'), L = new Proxy({}, {get: (_, k) => LYD()[k], set: (_, k, v) => { LYD()[k] = v; return true; }});   // always the live draft
   c.querySelectorAll('[data-ly]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.ly;
