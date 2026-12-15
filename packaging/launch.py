@@ -1,5 +1,5 @@
 import sys
 
-from scd.gui.app import main
+from scd.app.main import main
 
 sys.exit(main())

@@ -1,0 +1,539 @@
+{
+  "schema": 4,
+  "app": "Steel Composite Designer",
+  "info": {
+    "client": "Dineshchandra R. Agarwal Infracon Pvt Ltd",
+    "project": "Ahmedabad station redevelopment, ROB-3",
+    "structure": "PP83-PP84 inner girder",
+    "designed_by": "",
+    "checked_by": "",
+    "logo_path": ""
+  },
+  "sections": {
+    "End": {
+      "top": [
+        {
+          "b": 600.0,
+          "t": 25.0
+        }
+      ],
+      "web_d": 2275.0,
+      "web_t": 20.0,
+      "bottom": [
+        {
+          "b": 800.0,
+          "t": 25.0
+        }
+      ],
+      "grade": "E350",
+      "flange_type": "welded"
+    },
+    "Mid": {
+      "top": [
+        {
+          "b": 600.0,
+          "t": 25.0
+        }
+      ],
+      "web_d": 2275.0,
+      "web_t": 20.0,
+      "bottom": [
+        {
+          "b": 800.0,
+          "t": 25.0
+        },
+        {
+          "b": 750.0,
+          "t": 25.0
+        }
+      ],
+      "grade": "E350",
+      "flange_type": "welded"
+    }
+  },
+  "design": {
+    "span_total": 59074.0,
+    "span_eff": 57045.0,
+    "n_girders": 11,
+    "spacing": 2250.0,
+    "bearing_to_ej": 950.0,
+    "bearing_to_end": 500.0,
+    "cantilever": 1500.0,
+    "deck_width": 25500.0,
+    "cb_width": 500.0,
+    "cb_height": 1200.0,
+    "cb_area": 320000.0,
+    "n_cb": 2,
+    "slab_t": 200.0,
+    "deck_sheet_t": 75.0,
+    "haunch": 0.0,
+    "wc_t": 50.0,
+    "wc_density": 22.0,
+    "overlay": 0.0,
+    "b_eff_override": 0.0,
+    "m_long": 15.0,
+    "m_short": 7.5,
+    "concrete_grade": "M45",
+    "Ecm": 34000.0,
+    "density_hard": 25.0,
+    "density_wet": 26.0,
+    "alpha": 1.2e-05,
+    "steel_grade": "E350",
+    "Es": 200000.0,
+    "G": 77000.0,
+    "nu": 0.3,
+    "steel_density": 78.54,
+    "stud_fu": 495.0,
+    "stud_fy": 385.0,
+    "stud_elongation": 18.0,
+    "rebar_fy": 550.0,
+    "weld_fu": 410.0,
+    "gamma_mw": 1.25
+  },
+  "girder": "inner",
+  "forces": {
+    "locations": [
+      {
+        "name": "End span",
+        "section": "End",
+        "flip_my": false,
+        "combos": {
+          "ULS": [
+            {
+              "name": "ULS envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 2290,
+              "Mx": 0.0,
+              "My": 20982,
+              "Mz": 0.0
+            }
+          ],
+          "Seismic": [
+            {
+              "name": "Seismic envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1579,
+              "Mx": 0.0,
+              "My": 15426,
+              "Mz": 0.0
+            }
+          ],
+          "Construction": [
+            {
+              "name": "Construction",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1172.1,
+              "Mx": 0.0,
+              "My": 11507.400000000001,
+              "Mz": 0.0
+            }
+          ],
+          "Rare": [
+            {
+              "name": "DL + SIDL + LL",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1574,
+              "Mx": 0.0,
+              "My": 14650,
+              "Mz": 0.0
+            }
+          ],
+          "Frequent": [],
+          "Quasi": [],
+          "Fatigue": [
+            {
+              "name": "Fatigue max",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 283.0,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            },
+            {
+              "name": "Fatigue min",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": -61.2,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            }
+          ]
+        },
+        "perm_steel": {
+          "name": "Steel girder + wet concrete",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 636,
+          "Mx": 0.0,
+          "My": 6432,
+          "Mz": 0.0
+        },
+        "perm_long": {
+          "name": "SIDL + wearing coat",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 159,
+          "Mx": 0.0,
+          "My": 1669,
+          "Mz": 0.0
+        }
+      },
+      {
+        "name": "Splice I",
+        "section": "End",
+        "flip_my": false,
+        "combos": {
+          "ULS": [
+            {
+              "name": "ULS envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1568,
+              "Mx": 0.0,
+              "My": 19828,
+              "Mz": 0.0
+            }
+          ],
+          "Seismic": [
+            {
+              "name": "Seismic envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1190,
+              "Mx": 0.0,
+              "My": 14497,
+              "Mz": 0.0
+            }
+          ],
+          "Construction": [
+            {
+              "name": "Construction",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 781.8000000000001,
+              "Mx": 0.0,
+              "My": 10832.400000000001,
+              "Mz": 0.0
+            }
+          ],
+          "Rare": [
+            {
+              "name": "DL + SIDL + LL",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1117,
+              "Mx": 0.0,
+              "My": 13843,
+              "Mz": 0.0
+            }
+          ],
+          "Frequent": [],
+          "Quasi": [],
+          "Fatigue": [
+            {
+              "name": "Fatigue max",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 232.0,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            },
+            {
+              "name": "Fatigue min",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": -45.0,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            }
+          ]
+        },
+        "perm_steel": {
+          "name": "Steel girder + wet concrete",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 428,
+          "Mx": 0.0,
+          "My": 6053,
+          "Mz": 0.0
+        },
+        "perm_long": {
+          "name": "SIDL + wearing coat",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 109,
+          "Mx": 0.0,
+          "My": 1569,
+          "Mz": 0.0
+        }
+      },
+      {
+        "name": "Splice II",
+        "section": "Mid",
+        "flip_my": false,
+        "combos": {
+          "ULS": [
+            {
+              "name": "ULS envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 859,
+              "Mx": 0.0,
+              "My": 28721,
+              "Mz": 0.0
+            }
+          ],
+          "Seismic": [
+            {
+              "name": "Seismic envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 483,
+              "Mx": 0.0,
+              "My": 22226,
+              "Mz": 0.0
+            }
+          ],
+          "Construction": [
+            {
+              "name": "Construction",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 304.95000000000005,
+              "Mx": 0.0,
+              "My": 16283.7,
+              "Mz": 0.0
+            }
+          ],
+          "Rare": [
+            {
+              "name": "DL + SIDL + LL",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 594,
+              "Mx": 0.0,
+              "My": 20149,
+              "Mz": 0.0
+            }
+          ],
+          "Frequent": [],
+          "Quasi": [],
+          "Fatigue": [
+            {
+              "name": "Fatigue max",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 172.0,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            },
+            {
+              "name": "Fatigue min",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": -86.9,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            }
+          ]
+        },
+        "perm_steel": {
+          "name": "Steel girder + wet concrete",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 167,
+          "Mx": 0.0,
+          "My": 9114,
+          "Mz": 0.0
+        },
+        "perm_long": {
+          "name": "SIDL + wearing coat",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 44,
+          "Mx": 0.0,
+          "My": 2368,
+          "Mz": 0.0
+        }
+      },
+      {
+        "name": "Mid span",
+        "section": "Mid",
+        "flip_my": false,
+        "combos": {
+          "ULS": [
+            {
+              "name": "ULS envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1425,
+              "Mx": 0.0,
+              "My": 29612,
+              "Mz": 0.0
+            }
+          ],
+          "Seismic": [
+            {
+              "name": "Seismic envelope",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1023,
+              "Mx": 0.0,
+              "My": 23047,
+              "Mz": 0.0
+            }
+          ],
+          "Construction": [
+            {
+              "name": "Construction",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 701.25,
+              "Mx": 0.0,
+              "My": 16841.25,
+              "Mz": 0.0
+            }
+          ],
+          "Rare": [
+            {
+              "name": "DL + SIDL + LL",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 1011,
+              "Mx": 0.0,
+              "My": 20829,
+              "Mz": 0.0
+            }
+          ],
+          "Frequent": [],
+          "Quasi": [],
+          "Fatigue": [
+            {
+              "name": "Fatigue max",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": 209.0,
+              "Mx": 0.0,
+              "My": 3200.673238,
+              "Mz": 0.0
+            },
+            {
+              "name": "Fatigue min",
+              "N": 0.0,
+              "Vy": 0.0,
+              "Vz": -51.0,
+              "Mx": 0.0,
+              "My": 0.0,
+              "Mz": 0.0
+            }
+          ]
+        },
+        "perm_steel": {
+          "name": "Steel girder + wet concrete",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 385,
+          "Mx": 0.0,
+          "My": 9427,
+          "Mz": 0.0
+        },
+        "perm_long": {
+          "name": "SIDL + wearing coat",
+          "N": 0.0,
+          "Vy": 0.0,
+          "Vz": 103,
+          "Mx": 0.0,
+          "My": 2452,
+          "Mz": 0.0
+        }
+      }
+    ],
+    "factors": {
+      "ULS": [
+        1.35,
+        1.35
+      ],
+      "Seismic": [
+        1.35,
+        1.35
+      ],
+      "Construction": [
+        1.35,
+        0.0
+      ],
+      "Rare": [
+        1.0,
+        1.0
+      ],
+      "Frequent": [
+        1.0,
+        1.0
+      ],
+      "Quasi": [
+        1.0,
+        1.0
+      ],
+      "Fatigue": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "checks": {
+    "gamma_m0": 1.1,
+    "gamma_c": 1.5,
+    "alpha_cc": 0.67,
+    "stiffener_spacing": 3000.0,
+    "L_LT": 6000.0,
+    "K_LT": 1.0,
+    "Kw_LT": 1.0,
+    "c1": 1.132,
+    "c2": 0.459,
+    "c3": 0.525,
+    "gamma_m_ser": 1.0,
+    "conc_stress_factor": 0.48,
+    "shrinkage_strain": 0.0002,
+    "creep_factor": 0.5,
+    "extra_deck_top": 0.0,
+    "extra_girder_top": 0.0,
+    "extra_girder_bot": 0.0,
+    "defl_ll": 63.0,
+    "defl_total": 292.0,
+    "precamber": 1,
+    "n_cycles": 2000000.0,
+    "detail_flange": 92.0,
+    "detail_web_shear": 92.0,
+    "gamma_mft": 1.25,
+    "gamma_fft": 1.0,
+    "stud_dia": 20.0,
+    "stud_height": 100.0,
+    "studs_per_row": 3,
+    "stud_spacing_end": 150.0,
+    "stud_spacing_mid": 300.0,
+    "gamma_m_conn": 1.25,
+    "connector_dl_all_stages": 1,
+    "trans_bar_top": 16.0,
+    "trans_spacing_top": 150.0,
+    "trans_bar_bot": 16.0,
+    "trans_spacing_bot": 150.0,
+    "int_stiff_b": 150.0,
+    "int_stiff_t": 12.0,
+    "brg_stiff_b": 250.0,
+    "brg_stiff_t": 25.0,
+    "brg_stiff_pairs": 2,
+    "bearing_length": 300.0,
+    "support_reaction": 0.0,
+    "weld_top": 8.0,
+    "weld_bot": 8.0
+  }
+}

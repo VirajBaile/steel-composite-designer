@@ -1,22 +1,24 @@
-"""Runs Module 1 for one design section."""
+"""Runs Module 2 for one design section."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from scd.core.records import CalcRecord, Verdict
+from scd.core.references import cite
 from scd.materials.is2062 import epsilon, fy as fy_of
 
-from .classification import SectionClass, classify_section
-from .effective_web import effective_web_hole
+from .classification import ClassTable, SectionClass, classification_table, classify_section
+from .effective_web import WebRevision, effective_web_hole, web_revision
 from .geometry import Deck, IGirder
-from .properties import SectionProps
-from .stages import composite_props, steel_props
+from .properties import ComponentRow, SectionProps, component_rows
+from .stages import composite_props, composite_rects, steel_props, steel_rects
 
 
 @dataclass
 class StageProps:
     name: str
     props: SectionProps
+    components: list[ComponentRow] = field(default_factory=list)
 
 
 @dataclass
@@ -30,13 +32,17 @@ class SectionReport:
     original: list[StageProps]
     revised: list[StageProps]
     records: list[CalcRecord] = field(default_factory=list)
+    web_rev: WebRevision | None = None
+    class_table: ClassTable | None = None
 
 
 def _stages(g: IGirder, deck: Deck, m_short: float, m_long: float, hole) -> list[StageProps]:
+    def stage(name, props, rects):
+        return StageProps(name, props, component_rows(rects, props.yna))
     return [
-        StageProps("Steel only", steel_props(g, hole)),
-        StageProps(f"Composite m={m_short:g}", composite_props(g, deck, m_short, hole)),
-        StageProps(f"Composite m={m_long:g}", composite_props(g, deck, m_long, hole)),
+        stage("Steel only", steel_props(g, hole), steel_rects(g, hole)),
+        stage(f"Composite m={m_short:g}", composite_props(g, deck, m_short, hole), composite_rects(g, deck, m_short, hole)),
+        stage(f"Composite m={m_long:g}", composite_props(g, deck, m_long, hole), composite_rects(g, deck, m_long, hole)),
     ]
 
 
@@ -60,7 +66,7 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
         dc = ytop - L - g.t_top
         records.append(CalcRecord(
             key="effective_web", title="Effective web of slender section",
-            clause="IRC:22-2015 Fig. 4b; method per IRC:SP:120-2018",
+            clause=cite("slender_web", "web_revision"),
             formula="excess = d - 126e tw; dc = yt - excess - tf; strip from 0.4 dc below top of web",
             values={"d": (g.web_d, "mm"), "126e tw": (limit, "mm"), "yt": (ytop, "mm"),
                     "tf": (g.t_top, "mm"), "dc": (dc, "mm"), "0.4 dc": (s, "mm")},
@@ -68,13 +74,14 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
             note=f"Ineffective web {L:.1f} mm long, from {s:.1f} to {s + L:.1f} mm below top of web."))
         records.append(CalcRecord(
             key="class_web_revised", title="Web with effective depth",
-            clause="IRC:24-2010 Table 2", formula="d_eff/tw = 126e",
+            clause=cite("slender_web", "classification"), formula="d_eff/tw = 126e",
             values={"d_eff": (limit, "mm"), "tw": (g.web_t, "mm")},
             result=limit / g.web_t, unit="", limit=126 * eps, verdict=Verdict.OK,
             note="Semi-Compact with the ineffective strip removed."))
         cls_tf = next(r for r in records if r.key == "class_top_flange")
-        tf_class = SectionClass.SLENDER if cls_tf.verdict is Verdict.NOT_OK else None
+        tf_class = SectionClass.SLENDER if cls_tf.verdict is Verdict.WARN else None
         cls = max(SectionClass.SEMI_COMPACT, tf_class or SectionClass.SEMI_COMPACT)
     revised = _stages(g, deck, m_short, m_long, hole) if hole else original
     return SectionReport(label=label, girder=g, deck=deck, cls_original=cls0, cls=cls,
-                         hole=hole, original=original, revised=revised, records=records)
+                         hole=hole, original=original, revised=revised, records=records,
+                         web_rev=web_revision(g, ytop), class_table=classification_table(g))

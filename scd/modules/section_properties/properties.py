@@ -39,3 +39,27 @@ def rect_props(rects: list[Rect], depth_steel: float, deck_top: float | None = N
         props.ytop_deck = deck_top - yna
         props.Ztop_deck = I / props.ytop_deck
     return props
+
+
+@dataclass
+class ComponentRow:
+    name: str
+    b: float
+    h: float
+    A: float
+    y: float          # centroid above bottom of steel
+    Ay: float
+    lever: float      # y - NA
+    Ah2: float
+    I0: float         # own second moment b h^3 / 12
+    I_total: float    # I0 + A h^2
+
+
+def component_rows(rects: list[Rect], yna: float) -> list[ComponentRow]:
+    out = []
+    for r in rects:
+        A = r.b * r.h
+        lever = r.yc - yna
+        I0 = r.b * r.h ** 3 / 12
+        out.append(ComponentRow(r.name, r.b, r.h, A, r.yc, A * r.yc, lever, A * lever ** 2, I0, I0 + A * lever ** 2))
+    return out

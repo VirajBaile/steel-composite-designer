@@ -1,0 +1,946 @@
+/* Steel Composite Designer - window logic. Talks to the local server (/api/*). */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const f0 = (v) => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+function fnum(v, unit) {
+  if (v == null) return '–';
+  if (unit === 'mm4' || unit === 'mm3' || Math.abs(v) >= 1e7) { const e = Math.floor(Math.log10(Math.abs(v))); return `${(v / 10 ** e).toFixed(3)} × 10<sup>${e}</sup>`; }
+  if (Math.abs(v) >= 100) return f0(v);
+  return Number(v.toFixed(Math.abs(v) < 1 ? 4 : 2)).toLocaleString('en-US', {maximumFractionDigits: 4});
+}
+const UNIT = {mm2: 'mm²', mm3: 'mm³', mm4: 'mm⁴', '-': ''};
+const u = (x) => UNIT[x] ?? x ?? '';
+
+const S = {meta: null, st: null, page: 'welcome', tab: 'home', resSec: null, resView: 'revised', resStage: 0, errors: {}};
+
+async function api(name, body) {
+  const opt = body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
+  const r = await fetch('/api/' + name, opt);
+  const j = await r.json().catch(() => ({error: 'The app did not answer.'}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function refresh(keepDraft) { S.st = await api('state'); if (!keepDraft) S.fd = null; S.ck = null; }
+
+/* ---------------- toasts, modal, busy ---------------- */
+function toast(msg, kind = 'ok') {
+  const t = document.createElement('div');
+  t.className = 'toast' + (kind === 'bad' ? ' bad' : '');
+  t.innerHTML = icon(kind === 'bad' ? 'warn' : 'check', 18) + `<div>${msg}</div>`;
+  $('#toasts').append(t);
+  setTimeout(() => t.remove(), kind === 'bad' ? 6000 : 3000);
+}
+function modal({title, text = '', input = null, ok = 'OK', cancel = 'Cancel', danger = false}) {
+  return new Promise((res) => {
+    const m = $('#modal');
+    m.innerHTML = `<div class="mbox"><h3>${esc(title)}</h3><p>${text}</p>${input !== null ? `<input id="mIn" value="${esc(input)}">` : ''}
+      <div class="btns">${cancel ? `<button class="tbtn" id="mNo">${cancel}</button>` : ''}<button class="tbtn prim" id="mOk"${danger ? ' style="background:#d70015;border-color:#d70015"' : ''}>${ok}</button></div></div>`;
+    m.hidden = false;
+    const done = (v) => { m.hidden = true; m.innerHTML = ''; res(v); };
+    const inp = $('#mIn');
+    if (inp) { inp.focus(); inp.select(); inp.onkeydown = (e) => { if (e.key === 'Enter') done(inp.value); if (e.key === 'Escape') done(null); }; }
+    $('#mOk').onclick = () => done(inp ? inp.value : true);
+    if ($('#mNo')) $('#mNo').onclick = () => done(inp ? null : false);
+  });
+}
+async function busy(msg, fn) {
+  $('#busyMsg').textContent = msg; $('#busy').hidden = false;
+  try { return await fn(); } finally { $('#busy').hidden = true; }
+}
+function status(msg) { $('#stMsg').innerHTML = msg || ''; }
+
+/* ---------------- commands ---------------- */
+async function pickPath(kind, suggested) {
+  const d = await api('dialog', {kind, suggested});
+  if (d.available) return d.path;
+  const what = kind === 'open' ? 'Full path of the project to open (.sbd)' : kind === 'xlsx' ? 'Full path for the Excel template (.xlsx)' : kind === 'xlsx_open' ? 'Full path of the filled Excel workbook (.xlsx)' : kind === 'pdf' ? 'Full path for the PDF report' : 'Full path to save the project (.sbd)';
+  return modal({title: kind === 'open' ? 'Open project' : 'Save', text: what, input: suggested || ''});
+}
+async function confirmDiscard() {
+  if (!S.st.dirty) return true;
+  return modal({title: 'Discard unsaved changes?', text: 'This project has changes that are not saved.', ok: 'Discard', danger: true});
+}
+const CMD = {
+  theme() { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem('scd-theme', d ? 'dark' : 'light'); renderChrome(); },
+  async new() { if (!(await confirmDiscard())) return; await api('new', {}); await refresh(); go('dd:geometry', 'dd'); toast('New project started from the PP83-PP84 defaults.'); },
+  async open(path) {
+    if (!(await confirmDiscard())) return;
+    path = path || await pickPath('open'); if (!path) return;
+    const r = await api('open', {path}); if (!r.ok) return toast(esc(r.error), 'bad');
+    await refresh(); go('dd:geometry', 'dd'); toast('Opened ' + esc(path.split(/[\\/]/).pop()));
+  },
+  async example() { if (!(await confirmDiscard())) return; await api('open_example', {}); await refresh(); go('dd:geometry', 'dd'); toast('Loaded the PP83-PP84 inner girder example.'); },
+  async save() { if (!S.st.path) return CMD.saveas(); const r = await api('save', {path: S.st.path}); r.ok ? toast('Saved') : toast(esc(r.error), 'bad'); await refresh(); renderChrome(); },
+  async saveas() {
+    const path = await pickPath('save', (S.st.project.info.structure || 'project') + '.sbd'); if (!path) return;
+    const r = await api('save', {path}); r.ok ? toast('Saved as ' + esc(r.path.split(/[\\/]/).pop())) : toast(esc(r.error), 'bad');
+    await refresh(); renderChrome();
+  },
+  async run() {
+    if (S.page.startsWith('forces') && typeof pushForces === 'function') await pushForces(true);
+    const r = await busy('Running all modules…', () => api('run', {}));
+    if (r.errors && r.errors.length) { toast('Cannot run yet: ' + esc(r.errors[0]), 'bad'); return; }
+    await refresh(); S.resSec = S.resSec || r.sections[0].label;
+    const ck = r.checks || {summary: []}, bad = ck.summary.filter((x) => x.verdict === 'NOT OK').length;
+    if (ck.errors && ck.errors.length) toast('Design checks: ' + esc(ck.errors[0]), 'bad');
+    // Run keeps you where you are on a results or checks page; from an input page it opens Results (as before v0.6.0)
+    if (S.page.startsWith('chk:') && S.page !== 'chk:inputs') go(S.page, 'checks');
+    else go('results', 'results');
+    toast(`Calculated ${r.sections.length} section${r.sections.length > 1 ? 's' : ''} and ${ck.locations ? ck.locations.length : 0} locations` + (bad ? `: ${bad} check${bad > 1 ? 's' : ''} NOT OK.` : ': all checks pass.'), bad ? 'bad' : 'ok');
+  },
+  async pdf() {
+    const path = await pickPath('pdf', (S.st.project.info.structure || 'Design note') + '.pdf'); if (!path) return;
+    const r = await busy('Writing the PDF report…', () => api('export_pdf', {path}));
+    r.ok ? toast('Report written: ' + esc(r.path)) : toast(esc(r.error), 'bad');
+    await refresh(); renderChrome();
+  },
+  async addSection(copyFrom) {
+    const name = await modal({title: copyFrom ? `Duplicate "${copyFrom}"` : 'Add a design section', text: 'Name it after its position, for example Splice I or Quarter span.', input: copyFrom ? copyFrom + ' copy' : 'Splice I'});
+    if (!name) return;
+    const r = await api('add_section', {name, copy_from: copyFrom || curSection()}); if (r.ok === false) return toast(esc(r.error), 'bad');
+    await refresh(); go('sec:' + name.trim(), 'sec');
+  },
+  async renameSection() {
+    const old = curSection(); if (!old) return;
+    const name = await modal({title: 'Rename section', text: '', input: old, ok: 'Rename'}); if (!name || name === old) return;
+    const r = await api('rename_section', {old, new: name}); if (r.ok === false) return toast(esc(r.error), 'bad');
+    await refresh(); go('sec:' + name.trim(), 'sec');
+  },
+  async deleteSection() {
+    const n = curSection(); if (!n) return;
+    if (!(await modal({title: `Delete section "${n}"?`, text: 'Its plates are removed from the project.', ok: 'Delete', danger: true}))) return;
+    const r = await api('delete_section', {name: n}); if (r.ok === false) return toast(esc(r.error), 'bad');
+    await refresh(); go('sec:' + Object.keys(S.st.project.sections)[0], 'sec');
+  },
+};
+const curSection = () => S.page.startsWith('sec:') ? S.page.slice(4) : Object.keys(S.st.project.sections)[0];
+
+/* ---------------- ribbon ---------------- */
+const TABS = [
+  {key: 'home', label: 'Home'},
+  {key: 'dd', label: 'Design Data', n: 1},
+  {key: 'sec', label: 'Sections', n: 2},
+  {key: 'forces', label: 'Forces', n: 3},
+  {key: 'checks', label: 'Design checks 4–15'},
+  {key: 'results', label: 'Results'},
+  {key: 'report', label: 'Report'},
+  {key: 'next', label: 'Next modules', soon: true},
+];
+const tb = (cmd, ic, label, title, on = false, dis = false) => `<button class="tb${on ? ' on' : ''}" data-cmd="${cmd}" title="${esc(title)}"${dis ? ' disabled' : ''}>${icon(ic)}<span>${esc(label)}</span></button>`;
+const grp = (cap, body) => `<div class="rgroup"><div class="rbody">${body}</div><div class="rcap">${cap}</div></div>`;
+function ribbon() {
+  $('#rtabs').innerHTML = TABS.map((t) => `<button class="rtab${S.tab === t.key ? ' on' : ''}${t.soon ? ' soon' : ''}" data-tab="${t.key}">${t.n ? `<span class="n">${t.n}</span>` : ''}${t.label}${t.soon ? ' <span class="badge">coming</span>' : ''}</button>`).join('');
+  const st = S.st, g = st.project.girder;
+  let p = '';
+  if (S.tab === 'home') {
+    p = grp('File', tb('new', 'new', 'New', 'Start a new project (Ctrl+N)') + tb('open', 'open', 'Open', 'Open a project (Ctrl+O)') + tb('save', 'save', 'Save', 'Save (Ctrl+S)') + tb('saveas', 'saveas', 'Save As', 'Save under a new name'))
+      + grp('Learn', tb('example', 'example', 'Example', 'Open the PP83-PP84 worked example') + tb('go:welcome', 'home', 'Start page', 'Back to the start page'))
+      + grp('Project', tb('go:info', 'info', 'Project info', 'Client, project and names on the report'))
+      + grp('Calculate', tb('run', 'run', 'Run all', 'Run all modules (F5)') + tb('pdf', 'pdf', 'Export PDF', 'Write the design note'))
+      + grp('View', tb('theme', 'theme', document.documentElement.classList.contains('dark') ? 'Light' : 'Dark', 'Switch between light and dark mode'));
+  } else if (S.tab === 'dd') {
+    p = grp('Inputs', tb('go:dd:geometry', 'geometry', 'Geometry', 'Spans, girders, deck width', S.page === 'dd:geometry') + tb('go:dd:deck', 'deck', 'Deck slab', 'Slab, deck sheet, modular ratios', S.page === 'dd:deck')
+        + tb('go:dd:materials', 'steel', 'Materials', 'Concrete and structural steel', S.page === 'dd:materials') + tb('go:dd:connections', 'studs', 'Studs & welds', 'Shear studs, rebar and welds', S.page === 'dd:connections'))
+      + grp('Girder being designed', tb('girder:inner', 'inner', 'Inner', 'Design an inner girder', g === 'inner') + tb('girder:outer', 'outer', 'Outer', 'Design an outer (edge) girder', g === 'outer'))
+      + grp('Codes', `<div class="rnote">Effective width to <b>IRC:22 cl. 603.2.1</b>, concrete to <b>IRC:112 Table 6.5</b>, steel to <b>IS 2062 Table 2</b>, welds to <b>IRC:24 cl. 512.4.5.1.1</b>, modular ratios to <b>IRC:22 cl. 604.3</b>. Values update as you type.</div>`);
+  } else if (S.tab === 'sec') {
+    const names = Object.keys(st.project.sections), cur = curSection();
+    p = grp('Sections', names.map((n) => tb('go:sec:' + n, 'section', n, 'Edit section ' + n, S.page === 'sec:' + n)).join(''))
+      + grp('Edit', tb('addSection', 'add', 'Add', 'Add a design section') + tb('dupSection', 'duplicate', 'Duplicate', 'Copy the current section') + tb('renameSection', 'rename', 'Rename', 'Rename the current section') + tb('deleteSection', 'delete', 'Delete', 'Delete the current section', false, names.length < 2))
+      + grp('Check', tb('run', 'run', 'Run', 'Section properties and classification (F5)'));
+  } else if (S.tab === 'forces') {
+    const locs = (S.fd || st.project.forces).locations, li = fLocIdx();
+    p = grp('Convention', tb('go:forces', 'axes', 'Axes & signs', 'Sign convention, software names and load factors', S.page === 'forces'))
+      + grp('Locations', locs.map((l, i) => tb('go:forces:' + i, 'location', l.name, 'Forces at ' + l.name, li === i)).join(''))
+      + grp('Edit', tb('addLoc', 'add', 'Add', 'Add a location') + tb('renameLoc', 'rename', 'Rename', 'Rename the open location', false, li < 0) + tb('deleteLoc', 'delete', 'Delete', 'Delete the open location', false, li < 0 || locs.length < 2))
+      + grp('Excel', tb('fTemplate', 'excel', 'Template', 'Write an Excel workbook to fill in, one sheet per location') + tb('fImport', 'import', 'Import', 'Read the filled workbook back'));
+  } else if (S.tab === 'checks') {
+    const cm = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
+    p = grp('Inputs', tb('go:chk:inputs', 'check', 'Check inputs', 'Partial factors, stiffeners, studs, fatigue and SLS inputs', S.page === 'chk:inputs'))
+      + grp('Calculate', tb('run', 'run', st.results ? 'Run again' : 'Run', 'Run all modules (F5)') + tb('go:chk:summary', 'results', 'Summary', 'Utilisation of every check at every location', S.page === 'chk:summary'))
+      + grp('Codes', tb('go:chk:basis', 'classify', 'Basis of design', 'Every method and assumption with its clause and justification', S.page === 'chk:basis'))
+      + grp('Modules', cm.map((m) => tb('go:chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} ${m.name}`, m.codes.join('; '), S.page === 'chk:' + m.key)).join(''))
+      + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
+  } else if (S.tab === 'results') {
+    const res = st.results;
+    p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
+      + (res ? grp('Section', res.sections.map((r) => tb('res:' + r.label, 'section', r.label, 'Results for ' + r.label, S.resSec === r.label)).join('')) : '')
+      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
+      + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
+  } else if (S.tab === 'report') {
+    p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
+      + grp('Contents', `<div class="rnote">Cover, contents, <b>1 Design data</b> (all inputs and derived values with clauses), <b>2 Section properties</b>, <b>3 Classification</b>, <b>4 Design forces</b>, then one chapter per design check (Modules 4 to 15) with each clause, formula, value and verdict.</div>`);
+  } else {
+    p = S.meta.modules.filter((m) => !m.ready).map((m) => grp(`Module ${m.number}`, `<button class="tb" disabled title="${esc(m.name)}: planned">${icon(MODULE_ICON[m.key] || 'lock')}<span>${esc(m.name)}</span></button>`)).join('')
+      || grp('Next', `<div class="rnote">Every module of the composite I-girder is built (1 to 15). Next: steel tub (box) girders to IRC:SP:143.</div>`)
+      + grp('Plan', `<div class="rnote">Each module is built, checked against your Excel design note, and signed off before the next one starts.</div>`);
+  }
+  $('#rpanel').innerHTML = `<div class="rpanel">${p}</div>`;
+}
+
+/* ---------------- left navigation ---------------- */
+function nav() {
+  const st = S.st, row = (page, ic, label, extra = '', cls = '') => `<div class="nrow ${cls}${S.page === page ? ' active' : ''}" data-go="${page}">${ic ? icon(ic, 18) : ''}<span>${label}</span><span class="st">${extra}</span></div>`;
+  const prev = st.previews, res = st.results;
+  const dd = st.derived.length ? '<span class="dot ok" title="Inputs valid"></span>' : '<span class="dot bad" title="Check the inputs"></span>';
+  let h = `<div class="ptitle">Project</div><div class="nav">${row('welcome', 'home', 'Start')}${row('info', 'info', 'Project info')}</div>`;
+  h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:geometry', 'geometry', 'Geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
+  h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n) => row('sec:' + n, 'section', esc(n), prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')).join('')
+    + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
+  const fl = (S.fd || st.project.forces).locations;
+  h += `<div class="ptitle">3 · Forces</div><div class="nav">${row('forces', 'axes', 'Axes and signs', (st.forces_warnings || []).length ? '<span class="dot bad" title="Check the sign of My"></span>' : '')}`
+    + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`)).join('')
+    + `<div class="nrow sub" data-cmd="addLoc" style="color:var(--acc)">+ Add location</div></div>`;
+  const ck = st.results && st.results.checks, vd = (mk) => {
+    if (!ck || !ck.summary) return '<span class="pill grey">not run</span>';
+    const rows = ck.summary.filter((x) => x.module === mk);
+    if (!rows.length) return '<span class="pill grey">–</span>';
+    const bad = rows.some((x) => x.verdict === 'NOT OK'), warn = rows.some((x) => x.verdict === 'WARNING');
+    const mx = Math.max(...rows.map((x) => x.utilisation || 0));
+    return `<span class="pill ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'NOT OK' : (mx ? mx.toFixed(2) : 'OK')}</span>`;
+  };
+  h += `<div class="ptitle">4–15 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}`
+    + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
+  h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
+  h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
+  $('#left').innerHTML = h;
+}
+
+/* ---------------- pages ---------------- */
+const PAGES = {
+  'dd:geometry': {title: 'Geometry', sub: 'Spans, girder layout and deck width', icon: 'geometry', groups: ['Geometry']},
+  'dd:deck': {title: 'Deck slab', sub: 'Slab, deck sheet, wearing coat and modular ratios', icon: 'deck', groups: ['Deck slab']},
+  'dd:materials': {title: 'Materials', sub: 'Concrete to IRC:112 and structural steel to IS 2062', icon: 'steel', groups: ['Concrete', 'Structural steel (IS 2062)']},
+  'dd:connections': {title: 'Studs and welds', sub: 'Shear studs, reinforcement and weld metal', icon: 'studs', groups: ['Studs, rebar and welds']},
+};
+const head = (ic, title, sub, right = '') => `<div class="phead"><div class="ic">${icon(ic, 28)}</div><div><h1>${title}</h1><div class="sub">${sub}</div></div><div class="right">${right}</div></div>`;
+
+function page() {
+  const c = $('#content'), p = S.page;
+  let h = '';
+  if (p === 'welcome') h = pWelcome();
+  else if (p === 'info') h = pInfo();
+  else if (PAGES[p]) h = pDesign(p);
+  else if (p.startsWith('sec:')) h = pSection(p.slice(4));
+  else if (p === 'forces') h = pForcesHome();
+  else if (p.startsWith('forces:')) h = pForcesLoc(+p.slice(7));
+  else if (p === 'chk:inputs') h = pCheckInputs();
+  else if (p === 'chk:summary') h = pCheckSummary();
+  else if (p === 'chk:basis') h = pBasis();
+  else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
+  else if (p === 'results') h = pResults();
+  else if (p === 'report') h = pReport();
+  c.innerHTML = `<div class="page">${h}</div>`;
+  c.scrollTop = 0;
+  $('#main').classList.toggle('noright', p === 'welcome');
+  inspector();
+  bindPage();
+}
+
+function pWelcome() {
+  const st = S.st, rec = st.recent || [];
+  const mods = S.meta.modules.map((m) => `<div class="mtile${m.ready ? '' : ' soon'}" ${m.ready ? `data-go="${m.key === 'design_data' ? 'dd:geometry' : m.key === 'forces' ? 'forces' : CHK_KEYS.includes(m.key) ? 'chk:' + m.key : 'sec:' + Object.keys(st.project.sections)[0]}"` : ''}>
+      <div class="top">${icon(MODULE_ICON[m.key] || 'lock', 26)}<span class="nm">${m.number} · ${esc(m.name)}</span></div>
+      <div>${m.ready ? `<span class="pill draft">${m.status} v${m.version}</span>` : '<span class="pill grey">planned</span>'}</div>
+      <div class="codes">${m.codes.map(esc).join('<br>') || '&nbsp;'}</div></div>`).join('');
+  return `<div class="hero"><h1>Design steel composite bridge girders<br>to IRC, with every step on paper.</h1>
+      <p>Enter the deck and the girder plates, see the section drawn as you type, and get a design note with each clause, formula and value, ready to submit.</p>
+      <div class="acts"><button class="big prim" data-cmd="new">${icon('new', 18)} New project</button><button class="big" data-cmd="open">${icon('open', 18)} Open project…</button><button class="big" data-cmd="example">${icon('example', 18)} Try the PP83-PP84 example</button></div>
+      ${SK.hero()}</div>
+    <div class="grid2" style="grid-template-columns:2fr 1fr">
+      <div class="card"><h2>Modules <span class="hint">built and signed off one at a time</span></h2><div class="tiles">${mods}</div></div>
+      <div class="card"><h2>${icon('open', 18)} Recent projects</h2><div class="recent">${rec.length ? rec.map((f) => `<button data-open="${esc(f)}">${icon('steel', 18)}<span><b>${esc(f.split(/[\\/]/).pop())}</b><div class="p">${esc(f)}</div></span></button>`).join('') : '<div class="mut" style="padding:8px">Projects you save or open appear here.</div>'}</div>
+      <h2 style="margin-top:16px">${icon('info', 18)} How it works</h2>
+      <ol class="mut" style="margin:0;padding-left:18px;line-height:1.8"><li>Fill in <b>1 · Design data</b></li><li>Draw each section in <b>2 · Sections</b></li><li>Paste the forces in <b>3 · Forces</b></li><li>Set the <b>Check inputs</b> (stiffeners, studs, fatigue)</li><li>Press <b>Run</b> (F5) and read <b>Design checks</b></li><li><b>Export PDF</b> for the design note</li></ol></div>
+    </div>`;
+}
+
+function pInfo() {
+  const i = S.st.project.info, f = (k, l, ph = '') => `<div class="field"><label>${l}</label><div class="inp" style="flex:2"><input style="width:100%;text-align:left" data-info="${k}" value="${esc(i[k])}" placeholder="${ph}"></div></div>`;
+  return head('info', 'Project information', 'Shown on the cover and in the header of every report page')
+    + `<div class="card"><h2>Names</h2><div style="display:grid;gap:2px;max-width:720px">${f('client', 'Client')}${f('project', 'Project')}${f('structure', 'Structure', 'e.g. PP83-PP84 inner girder')}${f('designed_by', 'Designed by')}${f('checked_by', 'Checked by')}${f('logo_path', 'Logo (PNG or JPG path)', 'optional')}</div></div>`;
+}
+
+function fieldHtml(fl, d) {
+  const v = d[fl.name];
+  if (fl.factor == null) {
+    const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : S.meta.steel_grades;
+    return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><select data-f="${fl.name}">${opts.map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select></div></div>`;
+  }
+  const shown = Number((v / fl.factor).toFixed(fl.decimals));
+  return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><input type="number" step="any" data-f="${fl.name}" value="${shown}"><span class="u">${esc(fl.unit || '')}</span></div></div>`;
+}
+
+function sketchesFor(p) {
+  const st = S.st, d = st.project.design, g = st.project.sections[Object.keys(st.project.sections)[0]];
+  const der = Object.fromEntries(st.derived.map((r) => [r.key, r]));
+  if (p === 'dd:geometry') return `<div class="card"><h2>${icon('geometry', 18)} Elevation</h2><div class="sketch" id="skA">${SK.elevation(d)}</div></div>
+      <div class="card"><h2>${icon('deck', 18)} Deck cross-section <span class="hint">to scale · highlighted girder is the one being designed</span></h2><div class="sketch" id="skB">${SK.deckSection(d, st.project.girder, g)}</div></div>`;
+  if (p === 'dd:deck') return `<div class="grid2"><div class="card"><h2>${icon('deck', 18)} Slab over the girder</h2><div class="sketch" id="skA">${SK.slabDetail(d, st.project.girder, g)}</div><div class="cap2">Equivalent steel widths b/m are used for the composite section properties.</div></div>
+      <div class="card"><h2>${icon('inner', 18)} Effective width, IRC:22 cl. 603.2.1</h2>${effCard(der, d)}</div></div>`;
+  if (p === 'dd:materials' && der.fck) return `<div class="grid2"><div class="card"><h2>${icon('concrete', 18)} Concrete ${esc(d.concrete_grade)}</h2><div class="sketch" id="skA">${SK.concreteCube({grade: d.concrete_grade, fck: der.fck.result, fctm: der.fctm.result, Ecm: der.Ecm_table.result})}</div></div>
+      <div class="card"><h2>${icon('steel', 18)} Steel ${esc(d.steel_grade)} <span class="hint">yield stress by plate thickness</span></h2><div class="sketch" id="skB">${SK.fyBars([der.fy1.result, der.fy2.result, der.fy3.result], der.fu.result)}</div></div></div>`;
+  if (p === 'dd:connections') return `<div class="card"><h2>${icon('weld', 18)} Studs and fillet welds</h2><div class="sketch" id="skA">${SK.studWeld(d)}</div>${der.f_wd ? `<div class="cap2">Design shear strength of a shop fillet weld f<sub>wd</sub> = <b>${fnum(der.f_wd.result)} MPa</b> (IRC:24 cl. 512.4.5.1.1)</div>` : ''}</div>`;
+  return '';
+}
+function effCard(der, d) {
+  if (!der.b_eff_inner) return '<div class="mut">Fix the inputs to see the effective width.</div>';
+  const row = (lab, f, v, on) => `<div class="dv" style="${on ? 'background:var(--acc2)' : ''}"><span class="t"><b>${lab}</b><span class="c">${f}</span></span><span class="v">${f0(v)} mm</span></div>`;
+  return row('Inner girder', 'min(Lo/4, B)', der.b_eff_inner_irc22.result, S.st.project.girder === 'inner') + row('Outer girder', 'min(Lo/8, B/2) + min(B0, Lo/8)', der.b_eff_outer_irc22.result, S.st.project.girder === 'outer')
+    + (d.b_eff_override > 0 ? `<div class="banner" style="margin-top:10px">${icon('warn', 18)}<div><b>Override in use</b>The design uses ${f0(d.b_eff_override)} mm. Set the override to 0 to use IRC:22.</div></div>` : '')
+    + `<div class="cap2">Lo = ${f0(d.span_eff)} mm, B = ${f0(d.spacing)} mm, B0 = ${f0(d.cantilever)} mm</div>`;
+}
+
+function pDesign(p) {
+  const cfg = PAGES[p], d = S.st.project.design;
+  const groups = S.meta.groups.filter((g) => cfg.groups.includes(g.title));
+  const err = S.errors.design;
+  return head(cfg.icon, cfg.title, cfg.sub, `<span class="seg"><button data-cmd="girder:inner" class="${S.st.project.girder === 'inner' ? 'on' : ''}">Inner girder</button><button data-cmd="girder:outer" class="${S.st.project.girder === 'outer' ? 'on' : ''}">Outer girder</button></span>`)
+    + `<div id="ddBanner">${err ? banner(err) : ''}</div><div id="ddSketch">${sketchesFor(p)}</div>`
+    + groups.map((g) => `<div class="card"><h2>${esc(g.title)}</h2><div class="fields">${g.fields.map((fl) => fieldHtml(fl, d)).join('')}</div></div>`).join('');
+}
+const banner = (errs) => `<div class="banner bad">${icon('warn', 18)}<div><b>Check this input</b>${errs.map(esc).join('<br>')}<div class="mut" style="margin-top:2px">The last valid values are kept until this is fixed.</div></div></div>`;
+
+function plateRows(side, plates) {
+  return plates.map((pl, i) => `<div class="plate"><span class="tag">${side === 'top' ? 'Top' : 'Bottom'} plate ${i + 1}</span>
+      <div class="inp"><input type="number" step="any" data-pl="${side}.${i}.b" value="${pl.b}"><span class="u">b</span></div><span class="x">×</span>
+      <div class="inp"><input type="number" step="any" data-pl="${side}.${i}.t" value="${pl.t}"><span class="u">t</span></div>
+      ${plates.length > 1 ? `<button class="iconbtn" data-delpl="${side}.${i}" title="Remove this plate">${icon('delete', 16)}</button>` : ''}</div>`).join('')
+    + `<button class="addplate" data-addpl="${side}">+ Add ${side} plate</button>`;
+}
+function pSection(name) {
+  const g = S.st.project.sections[name];
+  if (!g) return '<div class="empty">Section not found.</div>';
+  const err = S.errors['sec:' + name];
+  return head('section', `Section: ${esc(name)}`, 'Welded plate girder. Plates are listed from the web outward.', `<span class="seg">${['welded', 'rolled'].map((t) => `<button data-ftype="${t}" class="${g.flange_type === t ? 'on' : ''}">${t === 'welded' ? 'Welded flanges' : 'Rolled'}</button>`).join('')}</span>`)
+    + `<div id="secBanner">${err ? banner(err) : ''}</div>
+    <div class="grid2" style="grid-template-columns:1.1fr 1fr">
+      <div class="card"><h2>${icon('section', 18)} Drawn to scale <span class="hint">with the deck acting compositely</span></h2><div class="sketch" id="secSketch">${SK.girder(g, {deck: S.st.deck, width: 460, height: 460})}</div></div>
+      <div>
+        <div class="card" id="kpis">${kpis(name)}</div>
+        <div class="card"><h2>${icon('flange', 18)} Top flange</h2><div class="plates">${plateRows('top', g.top)}</div></div>
+        <div class="card"><h2>${icon('section', 18)} Web</h2><div class="plates"><div class="plate"><span class="tag">Web</span>
+          <div class="inp"><input type="number" step="any" data-web="web_d" value="${g.web_d}"><span class="u">d</span></div><span class="x">×</span>
+          <div class="inp"><input type="number" step="any" data-web="web_t" value="${g.web_t}"><span class="u">tw</span></div>
+          <span class="grow"></span><div class="inp"><select data-web="grade">${S.meta.steel_grades.map((o) => `<option${o === g.grade ? ' selected' : ''}>${o}</option>`).join('')}</select></div></div></div></div>
+        <div class="card"><h2>${icon('flange', 18)} Bottom flange</h2><div class="plates">${plateRows('bottom', g.bottom)}</div></div>
+      </div></div>`;
+}
+function kpis(name) {
+  const pv = S.st.previews[name] || {};
+  const k = (lab, v, unit) => `<div class="kpi"><div class="k">${lab}</div><div class="v">${v}<small>${unit}</small></div></div>`;
+  return `<h2>At a glance <span class="hint">steel section alone</span></h2><div class="kpis">${k('Depth', f0(pv.depth), 'mm')}${k('Area', f0(pv.A), 'mm²')}${k('Steel weight', pv.mass ? pv.mass.toFixed(0) : '–', 'kg/m')}${k('Class (as built)', pv.class || '–', '')}</div>`;
+}
+
+const PROPS = [['A', 'Area', 'mm2'], ['I', 'Second moment of area I', 'mm4'], ['ybot', 'y bottom', 'mm'], ['ytop_girder', 'y top of girder', 'mm'], ['ytop_deck', 'y top of deck', 'mm'],
+  ['Zbot', 'Z bottom', 'mm3'], ['Ztop_girder', 'Z top of girder', 'mm3'], ['Ztop_deck', 'Z top of deck', 'mm3']];
+const LADDER = ['Plastic', 'Compact', 'Semi-Compact', 'Slender'];
+function pResults() {
+  const res = S.st.results;
+  if (!res) return head('results', 'Results', 'Section properties and classification')
+    + `<div class="card empty">${SK.emptyArt()}<h2 style="justify-content:center">Nothing calculated yet</h2><p>Press <b>Run</b> to calculate every section with the current inputs.</p><button class="tbtn run" data-cmd="run">▶&nbsp; Run now</button></div>`;
+  const r = res.sections.find((x) => x.label === S.resSec) || res.sections[0]; S.resSec = r.label;
+  const stages = S.resView === 'revised' ? r.revised : r.original;
+  const chips = `<div class="chips">${res.sections.map((x) => `<button class="chip${x.label === r.label ? ' on' : ''}" data-res="${esc(x.label)}">${esc(x.label)} <span class="cl">${x.class}</span></button>`).join('')}</div>`;
+  const steel = (S.resView === 'revised' ? r.revised : r.original)[0].props;
+  const tbl = `<table class="tbl"><thead><tr><th>Property</th>${stages.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`
+    + PROPS.map(([k, lab, un]) => `<tr><td>${lab} <span class="u">${u(un)}</span></td>${stages.map((s) => `<td>${fnum(s.props[k], un)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  const recs = r.records.map(recHtml).join('');
+  return head('results', 'Results', 'Module 2 · Section properties and classification', chips)
+    + `<div class="grid2" style="grid-template-columns:1fr 1.25fr">
+      <div class="card"><h2>${icon('section', 18)} ${esc(r.label)} section</h2><div class="sketch">${SK.girder(r.girder, {deck: r.deck, hole: S.resView === 'revised' ? r.hole : null, yna: steel.yna, width: 430, height: 430})}</div>
+        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
+      <div><div class="card"><h2>${icon('classify', 18)} Classification</h2><div class="bigclass"><div><div class="mut">Section class for design</div><div class="cls">${r.class}</div></div>
+          ${r.class !== r.class_original ? `<span class="pill info">as built: ${r.class_original}</span>` : ''}</div>
+          <div class="ladder">${LADDER.map((l) => `<span class="${l === r.class ? 'on' : ''}">${l}</span>`).join('')}</div>
+          ${r.hole ? `<div class="banner" style="margin:12px 0 0">${icon('warn', 18)}<div><b>Slender web made effective</b>${f0(r.hole[1])} mm of web, starting ${f0(r.hole[0])} mm below the top of the web, is left out of the revised properties.</div></div>` : ''}</div>
+        <div class="card"><h2>${icon('props', 18)} Section properties <span class="hint">${S.resView === 'revised' ? 'revised (ineffective web removed)' : 'original (gross)'}</span>
+          <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div></div></div>`
+    + classCard(r) + webCard(r) + compCard(r, stages)
+    + `<div class="card"><h2>${icon('classify', 18)} Checks, clause by clause</h2>${recs}</div>`;
+}
+const f1 = (v) => v == null ? '–' : Number(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const f2 = (v) => Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const f4 = (v) => Number(v).toFixed(4);
+const clsPill = (c) => c === '-' ? '<span class="mut">–</span>' : `<span class="pill ${c === 'Slender' ? 'bad' : c === 'Semi-Compact' ? 'info' : 'ok'}">${c}</span>`;
+function classCard(r) {
+  const t = r.class_table, groups = ['Top flange', 'Bottom flange', 'Web'];
+  let body = '';
+  for (const el of groups) {
+    const rows = t.rows.filter((x) => x.element === el);
+    rows.forEach((x, i) => {
+      const lim = x.limits ? x.limits.map((v) => `<td>${f1(v)}</td>`).join('') : '<td colspan="3" class="na">Not applicable</td>';
+      const partSpan = rows.filter((y) => y.part === x.part).length, firstOfPart = rows.findIndex((y) => y.part === x.part) === i;
+      body += `<tr class="${x.applies ? 'gov' : 'ref'}">${i === 0 ? `<td rowspan="${rows.length}" class="el">${el}</td>` : ''}${firstOfPart ? `<td rowspan="${partSpan}" class="pt">${x.part}</td>` : ''}<td>${x.case}${x.applies ? ' <span class="pill ok" style="margin-left:4px">used</span>' : ''}</td><td class="c">${x.ratio}</td>${lim}</tr>`;
+    });
+  }
+  const tbl = `<table class="tbl ctbl"><thead><tr><th rowspan="2">Element</th><th rowspan="2" colspan="2" class="c">Compression element</th><th rowspan="2" class="c">Ratio</th><th colspan="3" class="c">Limit for class (IRC:22-2015 Table 2)</th></tr>
+    <tr><th>1 · Plastic</th><th>2 · Compact</th><th>3 · Semi-Compact</th></tr></thead><tbody>${body}</tbody></table>`;
+  const sum = `<table class="tbl" style="margin-top:14px"><thead><tr><th>Element</th><th>t <span class="u">mm</span></th><th>f<sub>y</sub> <span class="u">MPa</span></th><th>ε</th><th>b or d <span class="u">mm</span></th><th>b/t</th><th class="c">Steel stage</th><th class="c">Composite stage</th></tr></thead><tbody>`
+    + t.summary.map((x) => `<tr><td>${x.element}</td><td>${f0(x.t)}</td><td>${f0(x.fy)}</td><td>${f4(x.eps)}</td><td>${f1(x.b)}</td><td>${f2(x.ratio)}</td><td class="c">${clsPill(x.steel)}</td><td class="c">${clsPill(x.composite)}${x.element === 'Top flange' ? ' *' : ''}</td></tr>`).join('')
+    + `<tr class="tot"><td colspan="6">Section classification</td><td class="c">${clsPill(t.overall[0])}</td><td class="c">${clsPill(t.overall[1])}</td></tr></tbody></table>`;
+  return `<div class="card"><h2>${icon('classify', 18)} Section classification <span class="hint">${esc(r.label)} section · ${r.girder.flange_type} flanges · IRC:22-2015 cl. 603.1.4, Fig. 5, Table 2; IRC:24-2010 cl. 503.7</span></h2>${tbl}${sum}
+    <div class="note" style="margin-top:10px">* IRC:22-2015 cl. 603.1.3(1): a compression flange restrained by the concrete deck through shear connectors spaced as cl. 606.9 may be taken as Class 1, so the top flange is Plastic in the composite stage. The bottom flange is in tension under sagging and is not classified.</div></div>`;
+}
+function webCard(r) {
+  const w = r.web_rev;
+  if (!w) return '';
+  const L = (lab, f, v, un = 'mm', cls = '') => `<tr class="${cls}"><td>${lab}</td><td class="fm2">${f}</td><td><b>${v}</b> <span class="u">${un}</span></td></tr>`;
+  const steps = `<table class="tbl wtbl"><tbody>
+    ${L('Limit for Semi-Compact web', `126 ε = 126 × (250/${f0(r.class_table.summary[1].fy)})<sup>0.5</sup>`, f2(w.limit_ratio), '')}
+    ${L('Web depth limit for Semi-Compact', `126 ε t<sub>w</sub> = ${f2(w.limit_ratio)} × ${f0(w.tw)}`, f1(w.limit_depth))}
+    ${L('Ineffective excess width of web', `d − 126 ε t<sub>w</sub> = ${f1(w.d)} − ${f1(w.limit_depth)}`, f1(w.excess), 'mm', 'hl')}
+    ${L('Effective web in compression d<sub>c</sub>', `y<sub>t</sub> − excess − t<sub>f</sub> = ${f1(w.yt)} − ${f1(w.excess)} − ${f0(w.tf)}`, f1(w.dc))}
+    ${L('Start of ineffective web from top of web', `0.4 d<sub>c</sub> = 0.4 × ${f1(w.dc)}`, f1(w.start))}
+    ${L('End of ineffective web from top of web', `${f1(w.start)} + ${f1(w.excess)}`, f1(w.end))}
+    ${L('Effective web just above the NA', `0.6 d<sub>c</sub>`, f1(w.lower_eff))}
+    </tbody></table>`;
+  const dc = (r.deck.t || 0) + (r.deck.haunch || 0);
+  const depths = `<table class="tbl" style="margin-top:12px"><tbody>
+    <tr><td>Total depth of section, steel only</td><td><b>${f0(w.depth_steel)}</b> <span class="u">mm</span></td></tr>
+    <tr><td>Total depth of section, composite</td><td><b>${f0(w.depth_steel + dc)}</b> <span class="u">mm</span></td></tr>
+    <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
+    <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
+  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">IRC:22-2015 cl. 603.1.3(4), Fig. 4b · IRC:SP:120-2018 Annexure 2</span></h2>
+    <p class="mut" style="margin:0 0 12px">The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.</p>
+    <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
+}
+function compCard(r, stages) {
+  const i = Math.min(S.resStage, stages.length - 1), st = stages[i], p = st.props;
+  const tabs = `<span class="seg" style="margin-left:10px">${stages.map((x, k) => `<button data-cmd="stage:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`;
+  const sumA = st.components.reduce((a, c) => a + c.A, 0), sumAy = st.components.reduce((a, c) => a + c.Ay, 0), sumI = st.components.reduce((a, c) => a + c.I_total, 0);
+  const rows = st.components.map((c) => `<tr><td>${esc(c.name)}</td><td>${f1(c.b)} × ${f1(c.h)}</td><td>${fnum(c.A)}</td><td>${f1(c.y)}</td><td>${fnum(c.Ay, 'mm3')}</td><td>${f1(c.lever)}</td><td>${fnum(c.Ah2, 'mm4')}</td><td>${fnum(c.I0, 'mm4')}</td><td>${fnum(c.I_total, 'mm4')}</td></tr>`).join('');
+  const tbl = `<table class="tbl"><thead><tr><th>Component</th><th>b × h <span class="u">mm</span></th><th>A <span class="u">mm²</span></th><th>y <span class="u">mm</span></th><th>A·y <span class="u">mm³</span></th><th>h = y − ȳ <span class="u">mm</span></th><th>A·h² <span class="u">mm⁴</span></th><th>I<sub>0</sub> <span class="u">mm⁴</span></th><th>I<sub>0</sub> + A·h² <span class="u">mm⁴</span></th></tr></thead>
+    <tbody>${rows}<tr class="tot"><td>Total</td><td></td><td>${fnum(sumA)}</td><td></td><td>${fnum(sumAy, 'mm3')}</td><td></td><td></td><td></td><td>${fnum(sumI, 'mm4')}</td></tr></tbody></table>`;
+  const res = `<div class="kpis" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="kpi"><div class="k">ȳ = ΣA·y / ΣA</div><div class="v">${f1(p.yna)}<small>mm</small></div></div><div class="kpi"><div class="k">y top of girder</div><div class="v">${f1(p.ytop_girder)}<small>mm</small></div></div>
+    <div class="kpi"><div class="k">Z bottom</div><div class="v">${fnum(p.Zbot, 'mm3')}<small>mm³</small></div></div><div class="kpi"><div class="k">Z top of girder</div><div class="v">${fnum(p.Ztop_girder, 'mm3')}<small>mm³</small></div></div>
+    ${p.Ztop_deck ? `<div class="kpi"><div class="k">Z top of deck</div><div class="v">${fnum(p.Ztop_deck, 'mm3')}<small>mm³</small></div></div>` : ''}</div>`;
+  return `<div class="card"><h2>${icon('props', 18)} ${S.resView === 'revised' ? 'Revised section' : 'Section'} properties, part by part ${tabs}<span class="grow"></span><span class="hint">y from the bottom of steel${st.name.startsWith('Composite') ? '; slab b<sub>eff</sub>/m, IRC:22-2015 cl. 603.1, 603.2.1, 604.3' : ''}</span></h2>${tbl}${res}</div>`;
+}
+function pnaSvg(k) {
+  const D = k.ds + k.haunch + k.tf + k.dw + k.tb, W = 780, H = 230, sx = 300 / k.beff, sy = 190 / D, x0 = 170, y0 = 18;
+  const r = (x, y, w, h, c) => `<rect x="${x0 + x * sx}" y="${y0 + y * sy}" width="${Math.max(w * sx, 1.5)}" height="${Math.max(h * sy, 1.5)}" fill="${c}" stroke="#33475B" stroke-width=".6"/>`;
+  const yb = k.ds + k.haunch, yw = yb + k.tf, yf = yw + k.dw, yx = y0 + k.xu * sy;
+  return `<svg class="pna" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` + r(0, 0, k.beff, k.ds, '#D9DDE3')
+    + r((k.beff - k.bf) / 2, yb, k.bf, k.tf, '#4A90D9') + r((k.beff - k.tw) / 2, yw, k.tw, k.dw, '#4A90D9') + r((k.beff - k.bb) / 2, yf, k.bb, k.tb, '#4A90D9')
+    + `<line x1="${x0 - 30}" x2="${x0 + 330}" y1="${yx}" y2="${yx}" stroke="#d70015" stroke-dasharray="6 4" stroke-width="1.6"/>`
+    + `<text x="${x0 + 336}" y="${yx + 4}" font-size="12" fill="#d70015">PNA, xu = ${fnum(k.xu)} mm (Case ${k.case})</text>`
+    + `<text x="${x0 + 150}" y="${y0 - 5}" font-size="11" text-anchor="middle" fill="#6b7280">beff = ${fnum(k.beff)}</text>`
+    + `<text x="${x0 - 8}" y="${y0 + k.ds * sy / 2 + 4}" font-size="11" text-anchor="end" fill="#6b7280">ds = ${fnum(k.ds)}</text></svg>`;
+}
+function recHtml(rec) {
+  const pill = rec.verdict === 'OK' ? '<span class="pill ok">OK</span>' : rec.verdict === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : rec.verdict === 'WARNING' ? '<span class="pill warn">WARNING</span>' : '<span class="pill info">INFO</span>';
+  const util = rec.limit ? Math.min(rec.result / rec.limit, 1.4) : null;
+  const d = rec.desc || {};
+  const inputs = rec.values.length ? `<table class="wk"><tbody>${rec.values.map(([k, v, un]) => `<tr><td class="sy">${esc(k)}</td><td class="eq">=</td><td class="vl"><b>${fnum(v)}</b> ${esc(u(un))}</td><td class="ds">${esc(d[k] || '')}</td></tr>`).join('')}</tbody></table>` : '';
+  const rhs = (sym, f) => sym && f.startsWith(sym + ' =') ? f.slice(sym.length + 2).trim() : f;
+  const steps = (rec.steps || []).length ? `<table class="wk steps"><tbody>${rec.steps.map((st) => {
+    if (st.text) return `<tr><td colspan="3" class="tx">${esc(st.text)}</td></tr>`;
+    const parts = [esc(rhs(st.sym, st.formula))]; if (st.subst && st.subst !== st.formula) parts.push(esc(st.subst));
+    if (st.value != null) parts.push(`<b>${fnum(st.value)}</b> ${esc(u(st.unit))}${st.desc ? ` <span class="mut">${esc(st.desc)}</span>` : ''}`);
+    const ps = parts.filter(Boolean), one = ps.join(' = ');
+    if (one.replace(/<[^>]+>/g, '').length < 110) return `<tr><td class="sy">${esc(st.sym)}</td><td class="eq">=</td><td>${one}</td></tr>`;
+    return ps.map((l, k) => `<tr><td class="sy">${k ? '' : esc(st.sym)}</td><td class="eq">=</td><td>${l}</td></tr>`).join('');
+  }).join('')}</tbody></table>` : `<div class="fm">${esc(rec.formula).split(';').map((x) => x.trim()).filter(Boolean).join('<br>')}</div>`;
+  const tbl = (rec.table || []).length ? `<table class="tbl cases"><thead><tr>${rec.table[0].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rec.table.slice(1).map((r) => `<tr class="${r[r.length - 1].startsWith('Applicable') ? 'app' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+  const [rs, ls] = rec.syms || ['Result', 'Capacity'];
+  const res = `${esc(rs)} = <b>${fnum(rec.result)}</b> ${esc(u(rec.unit))}` + (rec.limit != null ? ` &nbsp;${rec.result <= rec.limit ? '≤' : '>'}&nbsp; ${esc(ls)} = <b>${fnum(rec.limit)}</b> ${esc(u(rec.unit))}${rec.limit ? ` &nbsp; ratio ${(rec.result / rec.limit).toFixed(2)}` : ''}` : '');
+  return `<div class="rec"><div class="rh">${pill}<span class="rt">${esc(rec.title)}</span><span class="grow"></span><span class="cl">${esc(rec.clause)}</span></div>
+    ${inputs}${steps}${tbl}${rec.sketch && rec.sketch.type === 'pna' ? pnaSvg(rec.sketch) : ''}
+    <div class="resline v-${rec.verdict.replace(' ', '')}">${res} ${pill}</div>
+    ${util != null ? `<div class="bar"><i class="${rec.verdict === 'INFO' ? 'info' : rec.verdict === 'WARNING' ? 'warn' : util > 1 ? 'over' : ''}" style="width:${Math.min(util, 1) * 100}%"></i></div>` : ''}
+    ${rec.note ? `<div class="note${rec.verdict === 'WARNING' ? ' warn' : ''}">${rec.verdict === 'WARNING' ? icon('warn', 14) + ' ' : ''}${esc(rec.note)}</div>` : ''}
+    ${rec.basis ? `<div class="basis"><b>Why</b> ${esc(rec.basis)}</div>` : ''}</div>`;
+}
+function pReport() {
+  const i = S.st.project.info;
+  return head('pdf', 'Report', 'A design note ready for submission', `<button class="tbtn prim" data-cmd="pdf">${icon('pdf', 16)} Export PDF…</button>`)
+    + `<div class="grid2"><div class="card"><h2>${icon('pdf', 18)} What goes in</h2><ol style="line-height:1.9;margin:0;padding-left:20px">
+        <li>Cover: ${esc(i.client || '[client]')}, ${esc(i.project || '[project]')}, ${esc(i.structure || '[structure]')}</li><li>Contents</li>
+        <li><b>Design data</b>: every input and each derived value with its clause</li><li><b>Section properties</b>: sketch, original and revised tables per section</li><li><b>Classification</b>: each check with formula, values and verdict</li></ol></div>
+      <div class="card"><h2>${icon('info', 18)} Names on the report</h2><p class="mut">Client, project, structure, designed by and checked by come from Project info.</p><button class="tbtn" data-go="info">Edit project info</button></div></div>`;
+}
+
+
+/* ---------------- 4–15 · design checks ---------------- */
+const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds', 'splice', 'tension_flange', 'cross_girder', 'bracing', 'seismic_stopper'];
+const CHK_SUB = {
+  uls_flexure: 'Steel girder in construction (IRC:24 cl. 509.2) and composite plastic moment (IRC:22 Annex I), with the high-shear reduction',
+  uls_shear: 'Plastic and simple post-critical shear strength on the full web; tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
+  sls: 'Stage-by-stage elastic stresses, shrinkage, frequent stress range, deck compression and deflection (IRC:22 cl. 604.3, IRC:112 cl. 12.2.1)',
+  fatigue: 'Stress ranges against the detail category strength (IRC:22 cl. 605)',
+  shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, detailing, transverse shear and reinforcement (IRC:22 cl. 606)',
+  stiffeners: 'Web thickness, intermediate and bearing stiffeners, torsional restraint (IRC:24 cl. 509.6, 509.7)',
+  welds: 'Web-to-flange fillet welds for the shear flow and minimum size (IRC:24 cl. 512.4)',
+  splice: 'HSFG cover-plate splices of flanges and web: plate area, bolt layout, slip at service, bearing at ULS and construction (IRC:24 cl. 512.5, 512.6)',
+  tension_flange: 'Bolt holes in the tension flange at each splice, then the flexure checks repeated on the net flange (IRC:24 cl. 509.2.1.4)',
+  cross_girder: 'End cross girder in service and at jacking: shear, bending with LTB, jacking stiffeners (IRC:24 cl. 509.2, 509.4, 509.7)',
+  bracing: 'Intermediate cross frame: 2.5 % flange restraint force and wind; angles in compression and tension, bolts, gusset (IRC:24 cl. 506, 507, 509.3.4)',
+  seismic_stopper: 'Longitudinal and transverse steel stoppers for the seismic force: shear, bending and weld (IRC:6 cl. 219, IRC:24 cl. 509, 512.4.8)',
+};
+let tChecks = null;
+const CK = () => S.ck || (S.ck = JSON.parse(JSON.stringify(S.st.project.checks)));
+function pCheckInputs() {
+  const d = CK();
+  const cards = S.meta.check_groups.map((g) => `<div class="card"><h2>${esc(g.title)}</h2>${g.fields.map((fl) => {
+    const shown = Number((d[fl.name] / fl.factor).toFixed(fl.decimals));
+    return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><input type="number" step="any" data-ck="${fl.name}" value="${shown}"><span class="u">${esc(fl.unit || '')}</span></div></div>`;
+  }).join('')}</div>`).join('');
+  return head('check', 'Check inputs', 'Values the design checks need beyond Design data. Defaults follow the PP83-PP84 design note.', `<button class="tbtn run" data-cmd="run">▶&nbsp; Run</button>`)
+    + `<div id="ckBanner">${(S.errors.checks || []).length ? banner(S.errors.checks) : ''}</div><div class="grid2">${cards}</div>`;
+}
+async function pushChecks() {
+  const d = CK(), spec = Object.fromEntries(S.meta.check_groups.flatMap((g) => g.fields).map((f) => [f.name, f]));
+  document.querySelectorAll('[data-ck]').forEach((el) => { const f = spec[el.dataset.ck]; d[f.name] = el.value === '' ? NaN : Number(el.value) * f.factor; });
+  if (Object.values(d).some((v) => typeof v === 'number' && !Number.isFinite(v))) { S.errors.checks = ['Fill in every value.']; $('#ckBanner').innerHTML = banner(S.errors.checks); return; }
+  const r = await api('set_checks', {checks: d});
+  if (r.errors.length) { S.errors.checks = r.errors; $('#ckBanner').innerHTML = banner(r.errors); return; }
+  delete S.errors.checks; S.ck = null;
+  await refresh(); $('#ckBanner').innerHTML = ''; renderChrome();
+}
+const vpill = (v, u) => v === 'NOT OK' ? '<span class="pill bad">NOT OK</span>' : v === 'WARNING' ? '<span class="pill warn">WARNING</span>' : `<span class="pill ok">${u ? u.toFixed(2) : 'OK'}</span>`;
+function chkEmpty(title, sub) {
+  return head('check', title, sub) + `<div class="card empty">${SK.emptyArt()}<h2 style="justify-content:center">Nothing calculated yet</h2><p>Enter the forces in <b>3 · Forces</b>, then press <b>Run</b>.</p><button class="tbtn run" data-cmd="run">▶&nbsp; Run now</button></div>`;
+}
+function pCheckSummary() {
+  const ck = S.st.results && S.st.results.checks;
+  if (!ck) return chkEmpty('Design checks', 'Summary of Modules 4 to 15');
+  const mods = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
+  const cell = (mk, loc) => {
+    const x = ck.summary.find((y) => y.module === mk && y.location === loc);
+    return x ? `<td class="c" title="${esc(x.title)} · ${esc(x.clause)}" data-go="chk:${mk}" data-loc="${esc(loc)}" style="cursor:pointer">${vpill(x.verdict, x.utilisation)}</td>` : '<td class="c mut">–</td>';
+  };
+  const tbl = `<table class="tbl"><thead><tr><th>Module</th>${ck.locations.map((l) => `<th class="c">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
+    + mods.map((m) => {
+      const own = Object.keys(ck.results[m.key] || {}).filter((l) => !ck.locations.includes(l));
+      if (own.length) {
+        return `<tr><td><b>${m.number}</b> · ${esc(m.name)}</td><td colspan="${ck.locations.length}">${own.map((l) => {
+          const x = ck.summary.find((y) => y.module === m.key && y.location === l);
+          return `<span class="comp" data-go="chk:${m.key}" data-loc="${esc(l)}" style="cursor:pointer;margin-right:14px">${esc(l)} ${x ? vpill(x.verdict, x.utilisation) : ''}</span>`;
+        }).join('')}</td></tr>`;
+      }
+      return `<tr><td><b>${m.number}</b> · ${esc(m.name)}</td>${ck.locations.map((l) => cell(m.key, l)).join('')}</tr>`;
+    }).join('') + '</tbody></table>';
+  const bad = ck.summary.filter((x) => x.verdict === 'NOT OK'), warn = ck.summary.filter((x) => x.verdict === 'WARNING');
+  const list = (arr, cls) => arr.map((x) => `<div class="dv" data-go="chk:${x.module}" data-loc="${esc(x.location)}" style="cursor:pointer"><span class="t">${esc(x.title)}<span class="c">${esc(x.location)} · ${esc(x.clause)}</span></span><span class="pill ${cls}">${x.utilisation ? x.utilisation.toFixed(2) : x.verdict}</span></div>`).join('');
+  const k = (lab, v, cls) => `<div class="kpi"><div class="k">${lab}</div><div class="v" style="color:var(--${cls})">${v}</div></div>`;
+  return head('results', 'Design checks', 'Worst utilisation of each module at each location. Click a cell for the clause-by-clause working.')
+    + (ck.errors && ck.errors.length ? banner(ck.errors) : '')
+    + `<div class="kpis" style="margin-bottom:14px">${k('Locations', ck.locations.length, 'fg')}${k('Checks NOT OK', bad.length, bad.length ? 'bad' : 'ok')}${k('Warnings', warn.length, warn.length ? 'warn' : 'ok')}</div>`
+    + `<div class="card"><h2>${icon('results', 18)} Utilisation by module and location</h2>${tbl}<div class="note" style="margin-top:8px">Utilisation = design effect / resistance. A WARNING asks for an action (for example precamber or entering missing forces); it is not a failure.</div></div>`
+    + (bad.length ? `<div class="card"><h2>${icon('warn', 18)} Not OK</h2><div class="insp">${list(bad, 'bad')}</div></div>` : '')
+    + (warn.length ? `<div class="card"><h2>${icon('warn', 18)} Warnings</h2><div class="insp">${list(warn, 'warn')}</div></div>` : '');
+}
+function pBasis() {
+  const b = S.meta.basis, topics = [...new Set(b.items.map((x) => x.topic))];
+  const src = (x) => `<span class="pill ${x === 'Code' ? 'ok' : x === 'Design note' ? 'info' : 'warn'}">${esc(x)}</span>`;
+  const cards = topics.map((t) => `<div class="card"><h2>${icon('classify', 18)} ${esc(t)}</h2><table class="tbl basis-t"><thead><tr><th>Method or assumption</th><th>Clause</th><th>Justification</th><th class="c">Source</th></tr></thead><tbody>`
+    + b.items.filter((x) => x.topic === t).map((x) => `<tr><td>${esc(x.item)}</td><td class="mut">${esc(x.clause)}</td><td>${esc(x.justification)}</td><td class="c">${src(x.source)}</td></tr>`).join('') + '</tbody></table></div>').join('');
+  return head('classify', 'Basis of design', 'Each method the checks use, the clause behind it and why it applies. Printed as Annex A of the design note.')
+    + `<div class="card"><h2>${icon('warn', 18)} Points to confirm</h2><ol style="margin:0;padding-left:20px;line-height:1.7">${b.confirm.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="note" style="margin-top:8px"><b>Code</b>: clause text checked (IRC:22-2015 through IRC:SP:120-2018). <b>Design note</b>: from PP83-PP84-A where the IRC:22 text is not in the book bank. <b>Assumption</b>: engineering choice to confirm.</div></div>` + cards;
+}
+function pCheckModule(mk) {
+  const m = S.meta.modules.find((x) => x.key === mk) || {number: '', name: mk, codes: []};
+  const ck = S.st.results && S.st.results.checks;
+  const title = `${m.number} · ${esc(m.name)}`;
+  if (!ck) return chkEmpty(title, CHK_SUB[mk] || '');
+  const by = ck.results[mk] || {};
+  const locs = ck.locations.filter((l) => by[l]).concat(Object.keys(by).filter((l) => !ck.locations.includes(l)));
+  if (!S.chkLoc || !locs.includes(S.chkLoc)) S.chkLoc = locs[0];
+  const chips = `<div class="chips">${locs.map((l) => {
+    const x = ck.summary.find((y) => y.module === mk && y.location === l);
+    return `<button class="chip${l === S.chkLoc ? ' on' : ''}" data-chkloc="${esc(l)}">${esc(l)} ${x ? `<span class="cl">${x.verdict === 'OK' ? (x.utilisation || 0).toFixed(2) : x.verdict}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+  const recs = (by[S.chkLoc] || []);
+  const checks = recs.filter((r) => r.limit != null && (r.verdict === 'OK' || r.verdict === 'NOT OK'));
+  const bars = checks.length ? `<div class="card"><h2>${icon('check', 18)} At a glance <span class="hint">${esc(S.chkLoc)}</span></h2><table class="tbl"><thead><tr><th>Check</th><th>Effect</th><th>Resistance</th><th class="c">Utilisation</th></tr></thead><tbody>`
+    + checks.map((r) => `<tr><td>${esc(r.title)}</td><td>${fnum(r.result)} ${esc(u(r.unit))}</td><td>${fnum(r.limit)} ${esc(u(r.unit))}</td><td class="c">${vpill(r.verdict, r.utilisation)}</td></tr>`).join('') + '</tbody></table></div>' : '';
+  return head(MODULE_ICON[mk] || 'check', title, CHK_SUB[mk] || '', chips)
+    + `<div class="note" style="margin:-6px 0 12px">${m.codes.map(esc).join(' · ')}</div>` + bars
+    + `<div class="card"><h2>${icon('classify', 18)} Working, clause by clause <span class="hint">${esc(S.chkLoc)}</span></h2>${recs.map(recHtml).join('') || '<div class="mut">No checks at this location.</div>'}</div>`;
+}
+
+/* ---------------- 3 · design forces ---------------- */
+const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];
+const FUNIT = {N: 'kN', Vy: 'kN', Vz: 'kN', Mx: 'kNm', My: 'kNm', Mz: 'kNm'};
+const FTYPES = ['ULS', 'Seismic', 'Construction', 'Rare', 'Frequent', 'Quasi', 'Fatigue'];
+const FTYPE_NOTE = {ULS: 'Ultimate limit state, basic combinations', Seismic: 'Ultimate limit state, seismic combinations', Construction: 'Construction stage, bare steel girder: steel-only section design (factored self weight + wet concrete + construction load)', Rare: 'SLS rare (characteristic)', Frequent: 'SLS frequent', Quasi: 'SLS quasi-permanent', Fatigue: 'Fatigue load model'};
+const FMAP = [
+  ['N', 'Axial force along the girder. Tension positive.', 'Axial', 'N', 'Fx'],
+  ['Vy', 'Shear across the deck (horizontal, along y).', 'Shear-y', 'Vy', 'Fy'],
+  ['Vz', 'Vertical shear (along z). Carried by the web.', 'Shear-z', 'Vz', 'Fz'],
+  ['Mx', 'Torsion about the girder axis x.', 'Torsion', 'Mt', 'Mx'],
+  ['My', 'Main (longitudinal) bending about y. Sagging positive: bottom flange in tension.', 'Moment-y', 'My', 'My'],
+  ['Mz', 'Lateral bending about the vertical axis z.', 'Moment-z', 'Mz', 'Mz'],
+];
+let tForces = null;
+const FD = () => S.fd || (S.fd = JSON.parse(JSON.stringify(S.st.project.forces)));
+const fLocIdx = () => S.page.startsWith('forces:') ? +S.page.slice(7) : S.page === 'forces' ? Math.min(S.floc || 0, FD().locations.length - 1) : -1;
+const fNum = (v) => v === 0 ? '' : String(Number(v.toFixed(3)));
+const fFilledAll = () => FD().locations.reduce((a, l) => a + fFilled(l), 0);
+const fFilled = (loc) => FTYPES.reduce((a, t) => a + (loc.combos[t] || []).filter((r) => FC.some((c) => r[c] !== 0)).length, 0);
+
+function pForcesHome() {
+  const f = FD(), w = S.st.forces_warnings || [];
+  const map = `<table class="tbl ftmap"><thead><tr><th>Ours</th><th>What it is</th><th>Midas Civil</th><th>SOFiSTiK</th><th>LUSAS</th><th>Unit</th></tr></thead><tbody>`
+    + FMAP.map(([k, m, a, b, c]) => `<tr><td><b>${k}</b></td><td class="wrap">${m}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${FUNIT[k]}</td></tr>`).join('') + '</tbody></table>';
+  const fac = `<table class="tbl"><thead><tr><th>Combination type</th><th>γ on steel stage row</th><th>γ on long-term row</th></tr></thead><tbody>`
+    + FTYPES.map((t) => `<tr><td>${t} <span class="mut">· ${FTYPE_NOTE[t]}</span></td>${[0, 1].map((j) => `<td><div class="inp" style="display:inline-flex"><input type="number" step="any" min="0" data-ff="${t}.${j}" value="${f.factors[t][j]}"></div></td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  const tiles = f.locations.map((l, i) => `<div class="mtile" data-go="forces:${i}"><div class="top">${icon('location', 24)}<span class="nm">${esc(l.name)}</span></div>
+      <div class="mut">Section <b>${esc(l.section)}</b>${l.flip_my ? ' · My flipped' : ''}</div><div><span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)} combinations filled</span></div></div>`).join('')
+    + `<div class="mtile add" data-cmd="addLoc"><div class="top">${icon('add', 24)}<span class="nm">Add a location</span></div><div class="mut">Quarter span, pier, any other cut</div></div>`;
+  return head('forces', 'Design forces', 'Module 3 · Section forces from your global analysis, per location and load combination',
+      `<button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template…</button><button class="tbtn prim" data-cmd="fImport">${icon('import', 16)} Import from Excel…</button>`)
+    + fWarn(w)
+    + (S.st.forces_note ? `<div class="banner">${icon('warn', 18)}<div><b>Placeholder forces</b>${esc(S.st.forces_note)}</div></div>` : '')
+    + `<div class="card"><h2>${icon('forces', 18)} Enter the forces <span class="hint">three ways, use any mix</span></h2>
+      <div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div class="note"><b>1 · Type them in</b><br>Pick a location just below; each combination type, including Construction stage (bare steel), has its own table.</div>
+        <div class="note"><b>2 · Copy and paste</b><br>Copy a block of rows from Excel, Midas, SOFiSTiK or LUSAS, click the first cell of a table, Ctrl+V.</div>
+        <div class="note"><b>3 · Import a workbook</b><br><a href="#" data-cmd="fTemplate">Excel template</a>, fill one sheet per location, then <a href="#" data-cmd="fImport">Import</a>.</div></div>
+      <div class="frow" style="margin-top:12px"><b>Location:</b> <span class="seg">${f.locations.map((l, i) => `<button data-fsel="${i}" class="${i === fLocIdx() ? 'on' : ''}">${esc(l.name)} · ${fFilled(l)}</button>`).join('')}</span>
+        <span class="grow"></span><button class="tbtn" data-cmd="fPlaceholder">${icon('excel', 16)} Fill with PP83-PP84 Excel forces</button></div></div>`
+    + (f.locations.length ? fEditor(fLocIdx()) : '<div class="empty">No locations yet. Add one below.</div>')
+    + `<div class="card"><h2>${icon('axes', 18)} Our sign convention <span class="hint">read this once, then map your software's output to it</span></h2>
+      <div class="sketch">${SK.forces3d()}</div>
+      <div class="grid2" style="grid-template-columns:1.6fr 1fr;align-items:start;margin-top:10px"><div>${map}</div>
+      <div class="note"><b>Axes.</b> x runs along the girder, y across the deck, z points up. Forces are those at the cut face looking towards increasing x.<br><br>
+      <b>Check one case before you paste.</b> Programs and element local axes differ in sign. Self weight at mid span must give a <b>positive My</b> (sagging). If your output shows it negative, switch on <b>Flip sign of My</b> for that location.<br><br>
+      <b>Units.</b> kN and kNm, per girder (grillage member forces).</div></div></div>`
+    + `<div class="card"><h2>${icon('location', 18)} Locations <span class="hint">each location is checked with the section you link to it</span></h2><div class="tiles">${tiles}</div></div>`
+    + `<div class="card"><h2>${icon('props', 18)} Load factors on the permanent rows <span class="hint">used to split My by construction stage</span></h2>
+      <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:start">${fac}<div class="note">Each location has two unfactored rows: <b>steel girder + wet concrete</b> (acts on the steel section) and <b>SIDL + wearing coat</b> (acts on the long-term composite section, m = ${S.st.project.design.m_long}). For every combination:<br><br>
+      My<sub>short-term</sub> = My<sub>comb</sub> − γ<sub>1</sub>·My<sub>steel</sub> − γ<sub>2</sub>·My<sub>long</sub><br><br>acts on the short-term composite section (m = ${S.st.project.design.m_short}), so Semi-Compact sections can be checked by summing elastic stresses stage by stage (IRC:22-2015 cl. 603.1). Default γ = 1.35 at ULS and seismic (IRC:6 Annex B), 1.0 at SLS, 0 for fatigue. Change them to match your combinations.</div></div></div>`;
+}
+const fWarn = (w) => `<div id="fBanner">${(S.errors.forces || []).length ? banner(S.errors.forces) : ''}${w.length ? `<div class="banner">${icon('warn', 18)}<div><b>Check the sign of My</b>${w.map(esc).join('<br>')}</div></div>` : ''}</div>`;
+
+function fRowHtml(t, i, r, removable) {
+  return `<tr data-row="${t}.${i}"><td class="nm"><input data-fc="${t}.${i}.name" value="${esc(r.name)}"></td>${FC.map((c) => `<td><input class="num" inputmode="decimal" data-fc="${t}.${i}.${c}" value="${fNum(r[c])}" placeholder="0"></td>`).join('')}
+    <td class="x">${removable ? `<button class="iconbtn" data-fdel="${t}.${i}" title="Remove this combination">${icon('delete', 15)}</button>` : ''}</td></tr>`;
+}
+function pForcesLoc(i) {
+  const f = FD(), l = f.locations[i];
+  if (!l) return '<div class="empty">Location not found.</div>';
+  return head('location', `Forces at ${esc(l.name)}`, 'Module 3 · One row is one combination: all six forces act together',
+      `<span class="seg">${f.locations.map((x, k) => `<button data-go="forces:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`)
+    + fWarn(S.st.forces_warnings || []) + fEditor(i);
+}
+function fEditor(i) {
+  const f = FD(), l = f.locations[i];
+  if (!l) return '<div class="empty">Location not found.</div>';
+  const secs = Object.keys(S.st.project.sections);
+  const hdr = `<tr><th class="nm">Combination</th>${FC.map((c) => `<th>${c} <span class="u">${FUNIT[c]}</span></th>`).join('')}<th class="x"></th></tr>`;
+  const blocks = FTYPES.map((t) => {
+    const rows = l.combos[t] || [];
+    return `<tbody class="fblk"><tr class="fth t-${t}"><td colspan="8"><b>${t === 'Construction' ? 'Construction stage (bare steel)' : t}</b> <span class="mut">· ${FTYPE_NOTE[t]} · ${rows.length} row${rows.length === 1 ? '' : 's'}</span><button class="addplate" data-fadd="${t}">+ Add ${t} combination</button></td></tr>`
+      + rows.map((r, k) => fRowHtml(t, k, r, true)).join('') + '</tbody>';
+  }).join('');
+  const perm = `<table class="tbl ftbl"><thead>${hdr}</thead><tbody>${fRowHtml('perm_steel', 0, l.perm_steel, false).replace(/data-fc="perm_steel\.0\.name"/, 'data-fc="perm_steel.0.name" readonly')}${fRowHtml('perm_long', 0, l.perm_long, false).replace(/data-fc="perm_long\.0\.name"/, 'data-fc="perm_long.0.name" readonly')}</tbody></table>`;
+  return `<div class="card"><h2>${icon('location', 18)} Forces at ${esc(l.name)} <span class="hint">one row is one combination: all six forces act together</span></h2><div class="frow">
+        <div class="field" style="margin:0"><label>Section at this location</label><div class="inp"><select data-floc="section">${secs.map((s) => `<option${s === l.section ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
+        <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
+        <span class="grow"></span><button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template</button><button class="tbtn" data-cmd="fImport">${icon('import', 16)} Import from Excel</button><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
+      <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · used to split My between steel, long-term and short-term sections</span></h2>${perm}</div>
+      <div class="card"><h2>${icon('forces', 18)} Load combinations <span class="hint">paste straight from Excel or your software's table: click the first cell, Ctrl+V</span></h2>
+        <table class="tbl ftbl"><thead>${hdr}</thead>${blocks}</table></div>`;
+}
+
+function fSet(path, val) {
+  const f = FD(), l = f.locations[fLocIdx()], [t, i, c] = path.split('.');
+  const row = t.startsWith('perm_') ? l[t] : l.combos[t][+i];
+  if (c === 'name') row.name = val; else row[c] = val;
+}
+function fParseCell(s) {
+  const t = String(s).trim().replace(/,(?=\d{3}\b)/g, '');
+  if (t === '') return 0;
+  const v = Number(t); return Number.isFinite(v) ? v : null;
+}
+function fPaste(e, el) {
+  const txt = (e.clipboardData || window.clipboardData).getData('text');
+  if (!txt || (!txt.includes('\t') && !txt.includes('\n'))) return;   // a single value: let the browser paste it
+  e.preventDefault();
+  const grid = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map((ln) => ln.includes('\t') ? ln.split('\t') : ln.trim().split(/\s{2,}|\s(?=[-+\d.])/));
+  const [t, i0, c0] = el.dataset.fc.split('.');
+  const cols = ['name', ...FC], j0 = cols.indexOf(c0);
+  const l = FD().locations[fLocIdx()];
+  let skipped = 0, added = 0;
+  grid.forEach((cells, k) => {
+    let row;
+    if (t.startsWith('perm_')) { if (k > 0) return; row = l[t]; }
+    else {
+      const rows = l.combos[t], idx = +i0 + k;
+      while (rows.length <= idx) { rows.push({name: `Comb ${rows.length + 1}`, N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0}); added++; }
+      row = rows[idx];
+    }
+    cells.forEach((cell, m) => {
+      const col = cols[j0 + m]; if (!col) return;
+      if (col === 'name') { if (!(t.startsWith('perm_'))) row.name = cell.trim(); return; }
+      const v = fParseCell(cell); if (v === null) skipped++; else row[col] = v;
+    });
+  });
+  page(); pushForces();
+  toast(`Pasted ${grid.length} row${grid.length > 1 ? 's' : ''}${added ? `, added ${added}` : ''}${skipped ? `. ${skipped} cell${skipped > 1 ? 's were' : ' was'} not a number and left as before.` : '.'}`, skipped ? 'bad' : 'ok');
+}
+async function pushForces(now) {
+  clearTimeout(tForces);
+  const send = async () => {
+    const r = await api('set_forces', {forces: FD()});
+    if (r.errors.length) { S.errors.forces = r.errors; } else { delete S.errors.forces; await refresh(true); }
+    if (!r.errors.length) S.st.forces_warnings = r.warnings;
+    const b = $('#fBanner'); if (b) b.outerHTML = fWarn(r.warnings || []);
+    nav(); renderChrome(); inspector();
+  };
+  if (now) return send();
+  tForces = setTimeout(send, 300);
+}
+function bindForces() {
+  const c = $('#content');
+  c.querySelectorAll('[data-fc]').forEach((el) => {
+    el.addEventListener('paste', (e) => fPaste(e, el));
+    el.addEventListener('input', () => {
+      const name = el.dataset.fc.endsWith('.name');
+      if (name) { fSet(el.dataset.fc, el.value); return pushForces(); }
+      const v = fParseCell(el.value); el.classList.toggle('bad', v === null);
+      if (v !== null) { fSet(el.dataset.fc, v); pushForces(); }
+    });
+    el.addEventListener('keydown', (e) => {   // Enter / arrows move like a spreadsheet
+      const k = e.key; if (!['Enter', 'ArrowDown', 'ArrowUp'].includes(k)) return;
+      const all = [...c.querySelectorAll('[data-fc]')], [t, i, col] = el.dataset.fc.split('.');
+      const step = k === 'ArrowUp' ? -1 : 1, nxt = c.querySelector(`[data-fc="${t}.${+i + step}.${col}"]`);
+      if (nxt) { e.preventDefault(); nxt.focus(); nxt.select(); } else if (k === 'Enter') { const j = all.indexOf(el); if (all[j + 1]) { e.preventDefault(); all[j + 1].focus(); } }
+    });
+  });
+  c.querySelectorAll('[data-ff]').forEach((el) => el.addEventListener('input', () => {
+    const [t, j] = el.dataset.ff.split('.'), v = Number(el.value);
+    if (el.value !== '' && Number.isFinite(v)) { FD().factors[t][+j] = v; pushForces(); }
+  }));
+  c.querySelectorAll('[data-floc]').forEach((el) => el.addEventListener('change', async () => {
+    const l = FD().locations[fLocIdx()];
+    if (el.dataset.floc === 'flip_my') l.flip_my = el.checked; else l.section = el.value;
+    await pushForces(true); page();
+  }));
+  c.querySelectorAll('[data-fadd]').forEach((el) => el.onclick = async () => {
+    const cb = FD().locations[fLocIdx()].combos, rows = (cb[el.dataset.fadd] ||= []);
+    rows.push({name: `Comb ${rows.length + 1}`, N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0});
+    await pushForces(true); page();
+    const last = $(`[data-fc="${el.dataset.fadd}.${rows.length - 1}.N"]`); if (last) last.focus();
+  });
+  c.querySelectorAll('[data-fsel]').forEach((el) => el.onclick = () => { S.floc = +el.dataset.fsel; page(); });
+  c.querySelectorAll('[data-fdel]').forEach((el) => el.onclick = async () => {
+    const [t, i] = el.dataset.fdel.split('.'); FD().locations[fLocIdx()].combos[t].splice(+i, 1);
+    await pushForces(true); page();
+  });
+}
+Object.assign(CMD, {
+  async addLoc() {
+    const name = await modal({title: 'Add a location', text: 'Where the forces are taken, for example Quarter span or Pier P2.', input: 'Quarter span'}); if (!name || !name.trim()) return;
+    const f = FD(); if (f.locations.some((l) => l.name === name.trim())) return toast('That name is already used.', 'bad');
+    const counts = {ULS: 8, Seismic: 3, Construction: 1, Rare: 4, Frequent: 4, Quasi: 1, Fatigue: 1}, z = {N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0};
+    f.locations.push({name: name.trim(), section: Object.keys(S.st.project.sections).slice(-1)[0], flip_my: false,
+      combos: Object.fromEntries(FTYPES.map((t) => [t, Array.from({length: counts[t]}, (_, k) => ({name: `Comb ${k + 1}`, ...z}))])),
+      perm_steel: {name: 'Steel girder + wet concrete', ...z}, perm_long: {name: 'SIDL + wearing coat', ...z}});
+    await pushForces(true); go('forces:' + (FD().locations.length - 1), 'forces');
+  },
+  async renameLoc() {
+    const i = fLocIdx(); if (i < 0) return toast('Open a location first.', 'bad');
+    const l = FD().locations[i], name = await modal({title: 'Rename location', input: l.name, ok: 'Rename'}); if (!name || !name.trim()) return;
+    l.name = name.trim(); await pushForces(true); go('forces:' + i, 'forces');
+  },
+  async deleteLoc() {
+    const i = fLocIdx(); if (i < 0) return toast('Open a location first.', 'bad');
+    const l = FD().locations[i];
+    if (!(await modal({title: `Delete location "${l.name}"?`, text: 'Its forces are removed from the project.', ok: 'Delete', danger: true}))) return;
+    FD().locations.splice(i, 1); await pushForces(true); go('forces', 'forces');
+  },
+  async fTemplate() {
+    const path = await pickPath('xlsx', (S.st.project.info.structure || 'Design') + ' forces.xlsx'); if (!path) return;
+    const r = await api('forces_template', {path});
+    r.ok ? toast('Excel template written: ' + esc(r.path) + '. Fill it in and use Import.') : toast(esc(r.error), 'bad');
+  },
+  async fPlaceholder() {
+    if (fFilledAll() && !(await modal({title: 'Replace the forces?', text: 'Every location is replaced by the PP83-PP84 Excel forces (End span, Splice I, Splice II, Mid span).', ok: 'Replace', danger: true}))) return;
+    await api('fill_placeholder_forces'); S.fd = null; await refresh(); S.floc = 0; go('forces', 'forces');
+    toast('PP83-PP84 Excel forces filled in as placeholders.');
+  },
+  async fImport() {
+    const path = await pickPath('xlsx_open'); if (!path) return;
+    const r = await busy('Reading the workbook…', () => api('forces_import', {path}));
+    if (!r.ok) return toast(esc(r.error), 'bad');
+    S.fd = null; await refresh(); go(S.page.startsWith('forces') ? S.page : 'forces', 'forces');
+    toast(`Imported forces for ${S.st.project.forces.locations.length} locations.` + (r.warnings.length ? ' Check the sign warning.' : ''));
+  },
+});
+
+/* ---------------- right inspector ---------------- */
+const INSP = [
+  ['Layout', ['deck_width_check', 'clear_carriageway', 't_at_flange']],
+  ['Effective width', ['b_eff_inner_irc22', 'b_eff_outer_irc22', 'b_eff_inner', 'b_eff_outer']],
+  ['Deck over girder', ['area_inner', 'area_outer', 't_avg_inner', 't_avg_outer', 'w_eq_inner_long', 'w_eq_inner_short', 'w_eq_outer_long', 'w_eq_outer_short']],
+  ['Materials', ['fck', 'fctm', 'Ecm_table', 'Es_Ecm', 'fu', 'fy1', 'fy2', 'fy3', 'f_wd']],
+];
+function inspector() {
+  const st = S.st, der = Object.fromEntries(st.derived.map((r) => [r.key, r]));
+  let h = '';
+  if (S.page.startsWith('chk:') && S.page !== 'chk:inputs') {
+    const ck = st.results && st.results.checks;
+    h = `<div class="ptitle">Governing checks</div><div class="insp">` + (ck ? ck.locations.map((l) => {
+      const rows = ck.summary.filter((x) => x.location === l);
+      const w = rows.reduce((a, x) => (x.verdict === 'NOT OK' && (!a || a.verdict !== 'NOT OK')) || (!a || ((x.utilisation || 0) > (a.utilisation || 0) && a.verdict !== 'NOT OK')) ? x : a, null);
+      return `<div class="dvhead">${esc(l)}</div>` + (w ? `<div class="dv" data-go="chk:${w.module}" data-loc="${esc(l)}" style="cursor:pointer"><span class="t">${esc(w.title)}<span class="c">${esc(w.clause)}</span></span>${vpill(w.verdict, w.utilisation)}</div>` : '<div class="dv mut">No checks</div>');
+    }).join('') : '<div class="mut">Press Run to see results.</div>') + `<div class="cap2" style="padding:8px 4px">Check inputs, forces and sections feed every module. Change any of them and press Run again.</div></div>`;
+  } else if (S.page.startsWith('forces')) {
+    const f = FD(), li = fLocIdx(), locs = li >= 0 ? [f.locations[li]] : f.locations;
+    h = `<div class="ptitle">My by stage</div><div class="insp">` + locs.map((l) => {
+      const sg = l.flip_my ? -1 : 1, rows = (l.combos.ULS || []).filter((r) => r.My !== 0);
+      if (!rows.length) return `<div class="dvhead">${esc(l.name)}</div><div class="dv mut">No ULS rows yet</div>`;
+      const g = rows.reduce((a, r) => Math.abs(r.My) > Math.abs(a.My) ? r : a), [g1, g2] = f.factors.ULS;
+      const st = g1 * sg * l.perm_steel.My, lt = g2 * sg * l.perm_long.My, tot = sg * g.My;
+      return `<div class="dvhead">${esc(l.name)} · ULS ${esc(g.name)}</div>` + [['Steel section', `${g1} × ${f0(sg * l.perm_steel.My)}`, st], ['Long-term composite', `${g2} × ${f0(sg * l.perm_long.My)}`, lt], ['Short-term composite', 'remainder', tot - st - lt], ['Total My', 'governing ULS row', tot]]
+        .map(([k, c, v]) => `<div class="dv"><span class="t">${k}<span class="c">${c}</span></span><span class="v">${f0(v)} <span class="mut">kNm</span></span></div>`).join('');
+    }).join('') + `<div class="cap2" style="padding:8px 4px">Stresses from each part act on its own section and are added (IRC:22-2015 cl. 603.1, 604.3).</div></div>`;
+  } else if (S.page.startsWith('sec:') || S.page === 'results') {
+    const dk = st.deck;
+    h = `<div class="ptitle">Deck used</div><div class="insp">${[['Girder', st.project.girder], ['Effective width', f0(dk.b_eff) + ' mm'], ['Slab', f0(dk.t) + ' mm'], ['Haunch', f0(dk.haunch) + ' mm'], ['Concrete', `M${dk.fck} · Ecm ${f0(dk.Ecm)}`], ['Modular ratios', `${st.project.design.m_short} / ${st.project.design.m_long}`]]
+      .map(([k, v]) => `<div class="dv"><span class="t">${k}</span><span class="v">${esc(v)}</span></div>`).join('')}<button class="tbtn" style="margin-top:8px" data-go="dd:deck">Change in Design data</button></div>`;
+    h += `<div class="ptitle">Sections</div><div class="insp">${Object.entries(st.previews).map(([n, pv]) => `<div class="dv" data-go="sec:${esc(n)}" style="cursor:pointer"><span class="t">${esc(n)}<span class="c">${f0(pv.depth)} deep · ${pv.mass ? pv.mass.toFixed(0) : '–'} kg/m</span></span><span class="pill grey">${pv.class || '–'}</span></div>`).join('')}</div>`;
+  } else if (st.derived.length) {
+    h = `<div class="ptitle">Live values</div><div class="insp">` + INSP.map(([t, keys]) => `<div class="dvhead">${t}</div>` + keys.filter((k) => der[k]).map((k) => {
+      const r = der[k], v = r.limit != null ? `<span class="pill ${r.verdict === 'OK' ? 'ok' : 'bad'}">${r.verdict}</span>` : `${fnum(r.result)} <span class="mut">${esc(u(r.unit))}</span>`;
+      return `<div class="dv" title="${esc(r.formula)}${r.note ? ' — ' + esc(r.note) : ''}"><span class="t">${esc(r.title)}<span class="c">${esc(r.clause)}</span></span><span class="v">${v}</span></div>`;
+    }).join('')).join('') + '</div>';
+  } else h = `<div class="ptitle">Live values</div><div class="insp mut">Fix the highlighted input to see the derived values.</div>`;
+  $('#right').innerHTML = h;
+}
+
+/* ---------------- chrome ---------------- */
+function renderChrome() {
+  const st = S.st;
+  $('#ver').textContent = 'v' + S.meta.version;
+  $('#fileName').innerHTML = esc(st.path ? st.path.split(/[\\/]/).pop() : 'Untitled project') + (st.dirty ? '<span id="dirtyDot" title="Unsaved changes"></span>' : '');
+  document.title = (st.path ? st.path.split(/[\\/]/).pop() : 'Untitled') + ' – Steel Composite Designer';
+  $('#stFile').textContent = st.path || 'Not saved yet';
+  $('#stMods').textContent = S.meta.modules.filter((m) => m.ready).map((m) => `${m.name} v${m.version} (${m.status})`).join(' · ');
+  ribbon(); nav();
+}
+function go(pageKey, tab) {
+  S.page = pageKey;
+  if (tab) S.tab = tab;
+  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
+  renderChrome(); page();
+}
+
+/* ---------------- live editing ---------------- */
+let tDesign = null, tSection = null;
+function collectDesign() {
+  const d = {...S.st.project.design};
+  const spec = Object.fromEntries(S.meta.groups.flatMap((g) => g.fields).map((f) => [f.name, f]));
+  document.querySelectorAll('[data-f]').forEach((el) => {
+    const f = spec[el.dataset.f];
+    if (f.factor == null) d[f.name] = el.value;
+    else d[f.name] = el.value === '' ? NaN : Number(el.value) * f.factor;
+    if (Number.isFinite(d[f.name]) && (f.name === 'n_girders' || f.name === 'n_cb')) d[f.name] = Math.round(d[f.name]);
+  });
+  return d;
+}
+async function pushDesign(girder) {
+  const d = collectDesign();
+  for (const k in d) if (typeof d[k] === 'number' && !Number.isFinite(d[k])) { S.errors.design = ['Fill in every value.']; $('#ddBanner').innerHTML = banner(S.errors.design); return; }
+  const r = await api('set_design', {design: d, girder: girder || S.st.project.girder});
+  if (r.errors.length) { S.errors.design = r.errors; if ($('#ddBanner')) $('#ddBanner').innerHTML = banner(r.errors); status('Check the design data'); nav(); return; }
+  delete S.errors.design;
+  await refresh();
+  if ($('#ddBanner')) $('#ddBanner').innerHTML = '';
+  if ($('#ddSketch')) $('#ddSketch').innerHTML = sketchesFor(S.page);
+  status(''); inspector(); renderChrome();
+}
+function collectSection(name) {
+  const g = JSON.parse(JSON.stringify(S.st.project.sections[name]));
+  document.querySelectorAll('[data-pl]').forEach((el) => { const [side, i, k] = el.dataset.pl.split('.'); g[side][+i][k] = el.value === '' ? NaN : Number(el.value); });
+  document.querySelectorAll('[data-web]').forEach((el) => { g[el.dataset.web] = el.dataset.web === 'grade' ? el.value : (el.value === '' ? NaN : Number(el.value)); });
+  return g;
+}
+async function pushSection(name, g) {
+  g = g || collectSection(name);
+  const bad = [g.web_d, g.web_t, ...g.top.flatMap((p) => [p.b, p.t]), ...g.bottom.flatMap((p) => [p.b, p.t])].some((v) => !Number.isFinite(v));
+  if (bad) { S.errors['sec:' + name] = ['Fill in every plate size.']; $('#secBanner').innerHTML = banner(S.errors['sec:' + name]); return; }
+  const r = await api('set_section', {name, girder: g});
+  if (r.errors.length) { S.errors['sec:' + name] = r.errors; $('#secBanner').innerHTML = banner(r.errors); nav(); return; }
+  delete S.errors['sec:' + name];
+  await refresh();
+  $('#secBanner').innerHTML = '';
+  $('#secSketch').innerHTML = SK.girder(S.st.project.sections[name], {deck: S.st.deck, width: 460, height: 460});
+  $('#kpis').innerHTML = kpis(name);
+  inspector(); renderChrome();
+}
+
+function bindPage() {
+  const c = $('#content');
+  if (S.page.startsWith('forces')) bindForces();
+  c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener('input', () => { clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300); }));
+  c.querySelectorAll('[data-chkloc]').forEach((el) => el.onclick = () => { S.chkLoc = el.dataset.chkloc; page(); });
+  c.querySelectorAll('[data-loc]').forEach((el) => el.addEventListener('click', () => { S.chkLoc = el.dataset.loc; }, true));
+  c.querySelectorAll('[data-f]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    if (el.dataset.f === 'concrete_grade') {   // a new grade brings its table Ecm
+      const tbl = {M15: 27, M20: 29, M25: 30, M30: 31, M35: 32, M40: 33, M45: 34, M50: 35, M55: 36, M60: 37, M65: 38, M70: 38, M75: 39, M80: 40, M85: 40, M90: 41};
+      const e = c.querySelector('[data-f="Ecm"]'); if (e) e.value = tbl[el.value] * 1000;
+    }
+    clearTimeout(tDesign); tDesign = setTimeout(() => pushDesign(), 280);
+  }));
+  c.querySelectorAll('[data-info]').forEach((el) => el.addEventListener('change', async () => {
+    const info = {...S.st.project.info}; c.querySelectorAll('[data-info]').forEach((x) => info[x.dataset.info] = x.value.trim());
+    await api('set_info', {info}); await refresh(); renderChrome();
+  }));
+  const name = S.page.startsWith('sec:') ? S.page.slice(4) : null;
+  if (name) {
+    c.querySelectorAll('[data-pl],[data-web]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { clearTimeout(tSection); tSection = setTimeout(() => pushSection(name), 280); }));
+    c.querySelectorAll('[data-addpl]').forEach((el) => el.onclick = async () => { const g = collectSection(name), side = el.dataset.addpl, last = g[side][g[side].length - 1]; g[side].push({b: last.b, t: last.t}); await pushSection(name, g); page(); });
+    c.querySelectorAll('[data-delpl]').forEach((el) => el.onclick = async () => { const g = collectSection(name), [side, i] = el.dataset.delpl.split('.'); g[side].splice(+i, 1); await pushSection(name, g); page(); });
+    c.querySelectorAll('[data-ftype]').forEach((el) => el.onclick = async () => { const g = collectSection(name); g.flange_type = el.dataset.ftype; await pushSection(name, g); page(); });
+  }
+}
+
+/* ---------------- global clicks and keys ---------------- */
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-tab],[data-cmd],[data-go],[data-open],[data-res]');
+  if (!t || t.disabled) return;
+  try {
+    if (t.dataset.tab) {
+      const k = t.dataset.tab; S.tab = k;
+      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : (FD().locations.length ? 'forces:0' : 'forces'), checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
+      if (target) go(target, k); else { renderChrome(); }
+      return;
+    }
+    if (t.dataset.go) return go(t.dataset.go);
+    if (t.dataset.open) return CMD.open(t.dataset.open);
+    if (t.dataset.res) { S.resSec = t.dataset.res; return page(), ribbon(); }
+    const c = t.dataset.cmd;
+    if (c.startsWith('go:')) return go(c.slice(3));
+    if (c.startsWith('girder:')) { await pushDesign(c.slice(7)); return go(S.page.startsWith('dd:') ? S.page : 'dd:geometry'); }
+    if (c.startsWith('res:')) { S.resSec = c.slice(4); return go('results'); }
+    if (c.startsWith('view:')) { S.resView = c.slice(5); return go('results'); }
+    if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go('results'); }
+    if (c === 'dupSection') return CMD.addSection(curSection());
+    if (c === 'addSection') return CMD.addSection(null);
+    if (CMD[c]) return CMD[c]();
+  } catch (err) { toast(esc(err.message), 'bad'); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'F5') { e.preventDefault(); CMD.run(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); e.shiftKey ? CMD.saveas() : CMD.save(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'o') { e.preventDefault(); CMD.open(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); CMD.new(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); CMD.pdf(); }
+});
+
+(async function init() {
+  try {
+    S.meta = await api('meta');
+    await refresh();
+    go('welcome', 'home');
+  } catch (e) {
+    document.body.innerHTML = `<div class="empty" style="grid-row:1/-1"><h2>Steel Composite Designer could not start</h2><p>${esc(e.message)}</p></div>`;
+  }
+})();

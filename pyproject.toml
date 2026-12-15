@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "steel-composite-designer"
-version = "0.1.0"
+version = "0.9.1"
 description = "Steel and steel-composite bridge girder design to IRC codes"
 requires-python = ">=3.11"
-dependencies = ["PySide6>=6.6", "matplotlib>=3.8", "reportlab>=4.0", "openpyxl>=3.1"]
+dependencies = ["pywebview>=5.3", "matplotlib>=3.8", "reportlab>=4.0", "openpyxl>=3.1"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-qt>=4.4", "pypdf>=4", "pyinstaller>=6.5"]
+dev = ["pytest>=8", "pypdf>=4", "pyinstaller>=6.5"]
 
 [project.gui-scripts]
-scd = "scd.gui.app:main"
+scd = "scd.app.main:main"
 
 [tool.setuptools.packages.find]
 include = ["scd*"]

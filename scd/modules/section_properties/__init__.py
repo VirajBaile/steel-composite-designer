@@ -1,4 +1,5 @@
-"""Module 1: Section Properties (stages, classification, effective web)."""
+"""Module 2: Section Properties (stages, classification, effective web)."""
+from scd.core.references import cite
 from scd.core.module import ModuleInfo, ModuleStatus
 
 MODULE = ModuleInfo(
@@ -6,5 +7,5 @@ MODULE = ModuleInfo(
     name="Section Properties",
     version="0.1.0",
     status=ModuleStatus.DRAFT,
-    codes=("IRC:24-2010 cl. 503.7", "IRC:22-2015 cl. 603.1.3, Fig. 4b", "IRC:SP:120-2018", "IS 2062:2011"),
+    codes=(cite("classification"), cite("slender_web"), cite("web_revision"), cite("class_steel"), cite("steel")),
 )

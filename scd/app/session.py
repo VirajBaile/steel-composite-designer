@@ -1,0 +1,331 @@
+"""One open project and everything the window can do with it. Every method returns JSON-ready data."""
+from __future__ import annotations
+
+import copy
+import math
+import dataclasses
+from scd.modules.forces.pp83 import placeholder_forces
+from pathlib import Path
+
+from scd import APP_NAME, __version__
+from scd.core.records import CalcRecord
+from scd.core.symbols import describe
+from scd.materials import concrete, is2062
+from scd.modules.design_data import MODULE as DD_MODULE
+from scd.modules.design_data.calcs import run_design_data
+from scd.modules.design_data.fields import GROUPS
+from scd.modules.section_properties import MODULE as SP_MODULE
+from scd.modules.section_properties.classification import classify_section
+from scd.modules.section_properties.runner import SectionReport, run_section_calcs
+from scd.modules.section_properties.stages import steel_props
+from scd.modules.checks.basis import BASIS, TO_CONFIRM
+from scd.modules.checks import MODULES as CHECK_MODULES
+from scd.modules.checks.inputs import GROUPS as CHECK_GROUPS, CheckInputs
+from scd.modules.checks.runner import run_checks
+from scd.modules.forces import MODULE as FO_MODULE
+from scd.modules.forces.excel import read_workbook, write_workbook
+from scd.modules.forces.model import forces_from_dict
+from scd.project import io
+from scd.project.model import Project, ProjectInfo
+
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "pp83_84a.sbd"
+
+PLANNED: list[tuple[str, str]] = []   # every planned module of the I-girder is built (v0.8.0)
+
+
+def _forces_empty(f) -> bool:
+    rows = [r for l in f.locations for t in l.combos for r in l.combos[t]] + [r for l in f.locations for r in (l.perm_steel, l.perm_long)]
+    return not any(getattr(r, c) for r in rows for c in ("N", "Vy", "Vz", "Mx", "My", "Mz"))
+
+
+def _fin(x):
+    """JSON has no Infinity or NaN: send null instead."""
+    return x if not isinstance(x, float) or math.isfinite(x) else None
+
+
+def record_dict(r: CalcRecord) -> dict:
+    return {"key": r.key, "title": r.title, "clause": r.clause, "formula": r.formula,
+            "values": [[k, _fin(v), u] for k, (v, u) in r.values.items()], "result": _fin(r.result), "unit": r.unit,
+            "limit": _fin(r.limit), "verdict": r.verdict.value, "note": r.note, "basis": r.basis,
+            "utilisation": _fin(r.utilisation),
+            "desc": {k: describe(k) for k in r.values},
+            "steps": [{"sym": st.sym, "formula": st.formula, "subst": st.subst, "value": _fin(st.value) if st.value is not None else None,
+                       "unit": st.unit, "desc": st.desc, "text": st.text} for st in r.steps],
+            "table": r.table, "sketch": r.sketch, "syms": list(r.syms())}
+
+
+def _girder_from(d: dict):
+    return io._girder(copy.deepcopy(d))
+
+
+class Session:
+    def __init__(self):
+        self.project = Project.default()
+        self.path: Path | None = None
+        self.dirty = False
+        self.last_run: dict | None = None
+        self.forces_note = ""
+
+    # ----- reading
+    def meta(self) -> dict:
+        mods = [{"key": m.key, "name": m.name, "number": i, "version": m.version, "status": m.status.value,
+                 "codes": list(m.codes), "ready": True}
+                for i, m in enumerate((DD_MODULE, SP_MODULE, FO_MODULE) + CHECK_MODULES, 1)]
+        mods += [{"key": k, "name": n, "number": i, "status": "Planned", "ready": False, "codes": []}
+                 for i, (k, n) in enumerate(PLANNED, 4 + len(CHECK_MODULES))]
+        check_groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec}
+                                                for n, lab, u, f, dec in rows]} for t, rows in CHECK_GROUPS]
+        groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
+                                           "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]
+        basis = {"items": [dataclasses.asdict(b) for b in BASIS], "confirm": list(TO_CONFIRM)}
+        return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups, "check_groups": check_groups,
+                "basis": basis,
+                "concrete_grades": concrete.GRADES, "steel_grades": list(is2062.GRADES)}
+
+    def state(self) -> dict:
+        p = self.project
+        return {"project": {"info": dataclasses.asdict(p.info),
+                            "sections": {k: dataclasses.asdict(g) for k, g in p.sections.items()},
+                            "design": dataclasses.asdict(p.design), "girder": p.girder,
+                            "forces": p.forces.to_dict(), "checks": p.checks.to_dict()},
+                "deck": dataclasses.asdict(p.deck), "derived": self._derived(),
+                "previews": {k: self._preview(g) for k, g in p.sections.items()},
+                "forces_warnings": p.forces.warnings(), "forces_note": self.forces_note,
+                "path": str(self.path) if self.path else None, "dirty": self.dirty,
+                "results": self.last_run}
+
+    def _bf_top(self) -> float:
+        return next(iter(self.project.sections.values())).top[0].b
+
+    def _derived(self) -> list[dict]:
+        if self.project.design.validate():
+            return []
+        return [record_dict(r) for r in run_design_data(self.project.design, self._bf_top()).records]
+
+    def _preview(self, g) -> dict:
+        if g.validate():
+            return {}
+        cls, _ = classify_section(g, composite=False)
+        sp = steel_props(g)
+        return {"class": cls.label, "depth": g.depth, "A": sp.A, "I": sp.I, "yna": sp.yna,
+                "mass": sp.A * 1e-6 * 7850}
+
+    def _changed(self):
+        self.dirty = True
+        self.last_run = None
+
+    # ----- editing
+    def set_info(self, info: dict) -> dict:
+        names = {f.name for f in dataclasses.fields(ProjectInfo)}
+        new = ProjectInfo(**{k: str(v) for k, v in info.items() if k in names})
+        if new != self.project.info:
+            self.project.info = new
+            self.dirty = True
+        return {"ok": True}
+
+    def set_design(self, design: dict, girder: str) -> dict:
+        try:
+            dd = io._design(design)
+        except (ValueError, TypeError) as e:
+            return {"errors": [f"Check the inputs: {e}"], "derived": self._derived()}
+        errs = dd.validate()
+        if girder not in ("inner", "outer"):
+            errs.append("Girder position must be inner or outer.")
+        if errs:
+            return {"errors": errs, "derived": self._derived()}
+        if dd != self.project.design or girder != self.project.girder:
+            self.project.design, self.project.girder = dd, girder
+            self._changed()
+        return {"errors": [], "derived": self._derived(), "deck": dataclasses.asdict(self.project.deck)}
+
+    def set_section(self, name: str, girder: dict) -> dict:
+        try:
+            g = _girder_from(girder)
+        except (ValueError, TypeError, KeyError) as e:
+            return {"errors": [f"Check the inputs: {e}"], "preview": {}}
+        errs = g.validate()
+        if errs:
+            return {"errors": errs, "preview": {}}
+        if g != self.project.sections.get(name):
+            self.project.sections[name] = g
+            self._changed()
+        return {"errors": [], "preview": self._preview(g)}
+
+    def set_forces(self, forces: dict) -> dict:
+        try:
+            f = forces_from_dict(forces)
+        except (ValueError, TypeError, KeyError) as e:
+            return {"errors": [f"Check the forces: {e}"], "warnings": []}
+        errs = f.validate(self.project.sections)
+        if errs:
+            return {"errors": errs, "warnings": []}
+        if f != self.project.forces:
+            self.project.forces = f
+            self._changed()
+        return {"errors": [], "warnings": f.warnings()}
+
+    def set_checks(self, checks: dict) -> dict:
+        try:
+            c = CheckInputs.from_dict(checks)
+        except (ValueError, TypeError) as e:
+            return {"errors": [f"Check the inputs: {e}"]}
+        errs = c.validate()
+        if errs:
+            return {"errors": errs}
+        if c != self.project.checks:
+            self.project.checks = c
+            self._changed()
+        return {"errors": []}
+
+    def forces_template(self, path: str) -> dict:
+        target = Path(path).with_suffix(".xlsx")
+        try:
+            write_workbook(self.project.forces, target)
+        except OSError as e:
+            return {"ok": False, "error": f"Could not write {target.name}: {e}"}
+        return {"ok": True, "path": str(target)}
+
+    def forces_import(self, path: str) -> dict:
+        try:
+            f = read_workbook(Path(path))
+        except Exception as e:  # noqa: BLE001 - any unreadable workbook is reported, not raised
+            return {"ok": False, "error": f"Could not read {Path(path).name}: {e}"}
+        errs = f.validate(self.project.sections)
+        if errs:
+            return {"ok": False, "error": " ".join(errs[:3])}
+        self.project.forces = f
+        self._changed()
+        return {"ok": True, "warnings": f.warnings()}
+
+    def add_section(self, name: str, copy_from: str | None = None) -> dict:
+        name = name.strip()
+        if not name or name in self.project.sections:
+            raise ValueError(f"A section called '{name}' already exists." if name else "Give the section a name.")
+        src = self.project.sections.get(copy_from) or next(iter(self.project.sections.values()))
+        self.project.sections[name] = copy.deepcopy(src)
+        self._changed()
+        return {"ok": True}
+
+    def rename_section(self, old: str, new: str) -> dict:
+        new = new.strip()
+        if not new or new in self.project.sections:
+            raise ValueError(f"A section called '{new}' already exists." if new else "Give the section a name.")
+        self.project.sections = {(new if k == old else k): v for k, v in self.project.sections.items()}
+        for loc in self.project.forces.locations:
+            if loc.section == old:
+                loc.section = new
+        self._changed()
+        return {"ok": True}
+
+    def delete_section(self, name: str) -> dict:
+        if len(self.project.sections) <= 1:
+            raise ValueError("A project needs at least one section.")
+        del self.project.sections[name]
+        first = next(iter(self.project.sections))
+        for loc in self.project.forces.locations:
+            if loc.section == name:
+                loc.section = first
+        self._changed()
+        return {"ok": True}
+
+    # ----- calculating
+    def run(self) -> dict:
+        p = self.project
+        errs = [f"Design data: {e}" for e in p.design.validate()]
+        errs += [f"Section {k}: {e}" for k, g in p.sections.items() for e in g.validate()]
+        if errs:
+            return {"errors": errs}
+        try:
+            reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()]
+        except ValueError as e:
+            return {"errors": [str(e)]}
+        self.last_run = {"errors": [], "sections": [self._report(r) for r in reps], "checks": self._checks()}
+        return self.last_run
+
+    def _checks(self) -> dict:
+        p = self.project
+        errs = p.forces.validate(p.sections) + p.checks.validate()
+        if errs:
+            return {"errors": errs, "locations": [], "components": [], "results": {}, "summary": []}
+        r = run_checks(p)
+        return {"errors": r.errors, "locations": r.locations, "components": r.components, "summary": r.summary(),
+                "results": {mk: {loc: [record_dict(x) for x in recs] for loc, recs in by.items()}
+                            for mk, by in r.results.items()}}
+
+    @staticmethod
+    def _report(r: SectionReport) -> dict:
+        def stages(lst):
+            return [{"name": s.name, "props": dataclasses.asdict(s.props),
+                     "components": [dataclasses.asdict(c) for c in s.components]} for s in lst]
+        return {"label": r.label, "class": r.cls.label, "class_original": r.cls_original.label,
+                "hole": list(r.hole) if r.hole else None, "girder": dataclasses.asdict(r.girder),
+                "deck": dataclasses.asdict(r.deck), "original": stages(r.original),
+                "revised": stages(r.revised), "records": [record_dict(x) for x in r.records],
+                "web_rev": dataclasses.asdict(r.web_rev) if r.web_rev else None,
+                "class_table": dataclasses.asdict(r.class_table)}
+
+    # ----- files
+    def new(self) -> dict:
+        self.__init__()
+        return {"ok": True}
+
+    def open(self, path: str) -> dict:
+        try:
+            p = io.load(Path(path))
+        except io.ProjectFileError as e:
+            return {"ok": False, "error": str(e)}
+        self.project, self.path, self.dirty, self.last_run = p, Path(path), False, None
+        self.forces_note = ""
+        if _forces_empty(p.forces):
+            self._placeholders()
+            self.forces_note = ("This file had no design forces, so the PP83-PP84 Excel forces were filled in as "
+                                "placeholders. Replace them with your own, then save.")
+        return {"ok": True}
+
+    def _placeholders(self) -> None:
+        secs = list(self.project.sections)
+        f = placeholder_forces()
+        for loc in f.locations:                  # keep the placeholder on sections this project has
+            if loc.section not in self.project.sections:
+                loc.section = secs[0] if loc.section == "End" else secs[-1]
+        self.project.forces = f
+        self._changed()
+
+    def fill_placeholder_forces(self) -> dict:
+        self._placeholders()
+        self.forces_note = "The PP83-PP84 Excel forces were filled in as placeholders."
+        return {"errors": [], "warnings": self.project.forces.warnings()}
+
+    def open_example(self) -> dict:
+        r = self.open(str(EXAMPLE))
+        self.path = None            # never overwrite the bundled example
+        return r
+
+    def save(self, path: str | None = None) -> dict:
+        target = Path(path) if path else self.path
+        if target is None:
+            return {"ok": False, "error": "Choose where to save the project."}
+        if target.suffix.lower() != ".sbd":
+            target = target.with_suffix(".sbd")
+        try:
+            io.save(self.project, target)
+        except OSError as e:
+            return {"ok": False, "error": f"Could not save {target.name}: {e}"}
+        self.path, self.dirty = target, False
+        return {"ok": True, "path": str(target)}
+
+    def export_pdf(self, path: str) -> dict:
+        from scd.report.pdf import build_pdf
+        r = self.run()
+        if r["errors"]:
+            return {"ok": False, "error": r["errors"][0]}
+        p = self.project
+        reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()]
+        target = Path(path)
+        if target.suffix.lower() != ".pdf":
+            target = target.with_suffix(".pdf")
+        try:
+            build_pdf(p, reps, target)
+        except OSError as e:
+            return {"ok": False, "error": f"Could not write {target.name}: {e}"}
+        return {"ok": True, "path": str(target)}

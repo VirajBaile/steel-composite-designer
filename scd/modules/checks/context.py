@@ -1,0 +1,108 @@
+"""What every check needs for one force location: the revised section by stage, materials and forces."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from scd.materials import concrete as _concrete
+from scd.materials.is2062 import fu as fu_of, fy as fy_of
+from scd.modules.forces.model import COMBO_TYPES, ForceRow, Forces, Location, stage_split
+from scd.modules.section_properties.effective_web import effective_web_hole
+from scd.modules.section_properties.geometry import Deck, IGirder
+from scd.modules.section_properties.properties import SectionProps
+from scd.modules.section_properties.stages import composite_props, steel_props, steel_rects
+
+from .inputs import CheckInputs
+
+
+@dataclass
+class Ctx:
+    loc: Location
+    forces: Forces
+    g: IGirder
+    deck: Deck
+    hole: tuple[float, float] | None
+    steel: SectionProps          # revised steel section
+    short: SectionProps          # revised composite, m short
+    long: SectionProps           # revised composite, m long
+    steel_gross: SectionProps
+    m_short: float
+    m_long: float
+    fy_top: float
+    fy_web: float
+    fy_bot: float
+    fu: float
+    fck: float
+    Ecm: float
+    Es: float
+    G: float
+    nu: float
+    span: float
+    rebar_fy: float
+    weld_fu: float
+    gamma_mw: float
+    inp: CheckInputs
+
+    @property
+    def fy_min(self) -> float:
+        return min(self.fy_top, self.fy_web, self.fy_bot)
+
+    @property
+    def d_eff(self) -> float:
+        """Web depth with the ineffective strip removed (for bending only)."""
+        return self.g.web_d - (self.hole[1] if self.hole else 0.0)
+
+    @property
+    def d_shear(self) -> float:
+        """Web depth for shear: the revised web (ineffective strip removed, as the design note) by default, or the
+        full web (IRC:24 cl. 509.4.1.1; IRC:SP:120 worked example 7.2(B)) when shear_revised_web = 0."""
+        return self.d_eff if self.inp.shear_revised_web else self.g.web_d
+
+    def rows(self, ctype: str) -> list[ForceRow]:
+        """Non-empty rows of a combination type, with the My sign convention applied."""
+        out = []
+        for r in self.loc.combos.get(ctype, []):
+            d = self.loc.design_row(r)
+            if any(getattr(d, c) for c in ("N", "Vy", "Vz", "Mx", "My", "Mz")):
+                out.append(d)
+        return out
+
+    def split(self, ctype: str, row: ForceRow) -> dict[str, float]:
+        """My (kNm) by stage. Construction rows act on the steel section alone."""
+        if ctype == "Construction":
+            return {"steel": row.My, "long": 0.0, "short": 0.0}
+        raw = next((r for r in self.loc.combos[ctype] if r.name == row.name), row)
+        return stage_split(self.forces, self.loc, ctype, raw)
+
+    def stresses(self, ctype: str, row: ForceRow) -> dict[str, float]:
+        """Elastic bending stresses (N/mm2, compression +) summed stage by stage (IRC:22 cl. 604.3)."""
+        s = self.split(ctype, row)
+        Ms, Ml, Mx = s["steel"] * 1e6, s["long"] * 1e6, s["short"] * 1e6
+        out = {
+            "girder_top": Ms / self.steel.Ztop_girder + Ml / self.long.Ztop_girder + Mx / self.short.Ztop_girder,
+            "girder_bot": -(Ms / self.steel.Zbot + Ml / self.long.Zbot + Mx / self.short.Zbot),
+            "deck_top": Ml / (self.long.Ztop_deck * self.m_long) + Mx / (self.short.Ztop_deck * self.m_short),
+        }
+        return out
+
+
+def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp: CheckInputs) -> Ctx:
+    gross = steel_props(g)
+    hole = effective_web_hole(g, gross.ytop_girder)
+    conc = _concrete.concrete(design.concrete_grade)
+    return Ctx(
+        loc=loc, forces=forces, g=g, deck=deck, hole=hole,
+        steel=steel_props(g, hole), short=composite_props(g, deck, design.m_short, hole),
+        long=composite_props(g, deck, design.m_long, hole), steel_gross=gross,
+        m_short=design.m_short, m_long=design.m_long,
+        fy_top=fy_of(g.grade, g.t_top), fy_web=fy_of(g.grade, g.web_t), fy_bot=fy_of(g.grade, g.t_bottom),
+        fu=fu_of(g.grade), fck=conc.fck, Ecm=design.Ecm, Es=design.Es, G=design.G, nu=design.nu,
+        span=design.span_eff, rebar_fy=design.rebar_fy, weld_fu=design.weld_fu, gamma_mw=design.gamma_mw,
+        inp=inp)
+
+
+def steel_rects_revised(ctx: Ctx):
+    return steel_rects(ctx.g, ctx.hole)
+
+
+COMBOS_ULS = ("ULS", "Seismic")
+__all__ = ["Ctx", "build_ctx", "COMBO_TYPES", "COMBOS_ULS"]

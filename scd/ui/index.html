@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>if (localStorage.getItem("scd-theme") === "dark") document.documentElement.classList.add("dark");</script>
+<head>
+<meta charset="utf-8">
+<title>Steel Composite Designer</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg">
+</head>
+<body>
+<header id="titlebar">
+  <div class="brand"><span class="logo"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 3h16v3.2h-6.4v11.6H20V21H4v-3.2h6.4V6.2H4z" fill="#fff"/></svg></span>
+    Steel Composite Designer <span class="ver" id="ver"></span></div>
+  <div class="grow"></div>
+  <div id="fileName"></div>
+  <div class="grow"></div>
+  <button class="tbtn" data-cmd="theme" id="themeBtn" title="Switch between light and dark">☾</button>
+  <button class="tbtn" data-cmd="save" title="Save (Ctrl+S)">Save</button>
+  <button class="tbtn run" data-cmd="run" title="Run all checks (F5)">▶&nbsp; Run</button>
+</header>
+<nav id="ribbon"><div class="rtabs" id="rtabs"></div><div id="rpanel"></div></nav>
+<div id="main">
+  <aside id="left"></aside>
+  <section id="content"></section>
+  <aside id="right"></aside>
+</div>
+<footer id="status"><span id="stFile"></span><span id="stUnits" class="mut">Units: kN · m · mm · MPa</span><span class="grow"></span><span id="stMsg"></span><span id="stMods" class="mut"></span></footer>
+<div id="toasts"></div>
+<div id="modal" hidden></div>
+<div id="busy" hidden><div class="spin"></div><div id="busyMsg">Working…</div></div>
+<script src="icons.js"></script>
+<script src="sketches.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
