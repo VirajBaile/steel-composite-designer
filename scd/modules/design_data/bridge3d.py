@@ -33,7 +33,11 @@ def bridge_spec(p) -> dict:
                         "top": {"wo": top["wo"], "wi": top["wi"], "L": top["L"], "tp": getattr(c, pre + "top_tp")},
                         "bot": {"wo": bot["wo"], "wi": bot["wi"], "L": bot["L"], "tp": getattr(c, pre + "bot_tp")},
                         "web": {"L": 2 * ((nc - 1) * pw + 2 * ew) + 10, "h": (nr - 1) * pw + 2 * ew,
-                                "tp": getattr(c, pre + "web_tp")}})
+                                "tp": getattr(c, pre + "web_tp")},
+                        "bolts": {"d": c.bolt_d, "e": c.splice_e, "pl": c.splice_p_long, "c": c.splice_web_gap,
+                                  "top": {"nl": top["nl"], "per_side": top["per_side"], "pt": top["pt"]},
+                                  "bot": {"nl": bot["nl"], "per_side": bot["per_side"], "pt": bot["pt"]},
+                                  "web": {"nc": nc, "nr": nr, "p": pw, "e": ew}}})
     return {
         "kind": "bridge", "n": d.n_girders, "spacing": d.spacing, "cantilever": d.cantilever, "deck_width": d.deck_width,
         "slab_t": d.slab_t, "bearing_to_end": d.bearing_to_end, "bearing_to_ej": d.bearing_to_ej,
@@ -48,5 +52,8 @@ def bridge_spec(p) -> dict:
                   "brg_b": c.brg_stiff_b, "brg_t": c.brg_stiff_t, "pairs": lay.bstiff_pairs},
         "long": {"n": lay.n_long_stiff, "b": lay.long_stiff_b, "t": lay.long_stiff_t, "pos": lay.long_stiff_pos,
                  "type": lay.long_stiff_type},
-        "stoppers": {"girders": list(lay.long_stopper_girders), "bays": list(lay.trans_stopper_bays)},
+        "stoppers": {"girders": list(lay.long_stopper_girders), "bays": list(lay.trans_stopper_bays),
+                     "l": {"e": c.st_l_e, "d": c.st_l_d, "b": c.st_l_b, "tw": c.st_l_tw, "tf": c.st_l_tf},
+                     "t": {"e": c.st_t_e, "d": c.st_t_d, "b": c.st_t_b, "tw": c.st_t_tw}},
+        "bolt_d": c.bolt_d,
     }

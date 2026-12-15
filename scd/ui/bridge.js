@@ -61,8 +61,8 @@ function lyCard3d(big) {
   return `<div class="card v3card" id="v3card"><h2>${icon('geometry', 18)} Whole bridge <span class="hint">for understanding the structure and listing what is to be designed; the design runs on the sections you define</span></h2>
     <div class="v3bar"><button class="tbtn" data-v3="play">▶ Play erection</button><button class="tbtn" data-v3="assembled">Show assembled</button><span class="grow"></span>
       <button class="tbtn" data-v3v="iso">3D</button><button class="tbtn" data-v3v="side">Elevation</button><button class="tbtn" data-v3v="top">Plan</button><button class="tbtn" data-v3v="under">Underside</button><button class="tbtn" data-v3v="close">Support</button></div>
-    <div class="lylayers">${[['girders', 'Girders'], ['splices', 'Splices'], ['frames', 'Cross frames'], ['diaphragms', 'End diaphragms'], ['stiffeners', 'Stiffeners'], ['bearings', 'Bearings'], ['stoppers', 'Stoppers'], ['piers', 'Pier caps'], ['deck', 'Deck slab'], ['labels', 'Labels']]
-      .map(([k, t]) => `<label class="chk"><input type="checkbox" data-layer="${k}"${(S.lyHidden || {deck: true})[k] ? '' : ' checked'}> ${t}</label>`).join('')}</div>
+    <div class="lylayers">${[['girders', 'Girders'], ['splices', 'Splice plates'], ['bolts', 'Bolts'], ['frames', 'Cross frames'], ['diaphragms', 'End diaphragms'], ['stiffeners', 'Stiffeners'], ['bearings', 'Bearings'], ['lstop', 'Longitudinal stoppers'], ['tstop', 'Transverse stoppers'], ['piers', 'Pier caps'], ['deck', 'Deck slab'], ['labels', 'Labels']]
+      .map(([k, t]) => `<label class="chk"><input type="checkbox" data-layer="${k}"${(S.lyHidden || {deck: true, piers: true})[k] ? '' : ' checked'}> ${t}</label>`).join('')}</div>
     <div class="v3wrap"><div id="v3d" class="v3d" style="height:${big ? 560 : 400}px"><div class="mut" style="padding:20px">Loading the 3D view…</div></div><div id="v3legend" class="v3legend"></div></div><div id="v3info" class="cap2"></div></div>`;
 }
 function lyComponents() {
@@ -134,7 +134,7 @@ function bridgeLegend(r) {
 }
 function bridgeInfo(r) {
   const b = S.st.bridge, c = Object.fromEntries((b.components || []).map((x) => [x.key, x.count]));
-  return `${c.girders} girders (${(S.st.project.layout.splices || []).length + 1} pieces each), ${c.splices} splices, ${c.cross_frames} intermediate cross frames, ${c.end_diaphragms} end diaphragm bays, ${c.bearings} bearings, ${c.long_stoppers + c.trans_stoppers} seismic stoppers.`;
+  return `${c.girders} girders (${(S.st.project.layout.splices || []).length + 1} pieces each), ${c.splices} splices, ${f0(r.bolts)} bolts shown, ${c.cross_frames} intermediate cross frames, ${c.end_diaphragms} end diaphragm bays, ${c.bearings} bearings, ${c.long_stoppers + c.trans_stoppers} seismic stoppers.`;
 }
 
 let tLayout = null;
@@ -207,7 +207,7 @@ function bindLayout() {
     L[el.dataset.lyset] = v; pushLayout();
   }));
   c.querySelectorAll('[data-layer]').forEach((el) => el.onchange = () => {
-    S.lyHidden = S.lyHidden || {deck: true}; S.lyHidden[el.dataset.layer] = !el.checked;
+    S.lyHidden = S.lyHidden || {deck: true, piers: true}; S.lyHidden[el.dataset.layer] = !el.checked;
     if (window.SCD3D && window.SCD3D.layer) window.SCD3D.layer(el.dataset.layer, el.checked);
   });
   c.querySelectorAll('[data-cmd2]').forEach((el) => el.onclick = async () => {
@@ -219,4 +219,4 @@ function bindLayout() {
     }
   });
 }
-function applyLayers() { if (!window.SCD3D || !window.SCD3D.layer) return; Object.entries(S.lyHidden || (S.lyHidden = {deck: true})).forEach(([k, hid]) => window.SCD3D.layer(k, !hid)); }
+function applyLayers() { if (!window.SCD3D || !window.SCD3D.layer) return; Object.entries(S.lyHidden || (S.lyHidden = {deck: true, piers: true})).forEach(([k, hid]) => window.SCD3D.layer(k, !hid)); }

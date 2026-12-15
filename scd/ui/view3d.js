@@ -296,6 +296,18 @@ function bar(A, B, h, w, mat, edges = true) {
   if (Math.abs(u.y) > 1e-6) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(hz, u).normalize(), hz.angleTo(u)));
   return m;
 }
+/* fabricated stopper bracket hanging below y = 0: top plate b x w, trapezoid web plates, depth d (mm) */
+function bracket(b, d, w, tw, tf, mat) {
+  const grp = new THREE.Group(), B = b * MM, Dd = d * MM, W = w * MM, T = tw * MM;
+  const top = box(B, tf * MM, W, mat); top.position.y = -tf * MM / 2; grp.add(top);
+  const sh = new THREE.Shape(); sh.moveTo(-B / 2, 0); sh.lineTo(B / 2, 0); sh.lineTo(B / 4, -Dd); sh.lineTo(-B / 4, -Dd); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, {depth: T, bevelEnabled: false});
+  for (const z of [-W / 2 + T / 2, 0, W / 2 - T / 2]) {
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.position.set(0, 0, z - T / 2); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), EDGE)); grp.add(m);
+  }
+  const bot = box(B / 2 + 0.04, tf * MM, W, mat); bot.position.y = -Dd - tf * MM / 2; grp.add(bot);
+  return grp;
+}
 function buildBridge(scene, s, mats) {
   const parts = newParts(), n = s.n, S = s.spacing, plan = s.plan, Lg = plan.length;
   const curved = s.alignment === 'curved' && s.radius > 0, R = s.radius;
@@ -318,7 +330,7 @@ function buildBridge(scene, s, mats) {
   };
   const skewAt = () => 0;                                          // supports square to the girders (no skew)
   const supX = (k, y) => plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);   // support line at girder offset y
-  const G = {}; ['girders', 'splices', 'frames', 'diaphragms', 'stiffeners', 'bearings', 'stoppers', 'deck', 'piers', 'labels'].forEach((k) => { G[k] = new THREE.Group(); G[k].name = k; scene.add(G[k]); });
+  const G = {}; ['girders', 'splices', 'bolts', 'frames', 'diaphragms', 'stiffeners', 'bearings', 'lstop', 'tstop', 'deck', 'piers', 'labels'].forEach((k) => { G[k] = new THREE.Group(); G[k].name = k; scene.add(G[k]); });
   const deckMat = new THREE.MeshStandardMaterial({color: 0xb9bec4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.5, depthWrite: false});
   const conc = new THREE.MeshStandardMaterial({color: 0xa9adb2, roughness: 0.95, metalness: 0});
   mats.deck = deckMat; mats.conc = conc;
@@ -329,11 +341,13 @@ function buildBridge(scene, s, mats) {
   [...new Set(plan.zones.filter((z) => z.kind === 'section').map((z) => z.section))].forEach((nm, i) => {
     const hex = ZONE_COLS[i % ZONE_COLS.length]; secMat[nm] = M(hex); mats['sec_' + i] = secMat[nm]; legend.push([`Girder, ${nm} section`, hex]);
   });
-  const C = {taper: 0x9b6fd1, splice: 0xe8632b, frame: 0x2f3a46, diaph: 0x8a5a3c, cs: 0xd9c23a, brg: 0xf2e6a0, vst: 0x8cc63f, long: 0x2bb5c9, bearing: 0x1d1f22, stopper: 0xb23b3b, pier: 0xa9adb2};
+  const C = {bolt: 0x2a2d31, taper: 0x9b6fd1, splice: 0xe8632b, frame: 0x2f3a46, diaph: 0x8a5a3c, cs: 0xd9c23a, brg: 0xf2e6a0, vst: 0x8cc63f, long: 0x2bb5c9, bearing: 0x1d1f22, stopper: 0xb23b3b, pier: 0xa9adb2};
   const cm = {}; Object.entries(C).forEach(([k, hex]) => { cm[k] = k === 'pier' ? conc : M(hex); mats['c_' + k] = cm[k]; });
   if (plan.zones.some((z) => z.kind === 'taper')) legend.push(['Girder, taper', C.taper]);
-  legend.push(['Splice plates', C.splice], ['Cross frames', C.frame], ['End diaphragms', C.diaph], ['Connection stiffeners', C.cs], ['Bearing stiffeners', C.brg],
-    ['Vertical stiffeners', C.vst], ...(s.long.n > 0 ? [['Longitudinal stiffeners', C.long]] : []), ['Bearings', C.bearing], ['Seismic stoppers', C.stopper], ['Pier caps', C.pier], ['Deck slab (when ticked)', 0xb9bec4]);
+  legend.push(['Splice plates', C.splice], ['Bolts (HSFG)', C.bolt], ['Cross frames', C.frame], ['End diaphragms', C.diaph], ['Connection stiffeners', C.cs], ['Bearing stiffeners', C.brg],
+    ['Vertical stiffeners', C.vst], ...(s.long.n > 0 ? [['Longitudinal stiffeners', C.long]] : []), ['Bearings', C.bearing], ['Seismic stoppers (steel)', C.stopper], ['Pier caps', C.pier], ['Deck slab (when ticked)', 0xb9bec4]);
+  const boltPts = [];                                               // {p: centre, n: axis unit vector, L: grip} for every bolt
+  const boltAt = (p, nrm, L) => boltPts.push({p, n: nrm, L});
   const zoneMat = (x) => { const z = plan.zones.find((q) => x >= q.x0 - 1e-6 && x <= q.x1 + 1e-6) || plan.zones[x < 0 ? 0 : plan.zones.length - 1];
     return z.kind === 'taper' ? cm.taper : (secMat[z.section] || mats.girder); };
   let nPieces = 0;
@@ -390,6 +404,21 @@ function buildBridge(scene, s, mats) {
         const wc = V(q.x, y, yb + (g.tb + g.dw / 2) * MM).addScaledVector(nz, sg * (g.tw / 2 + q.web.tp / 2) * MM), dd = new THREE.Vector3(Math.cos(h.a), 0, Math.sin(h.a)).multiplyScalar(q.web.L * MM / 2);
         const wp = bar(wc.clone().sub(dd), wc.clone().add(dd), Math.min(q.web.h, g.dw - 60) * MM, q.web.tp * MM, cm.splice); grp.add(wp);
       }
+      // bolts: flange bolts vertical through outer + flange + inner plates; web bolts through both web plates
+      const bt = q.bolts, tx = new THREE.Vector3(Math.cos(h.a), 0, Math.sin(h.a)), up = new THREE.Vector3(0, 1, 0);
+      if (bt) {
+        for (const [side, fl, yc, tpl, tfl] of [['top', bt.top, yTop - g.tf * MM / 2, q.top.tp, g.tf], ['bot', bt.bot, yb + g.tb * MM / 2, q.bot.tp, g.tb]])
+          for (const sx of [-1, 1]) for (let i = 0; i < fl.nl; i++) for (const sz of [-1, 1]) for (let j = 0; j < fl.per_side; j++) {
+            const xo = sx * (5 + bt.e + i * bt.pl), zo = sz * (g.tw / 2 + bt.c + bt.e + j * fl.pt);
+            boltAt(V(q.x, y, yc).addScaledVector(tx, xo * MM).addScaledVector(nz, zo * MM), up, (tfl + 2 * tpl) * MM);
+          }
+        const w = bt.web, ym = yb + (g.tb + g.dw / 2) * MM;
+        for (const sx of [-1, 1]) for (let i = 0; i < w.nc; i++) for (let j = 0; j < w.nr; j++) {
+          const xo = sx * (5 + w.e + i * w.p), yo = ((w.nr - 1) / 2 - j) * w.p;
+          if (Math.abs(yo) > g.dw / 2 - 40) continue;
+          boltAt(V(q.x, y, ym + yo * MM).addScaledVector(tx, xo * MM), nz, (g.tw + 2 * q.web.tp) * MM);
+        }
+      }
       G.splices.add(grp); parts.plates += 8;
       anim(parts, grp, new THREE.Vector3(0, 0, 1.2), 4.2 + 1.0 * (si / Math.max(s.splices.length, 1)), 4.7 + 1.0 * (si / Math.max(s.splices.length, 1)));
     });
@@ -423,13 +452,28 @@ function buildBridge(scene, s, mats) {
     for (let i = 0; i < n - 1; i++) {
       if (s.end_diaphragm === 'frame' || !isEnd) { frame(xg[i], ys[i], xg[i + 1], ys[i + 1], G.diaphragms, 5.6 + 0.1 * i); continue; }
       const a = P(xg[i], ys[i]), b = P(xg[i + 1], ys[i + 1]), u = new THREE.Vector3(b.X - a.X, 0, b.Z - a.Z).normalize();
-      const g = secAt(xg[i]), off = (g.tw / 2 + 5) * MM, c = s.cg;
+      const g = secAt(xg[i]), c = s.cg, bs = s.bearings_under === 'girders' ? s.stiff.brg_b : 0, off = (g.tw / 2 + bs + 10) * MM;   // web stops 10 mm clear of the bearing stiffener
       const Dg = s.bearings_under === 'diaphragm' ? (g.tb + g.dw + g.tf) : c.D, top = yTop, bot = yTop - Dg * MM;
       const A = (up) => new THREE.Vector3(a.X, up, a.Z).addScaledVector(u, off), B = (up) => new THREE.Vector3(b.X, up, b.Z).addScaledVector(u, -off);
       const dg = new THREE.Group();
       dg.add(bar(A(top - c.tt * MM / 2), B(top - c.tt * MM / 2), c.tt * MM, c.bt * MM, cm.diaph));
       dg.add(bar(A((top + bot) / 2), B((top + bot) / 2), (Dg - c.tt - c.tb) * MM, c.tw * MM, cm.diaph));
       dg.add(bar(A(bot + c.tb * MM / 2), B(bot + c.tb * MM / 2), c.tb * MM, c.bb * MM, cm.diaph));
+      // bolted splice: a plate each side of the diaphragm web, lapping the bearing stiffener (Viraj, v0.13.7)
+      if (bs > 0) {
+        const tn = new THREE.Vector3(-u.z, 0, u.x), tp = 12, e = 40, p = 75, nc = 2, hw = (Dg - c.tt - c.tb - 60);
+        const nr = Math.max(2, Math.floor((hw - 2 * e) / p) + 1), wpl = 2 * (2 * e + (nc - 1) * p) + 10, hpl = (nr - 1) * p + 2 * e, ym = (top + bot) / 2;
+        for (const [base, du] of [[new THREE.Vector3(a.X, 0, a.Z).addScaledVector(u, (g.tw / 2 + bs + 5) * MM), 1], [new THREE.Vector3(b.X, 0, b.Z).addScaledVector(u, -(g.tw / 2 + bs + 5) * MM), -1]]) {
+          for (const sd of [-1, 1]) {
+            const cpos = base.clone().setY(ym).addScaledVector(tn, sd * (c.tw / 2 + tp / 2) * MM), hu = u.clone().multiplyScalar(wpl / 2 * MM);
+            dg.add(bar(cpos.clone().sub(hu), cpos.clone().add(hu), hpl * MM, tp * MM, cm.splice));
+          }
+          for (const su of [-1, 1]) for (let ci = 0; ci < nc; ci++) for (let rj = 0; rj < nr; rj++) {
+            const uo = su * (5 + e + ci * p), yo = ((nr - 1) / 2 - rj) * p;
+            boltAt(base.clone().setY(ym + yo * MM).addScaledVector(u, uo * MM), tn, (c.tw + 2 * tp) * MM);
+          }
+        }
+      }
       G.diaphragms.add(dg); anim(parts, dg, new THREE.Vector3(0, 2.5, 0), 5.6 + 0.12 * i, 6.1 + 0.12 * i);
     }
     // bearings
@@ -450,15 +494,18 @@ function buildBridge(scene, s, mats) {
     const cap = bar(V(xL, yL, capTop - capH / 2), V(xR, yR, capTop - capH / 2), capH, isEnd ? 2.0 : 2.4, conc, false); cap.receiveShadow = true;
     G.piers.add(cap); anim(parts, cap, new THREE.Vector3(0, -3, 0), 0, 0.9);
     parts.ground = Math.min(parts.ground ?? 0, capTop - capH - 0.05);
-    // seismic stoppers at the two ends
+    // seismic stoppers at the two ends: fabricated steel brackets (Viraj, v0.13.7) - longitudinal under the girder
+    // bottom flange just inside the end diaphragm, transverse under the end diaphragm bottom flange
     if (isEnd) {
-      const dir = k === 0 ? -1 : 1;
-      s.stoppers.girders.forEach((gi) => { const i = gi - 1; if (i < 0 || i >= n) return; const gd = plan.girders[i], xe = k === 0 ? gd.x0 : gd.x1, g = secAt(xe);
-        const yb = yTop - (g.tb + g.dw + g.tf) * MM, h = yb - capTop, m = box(0.45, Math.max(h + 0.25, 0.3), 0.9, cm.stopper); m.position.copy(V(xe + dir * 350, gd.y, capTop + Math.max(h + 0.25, 0.3) / 2)); m.rotation.y = -P(xe, gd.y).a;
-        G.stoppers.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
-      s.stoppers.bays.forEach((bi) => { const i = bi - 1; if (i < 0 || i >= n - 1) return; const y = (ys[i] + ys[i + 1]) / 2, x = plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);
-        const bottom = yTop - s.cg.D * MM, h = Math.max(bottom - capTop - 0.05, 0.3), m = box(0.45, h, 0.45, cm.stopper); m.position.copy(V(x, y, capTop + h / 2)); m.rotation.y = -P(x, y).a;
-        G.stoppers.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
+      const inward = k === 0 ? 1 : -1;
+      s.stoppers.girders.forEach((gi) => { const i = gi - 1; if (i < 0 || i >= n) return; const y = ys[i], x0 = supX(k, y), g = secAt(x0);
+        const sl = s.stoppers.l, yb = yTop - (g.tb + g.dw + g.tf) * MM, xc = x0 + inward * (s.cg.bb / 2 + 60 + sl.b / 2);
+        const m = bracket(sl.b, sl.d, Math.min(sl.e * 2, g.bb), sl.tw, sl.tf, cm.stopper); m.position.copy(V(xc, y, yb)); m.rotation.y = -P(xc, y).a;
+        G.lstop.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
+      s.stoppers.bays.forEach((bi) => { const i = bi - 1; if (i < 0 || i >= n - 1) return; const y = (ys[i] + ys[i + 1]) / 2, x = supX(k, y);
+        const st = s.stoppers.t, bottom = yTop - s.cg.D * MM;
+        const m = bracket(st.b, st.d, Math.min(st.e * 2, s.cg.bb), st.tw, st.tw, cm.stopper); m.position.copy(V(x, y, bottom)); m.rotation.y = -P(x, y).a + Math.PI / 2;
+        G.tstop.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
     }
   });
   // ----- intermediate vertical stiffeners at spacing on each span, clear of the cross frames
@@ -479,11 +526,19 @@ function buildBridge(scene, s, mats) {
   };
   [[stiffPairs, csMat], [brgStiff, cm.brg], [vst, cm.vst]].forEach(([l, mt]) => { const im = stiffMesh(l, mt); if (im) G.stiffeners.add(im); });
   anim(parts, G.stiffeners, new THREE.Vector3(0, 3, 0), 7.4, 8.2);
+  if (boltPts.length) {          // one instanced head + one nut per bolt
+    const D = (s.bolt_d || 24) * MM, hg = new THREE.CylinderGeometry(D * 0.95, D * 0.95, D * 0.62, 6);
+    const im = new THREE.InstancedMesh(hg, cm.bolt, boltPts.length * 2); let j = 0;
+    boltPts.forEach((b) => { _q.setFromUnitVectors(_up, b.n); _s.set(1, 1, 1);
+      for (const sg of [-1, 1]) { const c = b.p.clone().addScaledVector(b.n, sg * (b.L / 2 + D * 0.31)); im.setMatrixAt(j++, _m.compose(c, _q, _s)); } });
+    im.count = j; G.bolts.add(im); anim(parts, G.bolts, new THREE.Vector3(0, 0, 1.2), 5.0, 5.6);
+  }
+  parts.nbolts = boltPts.length;
   // centre and size
   const bb = new THREE.Box3(); ['girders', 'piers', 'deck'].forEach((k) => bb.expandByObject(G[k]));
   const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
   Object.assign(parts, {steps: STEPS_BRIDGE, L: Math.max(sz.x, sz.z), H: sz.y, W: Math.min(sz.x, sz.z), L0: sz.x, W0: sz.z, yb: yTop - Dmax * MM, zb: (P(0, ys[Math.floor((n - 1) / 2)] + S / 2).Z) - c.z, center: new THREE.Vector3(c.x, 0, c.z), groups: G,
-    pieces: nPieces, frames: nFrames, stiff: vst.length, count: 0, legend});
+    pieces: nPieces, frames: nFrames, stiff: vst.length, count: boltPts.length, legend});
   return parts;
 }
 
