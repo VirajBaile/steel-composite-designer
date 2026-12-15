@@ -4,7 +4,7 @@
 
 const LYPAGES = {
   'dd:bridge': {title: 'Bridge in 3D', sub: 'The whole structure from the layout inputs, and every component to be designed', icon: 'geometry'},
-  'dd:spans': {title: 'Spans and supports', sub: 'Span type, spans, alignment, skew and bearings', icon: 'geometry'},
+  'dd:spans': {title: 'Spans and supports', sub: 'Span type, spans, alignment and bearings', icon: 'geometry'},
   'dd:girders': {title: 'Girders, splices and zones', sub: 'Girder layout, field splices and where each section is used', icon: 'section'},
   'dd:bracing': {title: 'Diaphragms, bracing and stoppers', sub: 'End diaphragms, intermediate cross frames and seismic stoppers', icon: 'check'},
   'dd:stiff': {title: 'Stiffeners', sub: 'Bearing, intermediate vertical and longitudinal web stiffeners', icon: 'flange'},
@@ -21,8 +21,6 @@ const LY_FIELDS = {
   span_type: ['Span type', null, null, null, 'Simply supported: one span between expansion joints. Continuous: two or more spans over interior supports (hogging design comes later).'],
   alignment: ['Alignment', null, null, null, 'Curved girders are laid out on an arc of the radius below (girder G1). The design still uses the sections and forces you enter.'],
   radius: ['Plan radius of G1', 'm', 1000, 3, 'Only for a curved alignment. Girders further from the centre of the curve are longer.'],
-  skew_start: ['Skew at the start support', '°', 1, 2, 'Angle of the support line from square. Positive: girders after G1 start earlier. Drawing 02 bottom plan: first piece 10 070 (G1) to 11 958 (G11), so 4.8°.'],
-  skew_end: ['Skew at the end support', '°', 1, 2, 'Same sign rule. The same skew at both ends gives a parallelogram deck.'],
   bearings_under: ['Bearings are placed', null, null, null, 'Under each girder (as PP83-PP84, 600 × 600 bearing plates) or under the end diaphragm.'],
   n_bearings: ['Bearings on each support line', '', 1, 0, 'Under each girder this is normally the number of girders.'],
   end_diaphragm: ['End diaphragm type', null, null, null, 'Plate girder: designed in Module 13 (End cross girder). Cross frame: designed as a frame in Module 14.'],
@@ -105,11 +103,11 @@ function pLayout(p) {
   if (p === 'dd:spans') {
     h += `<div class="grid2"><div class="card"><h2>Spans</h2><div class="fields">${lyField('span_type')}${designField('span_total')}${designField('bearing_to_ej')}${designField('bearing_to_end')}</div>
         <h3 class="lyh">Bearing to bearing, each span (along G1)</h3>${lyList('spans', 'Span', 'Centre-to-centre of bearings. Drawing 02: 57.174 m c/c bearing, 59.074 m pier c/c.')}</div>
-      <div class="card"><h2>Alignment and supports</h2><div class="fields">${lyField('alignment')}${L.alignment === 'curved' ? lyField('radius') : ''}${lyField('skew_start')}${lyField('skew_end')}${lyField('bearings_under')}${lyField('n_bearings')}</div></div></div>`;
+      <div class="card"><h2>Alignment and supports</h2><div class="fields">${lyField('alignment')}${L.alignment === 'curved' ? lyField('radius') : ''}${lyField('bearings_under')}${lyField('n_bearings')}</div></div></div>`;
   } else if (p === 'dd:girders') {
     const plan = S.st.bridge.plan;
     h += `<div class="grid2"><div class="card"><h2>Girders</h2><div class="fields">${designField('n_girders')}${designField('spacing')}${designField('cantilever')}${designField('deck_width')}</div>
-        ${plan ? `<div class="cap2">G1 is ${m3(plan.girders[0].length)} m long; G${plan.girders.length} is ${m3(plan.girders[plan.girders.length - 1].length)} m.</div>` : ''}</div>
+        ${plan ? `<div class="cap2">Girder length ${m3(plan.girders[0].length)} m (bearing c/c + 2 × bearing to girder end${S.ly && S.ly.alignment === 'curved' || LYD().alignment === 'curved' ? ', measured along G1' : ''}).</div>` : ''}</div>
       <div class="card"><h2>Field splices</h2>${lyList('splices', 'Splice', 'Distance of each splice from the start of girder G1 (splices are square to the girders). Splices near a support use the Splice I inputs, those in the middle part use Splice II, as in the design note.')}</div></div>
       <div class="card"><h2>Section zones and tapers</h2>${lyZones()}</div>`;
   } else if (p === 'dd:bracing') {

@@ -37,7 +37,7 @@ def bridge_spec(p) -> dict:
     return {
         "kind": "bridge", "n": d.n_girders, "spacing": d.spacing, "cantilever": d.cantilever, "deck_width": d.deck_width,
         "slab_t": d.slab_t, "bearing_to_end": d.bearing_to_end, "bearing_to_ej": d.bearing_to_ej,
-        "plan": plan, "zones": plan["zones"], "supports": plan["supports"], "skew": plan["skew"],
+        "plan": plan, "zones": plan["zones"], "supports": plan["supports"],
         "sections": {k: _dims(g) for k, g in p.sections.items()},
         "splices": splices, "bracing_x": list(lay.bracing_x),
         "alignment": lay.alignment, "radius": lay.radius,

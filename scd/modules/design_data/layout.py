@@ -5,8 +5,8 @@ bearings, seismic stoppers and stiffeners. The layout is for understanding the w
 listing what is to be designed; the design itself still runs on the sections defined in Module 2.
 
 Coordinates (mm): x runs along girder G1 (the reference girder, as drawn in the longitudinal
-elevation) from the start of G1; y runs across, from G1 towards the last girder. A support line is
-x = x_G1 - y tan(skew), so the same skew at both ends gives a parallelogram deck.
+elevation) from the start of G1; y runs across, from G1 towards the last girder. Supports are square
+to the girders: no skew (Viraj, 2026-12-15: straight or curved only).
 Defaults are read from drawings 24027-ROB3-SUP-PP83 & PP84-01 and -02 (R0).
 """
 from __future__ import annotations
@@ -41,8 +41,6 @@ class Layout:
     spans: list[float] = field(default_factory=lambda: [57174.0])      # bearing c/c of each span, along G1
     alignment: str = "straight"
     radius: float = 0.0                       # plan radius of G1 when curved, mm
-    skew_start: float = 4.8                   # degrees (sheet 02 bottom plan: first segment 10 070 at G1, 11 958 at G11)
-    skew_end: float = 0.0
     bearings_under: str = "girders"
     n_bearings: int = 11                      # per support line
     # Girders and splices
@@ -75,7 +73,7 @@ class Layout:
 
     def validate(self, sections: dict, bearing_to_end: float = 500.0, n_girders: int = 11) -> list[str]:
         e: list[str] = []
-        nums = [*self.spans, self.radius, self.skew_start, self.skew_end, *self.splices, *self.bracing_x,
+        nums = [*self.spans, self.radius, *self.splices, *self.bracing_x,
                 self.vstiff_spacing, self.long_stiff_b, self.long_stiff_t, self.long_stiff_pos,
                 *(z.length for z in self.zones), *(z.taper for z in self.zones)]
         if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in nums):
@@ -92,9 +90,6 @@ class Layout:
             e.append(f"Unknown alignment '{self.alignment}'.")
         elif self.alignment == "curved" and self.radius <= 0:
             e.append("Give the plan radius of a curved girder (greater than 0 m).")
-        for nm, v in (("start", self.skew_start), ("end", self.skew_end)):
-            if abs(v) >= 60:
-                e.append(f"Skew at the {nm} must be between -60° and 60°.")
         if self.bearings_under not in BEARINGS_UNDER:
             e.append(f"Unknown bearing position '{self.bearings_under}'.")
         if self.n_bearings < 1:
@@ -191,11 +186,10 @@ def _what_changes(a, b) -> str:
 def girder_plan(p) -> dict:
     lay, d = p.layout, p.design
     L = lay.girder_length(d.bearing_to_end)
-    ts, te = math.tan(math.radians(lay.skew_start)), math.tan(math.radians(lay.skew_end))
     girders = []
     for i in range(d.n_girders):
         y = i * d.spacing
-        x0, x1 = -y * ts, L - y * te
+        x0, x1 = 0.0, L
         girders.append({"i": i + 1, "name": f"G{i + 1}", "y": y, "x0": x0, "x1": x1, "length": x1 - x0})
     zones, x = [], 0.0
     for k, z in enumerate(lay.zones):
@@ -209,8 +203,7 @@ def girder_plan(p) -> dict:
             what = _what_changes(a, b) if a and b else ""
             zones.append({"kind": "taper", "from": z.section, "to": nxt, "x0": x, "x1": x + z.taper, "what": what})
             x += z.taper
-    return {"length": L, "girders": girders, "zones": zones, "supports": lay.support_x(d.bearing_to_end),
-            "skew": [lay.skew_start, lay.skew_end]}
+    return {"length": L, "girders": girders, "zones": zones, "supports": lay.support_x(d.bearing_to_end)}
 
 
 def _vstiff_per_girder(lay: Layout) -> int:

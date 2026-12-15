@@ -35,15 +35,14 @@ def test_validate_catches_bad_layouts():
     assert any("continuous" in e.lower() for e in bad.validate(p.sections))
 
 
-def test_girder_length_and_skew():
+def test_girder_length_and_no_skew():
     p = Project.default()
     g = girder_plan(p)
     # G1 is the reference girder: 2 x bearing-to-end + bearing c/c
     assert g["girders"][0]["length"] == pytest.approx(57174 + 2 * p.design.bearing_to_end)
-    # with a skew at the start, the last girder starts earlier by (n-1) s tan(theta)
-    n, s = p.design.n_girders, p.design.spacing
-    shift = (n - 1) * s * math.tan(math.radians(p.layout.skew_start))
-    assert g["girders"][-1]["x0"] == pytest.approx(-shift)
+    # Viraj: no skew, supports square to the girders, every girder the same length
+    assert all(gd["x0"] == 0 and gd["length"] == g["girders"][0]["length"] for gd in g["girders"])
+    assert not hasattr(Layout(), "skew_start")
 
 
 def test_zones_cover_the_girder_and_report_what_tapers():

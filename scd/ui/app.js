@@ -142,7 +142,7 @@ function ribbon() {
       + grp('Calculate', tb('run', 'run', 'Run all', 'Run all modules (F5)') + tb('pdf', 'pdf', 'Export PDF', 'Write the design note'))
       + grp('View', tb('theme', 'theme', document.documentElement.classList.contains('dark') ? 'Light' : 'Dark', 'Switch between light and dark mode'));
   } else if (S.tab === 'dd') {
-    p = grp('Bridge layout', tb('go:dd:bridge', 'geometry', 'Bridge 3D', 'The whole structure in 3D and the components to be designed', S.page === 'dd:bridge') + tb('go:dd:spans', 'geometry', 'Spans', 'Span type, spans, alignment, skew, bearings', S.page === 'dd:spans')
+    p = grp('Bridge layout', tb('go:dd:bridge', 'geometry', 'Bridge 3D', 'The whole structure in 3D and the components to be designed', S.page === 'dd:bridge') + tb('go:dd:spans', 'geometry', 'Spans', 'Span type, spans, alignment, bearings', S.page === 'dd:spans')
         + tb('go:dd:girders', 'section', 'Girders', 'Girders, splices, section zones and tapers', S.page === 'dd:girders') + tb('go:dd:bracing', 'check', 'Bracing', 'End diaphragms, cross frames, seismic stoppers', S.page === 'dd:bracing') + tb('go:dd:stiff', 'flange', 'Stiffeners', 'Bearing, vertical and longitudinal stiffeners', S.page === 'dd:stiff'))
       + grp('Inputs', tb('go:dd:geometry', 'geometry', 'Geometry', 'Spans, girders, deck width', S.page === 'dd:geometry') + tb('go:dd:deck', 'deck', 'Deck slab', 'Slab, deck sheet, modular ratios', S.page === 'dd:deck')
         + tb('go:dd:materials', 'steel', 'Materials', 'Concrete and structural steel', S.page === 'dd:materials') + tb('go:dd:connections', 'studs', 'Studs & welds', 'Shear studs, rebar and welds', S.page === 'dd:connections'))

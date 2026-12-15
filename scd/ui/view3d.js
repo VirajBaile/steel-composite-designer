@@ -316,7 +316,7 @@ function buildBridge(scene, s, mats) {
     const a = secs[z.from] || first, b = secs[z.to] || first, t = (x - z.x0) / Math.max(z.x1 - z.x0, 1);
     return Object.fromEntries(Object.keys(a).map((k) => [k, lerp(a[k], b[k], t)]));
   };
-  const skewAt = (k) => { const ns = plan.supports.length; return k === 0 ? plan.skew[0] : k === ns - 1 ? plan.skew[1] : lerp(plan.skew[0], plan.skew[1], k / (ns - 1)); };
+  const skewAt = () => 0;                                          // supports square to the girders (no skew)
   const supX = (k, y) => plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);   // support line at girder offset y
   const G = {}; ['girders', 'splices', 'frames', 'diaphragms', 'stiffeners', 'bearings', 'stoppers', 'deck', 'piers', 'labels'].forEach((k) => { G[k] = new THREE.Group(); G[k].name = k; scene.add(G[k]); });
   const deckMat = new THREE.MeshStandardMaterial({color: 0xb9bec4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false});
