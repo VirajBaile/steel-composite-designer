@@ -303,3 +303,11 @@ def test_layout_values_can_be_copied_into_the_check_inputs(page):
     pg.click("[data-cmd2='syncLayout']")
     pg.wait_for_timeout(700)
     assert app.session.project.checks.stiffener_spacing == 2500
+
+
+def test_choosing_curved_shows_the_radius_box(page):
+    pg, app, _ = page
+    pg.evaluate("go('dd:spans')")
+    pg.select_option("[data-ly='alignment']", "curved")
+    pg.wait_for_selector("[data-ly='radius']", timeout=15000)
+    assert app.session.project.layout.alignment == "curved" and app.session.project.layout.radius == 300000

@@ -123,6 +123,8 @@ class Session:
         if errs:
             return {"errors": errs, "bridge": {**self._bridge(), "errors": errs}}
         if lay != p.layout:
+            if lay.spans != p.layout.spans:      # pier c/c follows the bearing c/c (v0.13.2)
+                p.design.span_total = sum(lay.spans) + 2 * p.design.bearing_to_ej
             p.layout = lay
             self._changed()
         return {"errors": [], "bridge": self._bridge()}

@@ -282,3 +282,16 @@ def test_fewer_girders_trims_the_stopper_lists():
     assert lay.long_stopper_girders == list(range(1, 9)) and lay.n_bearings == 8
     assert all(b <= 7 for b in lay.trans_stopper_bays)
     assert s.state()["bridge"]["errors"] == []
+
+
+def test_total_span_follows_the_spans():
+    s = Session()
+    lay = _js(s.state())["project"]["layout"]
+    lay["span_type"], lay["spans"] = "continuous", [40000, 45000]
+    assert s.set_layout(lay)["errors"] == []
+    assert s.project.design.span_total == 85000 + 2 * s.project.design.bearing_to_ej
+
+
+def test_splice_symbols_say_what_they_are_in_the_splice_module():
+    from scd.core.symbols import describe
+    assert "gap" in describe("c", "splice") and "cover plate" in describe("L", "splice")

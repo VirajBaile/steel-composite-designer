@@ -128,7 +128,7 @@ function pLayout(p) {
 function bridge3dSpec() { return S.st.bridge && S.st.bridge.spec ? S.st.bridge.spec : null; }
 function bridgeInfo(r) {
   const b = S.st.bridge, c = Object.fromEntries((b.components || []).map((x) => [x.key, x.count]));
-  return `${c.girders} girders in ${r.pieces} pieces, ${c.splices} splices, ${c.cross_frames} intermediate cross frames, ${c.end_diaphragms} end diaphragm bays, ${c.bearings} bearings, ${c.long_stoppers + c.trans_stoppers} seismic stoppers.`;
+  return `${c.girders} girders (${(S.st.project.layout.splices || []).length + 1} pieces each), ${c.splices} splices, ${c.cross_frames} intermediate cross frames, ${c.end_diaphragms} end diaphragm bays, ${c.bearings} bearings, ${c.long_stoppers + c.trans_stoppers} seismic stoppers.`;
 }
 
 let tLayout = null;
@@ -158,7 +158,8 @@ function bindLayout() {
   const c = $('#content'), L = new Proxy({}, {get: (_, k) => LYD()[k], set: (_, k, v) => { LYD()[k] = v; return true; }});   // always the live draft
   c.querySelectorAll('[data-ly]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.ly;
-    if (el.tagName === 'SELECT') { L[k] = el.value; if (k === 'span_type' && el.value === 'continuous' && L.spans.length < 2) L.spans.push(L.spans[0]); if (k === 'span_type' && el.value === 'simple') L.spans = [L.spans.reduce((a, b) => a + b, 0)]; return pushLayout(true, true); }
+    if (el.tagName === 'SELECT') { L[k] = el.value; if (k === 'alignment' && el.value === 'curved' && !(L.radius > 0)) L.radius = 300000;   // a starting radius, so the box shows (v0.13.2)
+      if (k === 'span_type' && el.value === 'continuous' && L.spans.length < 2) L.spans.push(L.spans[0]); if (k === 'span_type' && el.value === 'simple') L.spans = [L.spans.reduce((a, b) => a + b, 0)]; return pushLayout(true, true); }
     const v = Number(el.value) * Number(el.dataset.fac); if (el.value === '' || !Number.isFinite(v)) return;
     L[k] = ['n_bearings', 'bstiff_pairs', 'n_long_stiff'].includes(k) ? Math.round(v) : v;
     pushLayout(false, k === 'n_long_stiff');

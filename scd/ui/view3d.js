@@ -319,14 +319,14 @@ function buildBridge(scene, s, mats) {
   const skewAt = () => 0;                                          // supports square to the girders (no skew)
   const supX = (k, y) => plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180);   // support line at girder offset y
   const G = {}; ['girders', 'splices', 'frames', 'diaphragms', 'stiffeners', 'bearings', 'stoppers', 'deck', 'piers', 'labels'].forEach((k) => { G[k] = new THREE.Group(); G[k].name = k; scene.add(G[k]); });
-  const deckMat = new THREE.MeshStandardMaterial({color: 0xb9bec4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false});
+  const deckMat = new THREE.MeshStandardMaterial({color: 0xb9bec4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.5, depthWrite: false});
   const conc = new THREE.MeshStandardMaterial({color: 0xa9adb2, roughness: 0.95, metalness: 0});
   mats.deck = deckMat; mats.conc = conc;
   let nPieces = 0;
   // ----- girders: pieces between zone ends, tapers (in steps) and splices
   plan.girders.forEach((gd, i) => {
     const y = gd.y, brk = new Set([gd.x0, gd.x1, ...s.splices.map((q) => q.x)]);
-    plan.zones.forEach((z) => { brk.add(z.x0); brk.add(z.x1); if (z.kind === 'taper') for (let k = 1; k < 5; k++) brk.add(lerp(z.x0, z.x1, k / 5)); });
+    plan.zones.forEach((z) => { brk.add(z.x0); brk.add(z.x1); if (z.kind === 'taper') for (let k = 1; k < 3; k++) brk.add(lerp(z.x0, z.x1, k / 3)); });
     let xs = [...brk].filter((x) => x >= gd.x0 - 1e-6 && x <= gd.x1 + 1e-6).sort((a, b) => a - b);
     if (curved) { const more = []; for (let k = 0; k < xs.length - 1; k++) { const m = Math.ceil((xs[k + 1] - xs[k]) / 3000); for (let j = 1; j < m; j++) more.push(lerp(xs[k], xs[k + 1], j / m)); } xs = [...xs, ...more].sort((a, b) => a - b); }
     const gap = 5;                                                   // at a splice the pieces stop short
@@ -334,8 +334,7 @@ function buildBridge(scene, s, mats) {
       let a = xs[k], b = xs[k + 1]; if (b - a < 1) continue;
       if (s.splices.some((q) => Math.abs(q.x - a) < 1e-3)) a += gap; if (s.splices.some((q) => Math.abs(q.x - b) < 1e-3)) b -= gap;
       const g = secAt((a + b) / 2), D = (g.tb + g.dw + g.tf) * MM, yb = yTop - D;
-      const inTaper = plan.zones.some((z) => z.kind === 'taper' && (a + b) / 2 > z.x0 && (a + b) / 2 < z.x1);
-      const pc = new THREE.Group(), bar = (A1, B1, h1, w1, m1) => barE(A1, B1, h1, w1, m1, !inTaper);
+      const pc = new THREE.Group();                                  // tapers keep their edge lines (v0.13.2: without them it looked like a gap)
       const A = (up) => V(a, y, up), B = (up) => V(b, y, up);
       pc.add(bar(A(yb + g.tb * MM / 2), B(yb + g.tb * MM / 2), g.tb * MM, g.bb * MM, mats.girder));
       pc.add(bar(A(yb + (g.tb + g.dw / 2) * MM), B(yb + (g.tb + g.dw / 2) * MM), g.dw * MM, g.tw * MM, mats.girder2));
@@ -354,7 +353,7 @@ function buildBridge(scene, s, mats) {
       const dk = bar(V(a, yc, yTop + s.slab_t * MM / 2), V(b, yc, yTop + s.slab_t * MM / 2), s.slab_t * MM, (wL + wR) * MM, deckMat, false);
       dk.castShadow = false; G.deck.add(dk); anim(parts, dk, new THREE.Vector3(0, 2, 0), 8.6 + 0.8 * (a / Lg), 9.2 + 0.8 * (a / Lg));
     }
-    const lb = label('G' + (i + 1), Math.max(1, Lg / 40000)); const p0 = V(gd.x0 - 1500, y, yTop + 0.6); lb.position.copy(p0); G.labels.add(lb);
+    if (i === 0 || i === n - 1 || (n > 6 && i === Math.floor((n - 1) / 2))) { const lb = label('G' + (i + 1)); lb.position.copy(V(gd.x0 - 1800, y, yTop + 0.4)); G.labels.add(lb); }   // G1, middle and last only (v0.13.2)
   });
   // ----- splices: outer plate + two inner plates on each flange, a plate each side of the web
   s.splices.forEach((q, si) => {
@@ -377,7 +376,7 @@ function buildBridge(scene, s, mats) {
       G.splices.add(grp); parts.plates += 8;
       anim(parts, grp, new THREE.Vector3(0, 0, 1.2), 4.2 + 1.0 * (si / Math.max(s.splices.length, 1)), 4.7 + 1.0 * (si / Math.max(s.splices.length, 1)));
     });
-    const lb = label(`Splice-${q.type}`, Math.max(1, Lg / 40000)); lb.position.copy(V(q.x, -1200, yTop + 0.7)); G.labels.add(lb);
+    const lb = label(`Splice-${q.type}`, Math.max(1, Lg / 40000)); lb.position.copy(V(q.x, ys[n - 1] + 1500, yTop + 0.7)); G.labels.add(lb);   // on the near side, over the splice in elevation
   });
   // ----- an X frame (or K) between two points on adjacent girders, at depth h about the girder mid-depth
   let nFrames = 0;
@@ -560,7 +559,7 @@ export function setView(v) {
   }
   if (cur.kind === 'bridge') {
     const k = cur.k, L = cur.parts.L;
-    const pos = {iso: [k * 0.75, cy + k * 0.8, k * 1.55], side: [0, cy, k * 1.25], top: [0.001, cy + k * 2.6, 0.05], under: [k * 0.7, -k * 0.75, k * 1.35], close: [-cur.parts.L0 / 2 - 5, cur.parts.yb + 1.4, -cur.parts.W0 / 2 - 4]}[v] || [k, k, k];
+    const pos = {iso: [k * 0.75, cy + k * 0.8, k * 1.55], side: [0, cy, k * 2.0], top: [0.001, cy + k * 2.6, 0.05], under: [k * 0.7, -k * 0.75, k * 1.35], close: [-cur.parts.L0 / 2 - 5, cur.parts.yb + 1.4, -cur.parts.W0 / 2 - 4]}[v] || [k, k, k];
     cur.cam.position.set(...pos);
     if (v === 'close') cur.ctl.target.set(-cur.parts.L0 / 2 + 3, cur.parts.yb + 0.6, -cur.parts.W0 / 2 + 5); else cur.ctl.target.set(0, cy, 0);
     cur.ctl.update(); return;
