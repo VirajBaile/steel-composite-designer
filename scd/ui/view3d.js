@@ -77,7 +77,10 @@ function placeBolts(set, t, t0, t1) {
 
 /* the splice model from the inputs (all in mm). s = {g, e, pl, bd, top:{tp,wo,wi,nl,nt,pt}, bot:{...}, web:{tp,nc,nr,p,e}} */
 function buildSplice(scene, s, mats) {
-  const g = s.g, gap = 10, L = 2600;
+  const g = s.g, gap = 10;
+  const lp = (f) => f ? 2 * (2 * s.e + (Math.max(1, Math.round(f.nl)) - 1) * s.pl) : 0;
+  const lw = s.web ? 2 * ((Math.max(1, Math.round(s.web.nc)) - 1) * s.web.p + 2 * s.web.e) : 0;
+  const L = Math.max(1500, Math.max(lp(s.top), lp(s.bot), lw) / 2 + 900);      // each segment: the plates plus some girder
   const yTop = (g.tb + g.dw) * MM, yTopOut = (g.tb + g.dw + g.tf) * MM;
   const parts = {segL: girderSeg(g, L * MM, -1, mats.girder), segR: girderSeg(g, L * MM, +1, mats.girder2), plates: [], bolts: []};
   parts.segL.position.x = -gap / 2 * MM; parts.segR.position.x = gap / 2 * MM;
@@ -86,7 +89,7 @@ function buildSplice(scene, s, mats) {
     const m = box(lx * MM, ty * MM, wz * MM, mats.plate); m.userData.final = new THREE.Vector3(x, y, z); m.userData.from = from;
     m.position.copy(m.userData.final).add(from); scene.add(m); parts.plates.push(m); return m;
   };
-  const bolts = [];
+  const bolts = []; let skipped = 0;
   // flanges: outer plate on the outside face, two inner plates either side of the web, bolts through all three
   const flange = (f, bfl, tfl, top) => {
     if (!f) return;
@@ -101,7 +104,7 @@ function buildSplice(scene, s, mats) {
     const dir = new THREE.Vector3(0, top ? -1 : 1, 0);
     for (const side of [-1, 1]) for (let i = 0; i < nl; i++) for (let j = 0; j < nt; j++) {
       const z = (j - (nt - 1) / 2) * f.pt;
-      if (Math.abs(z) < g.tw / 2 + 8 + s.bd) continue;            // no bolt through the web
+      if (Math.abs(z) < g.tw / 2 + 8 + s.bd) { skipped++; continue; }            // no bolt through the web
       const x = side * (gap / 2 + s.e + i * s.pl) * MM;
       bolts.push({a: new THREE.Vector3(x, ya, z * MM), b: new THREE.Vector3(x, yb, z * MM), dir: dir.clone(), len: Math.abs(ya - yb)});
     }
@@ -126,7 +129,7 @@ function buildSplice(scene, s, mats) {
   parts.bolts = boltSet(bolts, s.bd, mats);
   scene.add(parts.bolts.group);
   parts.L = L * MM; parts.H = (g.tb + g.dw + g.tf) * MM; parts.W = Math.max(g.bf, g.bb) * MM;
-  parts.count = bolts.length;
+  parts.count = bolts.length; parts.skipped = skipped;
   return parts;
 }
 
@@ -179,7 +182,7 @@ export function mount(el, spec, opts = {}) {
 
   const cam = new THREE.PerspectiveCamera(36, W / H, 0.01, 200);
   const cy = parts.H / 2;
-  state0.k = parts.H * 1.15 + 0.8;
+  state0.k = Math.max(parts.H * 1.15 + 0.8, parts.L * 1.3);
   cam.position.copy(viewPos('iso', cy, state0.k));
   const ctl = new OrbitControls(cam, renderer.domElement);
   ctl.target.set(0, cy, 0); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.3; ctl.maxDistance = 14; ctl.update();
@@ -199,7 +202,7 @@ export function mount(el, spec, opts = {}) {
     state.raf = requestAnimationFrame(loop);
   };
   state.raf = requestAnimationFrame(loop);
-  return {bolts: parts.count, plates: parts.plates.length};
+  return {bolts: parts.count, plates: parts.plates.length, skipped: parts.skipped};
 }
 
 export function play() { if (!cur) return; cur.t = 0; cur.playing = true; pose(cur.parts, 0); }

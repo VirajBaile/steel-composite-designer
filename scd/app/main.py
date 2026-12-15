@@ -28,6 +28,16 @@ def _ask(text: str) -> bool:
     return True
 
 
+def close_guard(session, ask=None):
+    """Window closing handler: with unsaved changes, ask first (Viraj, v0.11.1). Returning False keeps the window open."""
+    ask = ask or _ask
+    if not getattr(session, "dirty", False):
+        return True
+    name = session.path.name if getattr(session, "path", None) else "this project"
+    return bool(ask(f"You have unsaved changes in {name}.\n\nClose without saving?\n\n"
+                    "Choose No to go back, then press Save (Ctrl+S)."))
+
+
 def main(argv: list[str] | None = None) -> int:
     ensure_streams()
     ap = argparse.ArgumentParser(description=APP_NAME)
@@ -50,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             store.mkdir(parents=True, exist_ok=True)
             app.window = webview.create_window(f"{APP_NAME} {__version__}", url, width=1440, height=900,
                                                min_size=(1100, 680), maximized=True, text_select=True)
+            app.window.events.closing += lambda: close_guard(app.session)
             webview.start(gui="edgechromium", private_mode=False, storage_path=str(store), debug=False)
             return 0
         except Exception:  # noqa: BLE001 - no WebView2: offer the browser

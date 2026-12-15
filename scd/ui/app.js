@@ -62,7 +62,7 @@ async function confirmDiscard() {
   return modal({title: 'Discard unsaved changes?', text: 'This project has changes that are not saved.', ok: 'Discard', danger: true});
 }
 const CMD = {
-  theme() { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem('scd-theme', d ? 'dark' : 'light'); renderChrome(); },
+  theme() { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem('scd-theme', d ? 'dark' : 'light'); renderChrome(); if (document.getElementById('v3d')) mount3d(true); },
   async new() { if (!(await confirmDiscard())) return; await api('new', {}); await refresh(); go('dd:geometry', 'dd'); toast('New project started from the PP83-PP84 defaults.'); },
   async open(path) {
     if (!(await confirmDiscard())) return;
@@ -514,7 +514,7 @@ const COMP_GROUPS = {
   seismic_stopper: ['Seismic stoppers'],
 };
 const COMP_SKETCH = {shear_studs: 1, splice: 1, tension_flange: 1, stiffeners: 1, bracing: 1, seismic_stopper: 1, cross_girder: 1, welds: 1};
-const BOLT_GRADES = [[800, 'Grade 8.8 (fub 800 MPa)'], [1000, 'Grade 10.9 (fub 1000 MPa)']];
+const BOLT_GRADES = [[800, '8.8 · fub 800 MPa'], [1000, '10.9 · fub 1000 MPa']];
 function ckField(fl, d) {
   const shown = Number((d[fl.name] / fl.factor).toFixed(fl.decimals));
   if (fl.name === 'bolt_fub') {
@@ -525,8 +525,12 @@ function ckField(fl, d) {
   return `<div class="field hf"><label>${esc(fl.label)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><input type="number" step="any" data-ck="${fl.name}" value="${shown}"><span class="u">${esc(u(fl.unit))}</span></div></div>`;
 }
 function compInputs(mk) {
-  const titles = COMP_GROUPS[mk];
+  let titles = COMP_GROUPS[mk];
   if (!titles) return '';
+  if (mk === 'splice' || mk === 'tension_flange') {     // only the splice being designed (v0.11.1)
+    const other = spliceWhich() === 2 ? 'Splice I:' : 'Splice II:';
+    titles = titles.filter((t) => !t.startsWith(other));
+  }
   const d = CK();
   const groups = titles.map((t) => S.meta.check_groups.find((g) => g.title === t)).filter(Boolean);
   const cards = groups.map((g) => `<div class="cgrp"><h3>${esc(g.title)}</h3>${g.fields.map((fl) => ckField(fl, d)).join('')}</div>`).join('');
@@ -612,7 +616,7 @@ function skSplice(mk) {
       const x = cx + side * (5 + e + i * pl) * k, y = cy + (j - (nt - 1) / 2) * pt * k;
       s += SV.circ(x, y, Math.max(2.2, bd * k / 2), 'class="bolt"');
     }
-    s += SV.dim(cx + (5 + e) * k, cy + wo * k / 2 + 8, cx + (5 + e + pl) * k, 0, `${f0s(pl)}`, 0).replace(/y2="0"/, '');
+    s += SV.dim(cx + (5 + e) * k, cy + wo * k / 2 + 6, cx + (5 + e + pl) * k, 0, `${f0s(pl)}`, 16).replace(/y2="0"/, '');
     s += SV.text(cx, cy + wo * k / 2 + 40, `plate ${f0s(wo)} × ${f0s(tp)}; ${nl} × ${nt} bolts each side; p ${f0s(pl)} / ${f0s(pt)}; e ${f0s(e)}`, 'class="cap" text-anchor="middle"');
     return SV.wrap(W, cy + wo * k / 2 + 52, s, `${label}, plan (Splice ${which === 2 ? 'II' : 'I'})`);
   };
@@ -783,7 +787,7 @@ function mount3d(again) {
     const sp = splice3dSpec();
     const r = window.SCD3D.mount(el, sp, {assembled: again || v3Assembled});
     const info = document.getElementById('v3info');
-    if (r && info) info.textContent = `Splice ${sp.which === 2 ? 'II' : 'I'}${sp.g.name ? ` on section “${sp.g.name}”` : ''}: ${r.plates} plates, ${r.bolts} bolts M${Math.round(sp.bd)} (bolts that would pass through the web are left out of the flange rows).`;
+    if (r && info) info.textContent = `Splice ${sp.which === 2 ? 'II' : 'I'}${sp.g.name ? ` on section “${sp.g.name}”` : ''}: ${r.plates} plates, ${r.bolts} bolts M${Math.round(sp.bd)}${r.skipped ? ` (${r.skipped} flange bolt positions fall on the web and are left out)` : ''}.`;
   } catch (e) { el.innerHTML = `<div class="mut" style="padding:20px">3D view not available: ${esc(String(e))}</div>`; }
 }
 let t3d = null;
@@ -1120,6 +1124,7 @@ function inspector() {
     }).join('')).join('') + '</div>';
   } else h = `<div class="ptitle">Live values</div><div class="insp mut">Fix the highlighted input to see the derived values.</div>`;
   $('#right').innerHTML = h;
+  if (S._rightPage !== S.page) { $('#right').scrollTop = 0; S._rightPage = S.page; }   // new page: start at the top (v0.11.1)
   $('#main').classList.toggle('wide', S.page.startsWith('chk:') && !['chk:inputs', 'chk:summary', 'chk:basis'].includes(S.page));
   bindRight();
 }
@@ -1279,6 +1284,11 @@ function designPanel(mk) {
     const worst = judged.reduce((a, r) => (!a || (r.verdict === 'NOT OK' && a.verdict !== 'NOT OK') || ((r.utilisation || 0) > (a.utilisation || 0) && a.verdict !== 'NOT OK')) ? r : a, null);
     h += `<div class="dstat ${worst && worst.verdict === 'NOT OK' ? 'bad' : worst && worst.verdict === 'WARNING' ? 'warn' : 'ok'}">${worst ? `${worst.verdict === 'NOT OK' ? 'Fails' : worst.verdict === 'WARNING' ? 'Warning' : 'Passes'} · worst ratio ${worst.utilisation != null ? worst.utilisation.toFixed(2) : '–'}<span>${esc(worst.title)}</span>` : 'No ratios at this location'}</div>`;
     h += judged.map((r) => `<div class="dv"><span class="t">${r.titleh || esc(r.title)}</span>${vpill(r.verdict, r.utilisation)}</div>`).join('');
+    const other = ck.summary.filter((x) => x.verdict === 'NOT OK' && !(x.module === mk && x.location === loc));
+    if (other.length) {      // a change here can make another check fail: say so (v0.11.1)
+      const nm = (k) => { const m = S.meta.modules.find((y) => y.key === k); return m ? `${m.number} ${m.name}` : k; };
+      h += `<div class="elsewhere"><b>Elsewhere ${other.length} check${other.length > 1 ? 's fail' : ' fails'}:</b> ` + other.map((x) => `<a data-go="chk:${x.module}" data-loc="${esc(x.location)}">${esc(nm(x.module))} at ${esc(x.location)} (${(x.utilisation || 0).toFixed(2)})</a>`).join(', ') + '</div>';
+    }
   } else h += '<div class="mut" style="padding:6px 2px">Press Run to see the ratios.</div>';
   // the girder section used here, editable
   const sn = locSection(loc);
@@ -1314,6 +1324,7 @@ async function pushRightSection() {
 }
 function bindRight() {
   const c = $('#right');
+  c.querySelectorAll('[data-loc]').forEach((el) => el.addEventListener('click', () => { S.chkLoc = el.dataset.loc; }, true));
   c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300);
     const sk = $('#compSketch'); if (sk && S.page.startsWith('chk:')) sk.innerHTML = compSketch(S.page.slice(4));
