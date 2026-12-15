@@ -8,12 +8,6 @@ import {RoomEnvironment} from './vendor/three/RoomEnvironment.js';
 const MM = 0.001;
 let cur = null;           // the live viewer (only one at a time)
 
-const STEPS = [
-  [0.0, 1.6, '1 · The two girder segments are brought together, leaving a small gap at the joint'],
-  [1.6, 3.4, '2 · The cover plates come in: outer and inner plates on each flange, a plate each side of the web'],
-  [3.4, 7.4, '3 · HSFG bolts go through the holes, then the nuts are run on and tightened'],
-  [7.4, 1e9, 'Assembled. Drag to orbit, scroll to zoom, right-drag to pan'],
-];
 const ease = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 const seg = (t, a, b) => ease((t - a) / Math.max(b - a, 1e-6));
 
@@ -75,73 +69,201 @@ function placeBolts(set, t, t0, t1) {
   for (const k of ['heads', 'nuts', 'washers', 'shanks']) set[k].instanceMatrix.needsUpdate = true;
 }
 
-/* the splice model from the inputs (all in mm). s = {g, e, pl, bd, top:{tp,wo,wi,nl,nt,pt}, bot:{...}, web:{tp,nc,nr,p,e}} */
+/* ---------- animation: every part has a final position, a direction it flies in from and a time window ---------- */
+function anim(parts, obj, from, a, b) {
+  obj.userData.final = obj.position.clone(); obj.userData.from = from; obj.userData.a = a; obj.userData.b = b;
+  parts.anim.push(obj); return obj;
+}
+function pose(parts, t) {
+  parts.anim.forEach((m) => {
+    const {a, b} = m.userData, k = seg(t, a, b);
+    m.position.copy(m.userData.final).addScaledVector(m.userData.from, 1 - k);
+    m.visible = t >= a - 0.02;
+  });
+  parts.boltsets.forEach(([set, a, b]) => placeBolts(set, t, a, b));
+}
+const newParts = () => ({anim: [], boltsets: [], plates: 0, count: 0});
+
+/* ---------- splice ---------- */
+const STEPS_SPLICE = [
+  [0.0, 1.6, '1 · The two girder segments are brought together, leaving a small gap at the joint'],
+  [1.6, 3.4, '2 · Cover plates: one outer plate on each flange, two inner plates either side of the web, a plate each side of the web'],
+  [3.4, 7.4, '3 · HSFG bolts go through the holes, then the nuts are run on and tightened'],
+  [7.4, 1e9, 'Assembled. Drag to orbit, scroll to zoom, right-drag to pan'],
+];
 function buildSplice(scene, s, mats) {
-  const g = s.g, gap = 10;
+  const g = s.g, gap = 10, parts = newParts();
   const lp = (f) => f ? 2 * (2 * s.e + (Math.max(1, Math.round(f.nl)) - 1) * s.pl) : 0;
   const lw = s.web ? 2 * ((Math.max(1, Math.round(s.web.nc)) - 1) * s.web.p + 2 * s.web.e) : 0;
-  const L = Math.max(1500, Math.max(lp(s.top), lp(s.bot), lw) / 2 + 900);      // each segment: the plates plus some girder
+  const L = Math.max(1500, Math.max(lp(s.top), lp(s.bot), lw) / 2 + 900);
   const yTop = (g.tb + g.dw) * MM, yTopOut = (g.tb + g.dw + g.tf) * MM;
-  const parts = {segL: girderSeg(g, L * MM, -1, mats.girder), segR: girderSeg(g, L * MM, +1, mats.girder2), plates: [], bolts: []};
-  parts.segL.position.x = -gap / 2 * MM; parts.segR.position.x = gap / 2 * MM;
-  scene.add(parts.segL, parts.segR);
-  const plate = (lx, ty, wz, x, y, z, from) => {
-    const m = box(lx * MM, ty * MM, wz * MM, mats.plate); m.userData.final = new THREE.Vector3(x, y, z); m.userData.from = from;
-    m.position.copy(m.userData.final).add(from); scene.add(m); parts.plates.push(m); return m;
-  };
-  const bolts = []; let skipped = 0;
-  // flanges: outer plate on the outside face, two inner plates either side of the web, bolts through all three
-  const flange = (f, bfl, tfl, top) => {
+  const segL = girderSeg(g, L * MM, -1, mats.girder), segR = girderSeg(g, L * MM, +1, mats.girder2);
+  segL.position.x = -gap / 2 * MM; segR.position.x = gap / 2 * MM; scene.add(segL, segR);
+  anim(parts, segL, new THREE.Vector3(-1.4, 0, 0), 0, 1.6); anim(parts, segR, new THREE.Vector3(1.4, 0, 0), 0, 1.6);
+  const plates = [];
+  const plate = (lx, ty, wz, x, y, z, from) => { const m = box(lx * MM, ty * MM, wz * MM, mats.plate); m.position.set(x, y, z); scene.add(m); plates.push([m, from]); return m; };
+  const bolts = [];
+  const flange = (f, top) => {
     if (!f) return;
-    const nl = Math.max(1, Math.round(f.nl)), nt = Math.max(1, Math.round(f.nt));
+    const nl = Math.max(1, Math.round(f.nl)), nt = Math.max(1, Math.round(f.nt)), ns = Math.ceil(nt / 2), c = s.c;
     const Lp = 2 * (2 * s.e + (nl - 1) * s.pl) + gap, sg = top ? 1 : -1;
     const yFace = top ? yTopOut : 0, yIn = top ? yTop : g.tb * MM;
-    const wo = Math.max(f.wo, 10), wi = Math.max(Math.min(f.wi, (bfl - g.tw) / 2 - 5), 10);
+    const wi = f.wi > 0 ? f.wi : (ns - 1) * f.pt + 2 * s.e;
+    const wo = f.wo > 0 ? f.wo : 2 * wi + g.tw + 2 * c;
     plate(Lp, f.tp, wo, 0, yFace + sg * f.tp * MM / 2, 0, new THREE.Vector3(0, sg * 0.9, 0));
-    const zi = (g.tw / 2 + 8 + wi / 2) * MM;
-    for (const zs of [-1, 1]) plate(Lp, f.tp, wi, 0, yIn - sg * f.tp * MM / 2, zs * zi, new THREE.Vector3(0, -sg * 0.55, zs * 0.7));
+    const z0 = g.tw / 2 + c;
+    for (const zs of [-1, 1]) plate(Lp, f.tp, wi, 0, yIn - sg * f.tp * MM / 2, zs * (z0 + wi / 2) * MM, new THREE.Vector3(0, -sg * 0.55, zs * 0.7));
     const ya = top ? yFace + f.tp * MM : yFace - f.tp * MM, yb = top ? yIn - f.tp * MM : yIn + f.tp * MM;
     const dir = new THREE.Vector3(0, top ? -1 : 1, 0);
-    for (const side of [-1, 1]) for (let i = 0; i < nl; i++) for (let j = 0; j < nt; j++) {
-      const z = (j - (nt - 1) / 2) * f.pt;
-      if (Math.abs(z) < g.tw / 2 + 8 + s.bd) { skipped++; continue; }            // no bolt through the web
-      const x = side * (gap / 2 + s.e + i * s.pl) * MM;
+    for (const side of [-1, 1]) for (let i = 0; i < nl; i++) for (const zs of [-1, 1]) for (let j = 0; j < (zs < 0 ? ns : nt - ns); j++) {
+      const z = zs * (z0 + s.e + j * f.pt), x = side * (gap / 2 + s.e + i * s.pl) * MM;
       bolts.push({a: new THREE.Vector3(x, ya, z * MM), b: new THREE.Vector3(x, yb, z * MM), dir: dir.clone(), len: Math.abs(ya - yb)});
     }
   };
-  flange(s.top, g.bf, g.tf, true);
-  flange(s.bot, g.bb, g.tb, false);
-  // web: a plate on each face
+  flange(s.top, true); flange(s.bot, false);
   if (s.web) {
     const w = s.web, nc = Math.max(1, Math.round(w.nc)), nr = Math.max(1, Math.round(w.nr));
     const hp = Math.min((nr - 1) * w.p + 2 * w.e, g.dw - 20), wp = 2 * ((nc - 1) * w.p + 2 * w.e) + gap;
     const yc = (g.tb + g.dw / 2) * MM, zf = (g.tw / 2 + w.tp / 2) * MM;
     for (const zs of [-1, 1]) plate(wp, hp, w.tp, 0, yc, zs * zf, new THREE.Vector3(0, 0, zs * 0.9));
-    const za = (g.tw / 2 + w.tp) * MM, dir = new THREE.Vector3(0, 0, -1);
-    const y0 = yc - ((nr - 1) * w.p / 2) * MM;
+    const za = (g.tw / 2 + w.tp) * MM, dir = new THREE.Vector3(0, 0, -1), y0 = yc - ((nr - 1) * w.p / 2) * MM;
     for (const side of [-1, 1]) for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) {
       const x = side * (gap / 2 + w.e + i * w.p) * MM, y = y0 + j * w.p * MM;
       bolts.push({a: new THREE.Vector3(x, y, za), b: new THREE.Vector3(x, y, -za), dir: dir.clone(), len: 2 * za});
     }
   }
-  const ord = (b) => b.dir.y < 0 ? 0 : b.dir.y === 0 ? 1 : 2;          // top flange, web, bottom flange
+  plates.forEach(([m, from], i) => { const a = 1.6 + (i / Math.max(plates.length, 1)) * 1.0; anim(parts, m, from, a, a + 0.8); });
+  const ord = (b) => b.dir.y < 0 ? 0 : b.dir.y === 0 ? 1 : 2;
   bolts.sort((p, q) => ord(p) - ord(q) || p.a.x - q.a.x || p.a.y - q.a.y);
-  parts.bolts = boltSet(bolts, s.bd, mats);
-  scene.add(parts.bolts.group);
-  parts.L = L * MM; parts.H = (g.tb + g.dw + g.tf) * MM; parts.W = Math.max(g.bf, g.bb) * MM;
-  parts.count = bolts.length; parts.skipped = skipped;
+  const bs = boltSet(bolts, s.bd, mats); scene.add(bs.group); parts.boltsets.push([bs, 3.4, 7.4]);
+  Object.assign(parts, {steps: STEPS_SPLICE, L: L * MM, H: (g.tb + g.dw + g.tf) * MM, W: Math.max(g.bf, g.bb) * MM,
+    count: bolts.length, plates: plates.length, ground: -((s.bot && s.bot.tp) || 0) * MM - 0.08, center: new THREE.Vector3(0, 0, 0)});
   return parts;
 }
 
-function pose(parts, t) {
-  const f = seg(t, STEPS[0][0], STEPS[0][1]);
-  parts.segL.position.x = -0.005 - (1 - f) * 1.4; parts.segR.position.x = 0.005 + (1 - f) * 1.4;
-  parts.plates.forEach((m, i) => {
-    const a = STEPS[1][0] + (i / Math.max(parts.plates.length, 1)) * 1.0, k = seg(t, a, a + 0.8);
-    m.position.copy(m.userData.final).addScaledVector(m.userData.from, 1 - k);
-    m.visible = t >= a - 0.05;
+/* ---------- girder end with stiffeners and studs ---------- */
+const STEPS_GIRDER = [
+  [0.0, 1.2, '1 · The plate girder is set on its bearing'],
+  [1.2, 2.8, '2 · Bearing stiffeners in pairs over the support, both sides of the web, ground to bear on the bottom flange'],
+  [2.8, 4.4, '3 · Intermediate stiffeners in pairs at spacing c, welded to the web'],
+  [4.4, 6.4, '4 · Shear studs welded on the top flange: closer in the end zone, wider towards mid-span'],
+  [6.4, 1e9, 'Assembled. Drag to orbit, scroll to zoom, right-drag to pan'],
+];
+function stud(d, h, mat) {
+  const grp = new THREE.Group(), D = d * MM, H = h * MM;
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, H - 0.6 * D, 12), mat); sh.position.y = (H - 0.6 * D) / 2; sh.castShadow = true;
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(D * 0.8, D * 0.8, 0.6 * D, 14), mat); hd.position.y = H - 0.3 * D; hd.castShadow = true;
+  grp.add(sh, hd); return grp;
+}
+function buildGirder(scene, s, mats) {
+  const g = s.g, parts = newParts();
+  const c = s.c > 0 ? s.c : 0, xb = 300;                         // bearing centre 300 mm from the girder end
+  const L = Math.min(Math.max(c > 0 ? xb + 3 * c + 600 : 6000, 5000), 12000);
+  const seg = girderSeg(g, L * MM, 1, mats.girder); scene.add(seg); anim(parts, seg, new THREE.Vector3(0, 1.0, 0), 0, 1.2);
+  const pad = box(500 * MM, 60 * MM, Math.max(g.bb, 400) * MM, mats.bearing); pad.position.set(xb * MM, -30 * MM, 0); scene.add(pad);
+  anim(parts, pad, new THREE.Vector3(0, -0.4, 0), 0, 0.8);
+  const ybt = g.tb * MM, H = g.dw * MM, yc = ybt + H / 2;
+  const pair = (x, b, t, mat, a) => {
+    for (const zs of [-1, 1]) {
+      const m = box(t * MM, H, b * MM, mat); m.position.set(x * MM, yc, zs * (g.tw / 2 + b / 2) * MM); scene.add(m);
+      anim(parts, m, new THREE.Vector3(0, 0, zs * 0.8), a, a + 0.6); parts.plates++;
+    }
+  };
+  const np = Math.max(1, Math.round(s.brg.np)), sp = Math.max(s.brg.t * 6, 180);
+  for (let i = 0; i < np; i++) pair(xb + (i - (np - 1) / 2) * sp, s.brg.b, s.brg.t, mats.plate, 1.2 + i * 0.4);
+  let k = 0;
+  if (c > 0) for (let x = xb + c; x < L - 200; x += c, k++) pair(x, s.int.b, s.int.t, mats.plate2, 2.8 + k * 0.3);
+  // studs
+  const st = s.studs, n = Math.max(1, Math.round(st.n)), yTop = (g.tb + g.dw + g.tf) * MM;
+  const zone = L / 2;
+  let x = 60, i = 0;
+  while (x < L - 60 && i < 400) {
+    for (let j = 0; j < n; j++) {
+      const z = (j - (n - 1) / 2) * st.pt, m = stud(st.d, st.h, mats.stud);
+      m.position.set(x * MM, yTop, z * MM); scene.add(m); anim(parts, m, new THREE.Vector3(0, 0.6, 0), 4.4 + (x / L) * 1.6, 4.4 + (x / L) * 1.6 + 0.35);
+      i++;
+    }
+    x += x < zone ? st.se : st.sm;
+  }
+  Object.assign(parts, {steps: STEPS_GIRDER, L: L * MM, H: (g.tb + g.dw + g.tf + st.h) * MM, W: Math.max(g.bf, g.bb) * MM,
+    count: i, ground: -0.07, center: new THREE.Vector3(L * MM / 2, 0, 0), studs: i, stiff: k, brg: np});
+  return parts;
+}
+
+/* ---------- cross frame between two girders ---------- */
+const STEPS_FRAME = [
+  [0.0, 1.2, '1 · Two girders at their spacing'],
+  [1.2, 2.4, '2 · Full-depth connection stiffeners, welded to the web and to both flanges'],
+  [2.4, 3.6, '3 · Gusset plates at the top and bottom of each stiffener'],
+  [3.6, 5.2, '4 · Chords and diagonals (two angles back to back) come in'],
+  [5.2, 8.2, '5 · Bolts through the angles and gussets'],
+  [8.2, 1e9, 'Assembled. Drag to orbit, scroll to zoom, right-drag to pan'],
+];
+/* two equal angles back to back along P→Q, the gusset plane x = xg between them */
+function doubleAngle(P, Q, b, t, gt, xg, mat) {
+  const grp = new THREE.Group(), L = P.distanceTo(Q), B = b * MM, T = t * MM, G = gt * MM;
+  for (const ws of [-1, 1]) {
+    const flat = box(L, B, T, mat); flat.position.set(0, 0, ws * (G / 2 + T / 2));
+    const out = box(L, T, B, mat); out.position.set(0, -B / 2 + T / 2, ws * (G / 2 + B / 2));
+    grp.add(flat, out);
+  }
+  // local x along the member, local z normal to the frame plane (world x)
+  const u = Q.clone().sub(P).normalize(), w = new THREE.Vector3(1, 0, 0), v = new THREE.Vector3().crossVectors(w, u);
+  grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, w));
+  grp.position.copy(P).add(Q).multiplyScalar(0.5); grp.position.x = xg;
+  return grp;
+}
+function buildFrame(scene, s, mats) {
+  const g = s.g, parts = newParts(), S = s.spacing, len = 1600;
+  const zA = -S / 2, zB = S / 2, yTopU = (g.tb + g.dw) * MM, yBotU = g.tb * MM;
+  for (const [z, mat, dz] of [[zA, mats.girder, -1], [zB, mats.girder2, 1]]) {
+    const seg = girderSeg(g, len * MM, 1, mat); seg.position.set(-len / 2 * MM, 0, z * MM); scene.add(seg);
+    anim(parts, seg, new THREE.Vector3(0, 0, dz * 0.8), 0, 1.2);
+  }
+  // connection stiffeners, both sides of each web, full depth
+  const cs = s.cs, xs = 0;
+  for (const z of [zA, zB]) for (const zs of [-1, 1]) {
+    const m = box(cs.t * MM, g.dw * MM, cs.b * MM, mats.plate2); m.position.set(xs, yBotU + g.dw * MM / 2, (z + zs * (g.tw / 2 + cs.b / 2)) * MM); scene.add(m);
+    anim(parts, m, new THREE.Vector3(0, 0, zs * 0.6), 1.2, 1.9); parts.plates++;
+  }
+  // work points, gussets and members in the plane just beside the stiffener (bolted lap) or in it (welded)
+  const welded = s.type === 2, gt = s.gt, xg = welded ? 0 : (cs.t / 2 + gt / 2) * MM;
+  const h = Math.min(s.h, g.dw - 300), yt = yBotU + (g.dw / 2 + h / 2) * MM, yb = yBotU + (g.dw / 2 - h / 2) * MM;
+  const zin = (z, sgn) => z + sgn * (g.tw / 2 + cs.b * (welded ? 1 : 0.55));         // gusset centre across
+  const gus = (z, sgn, y, wz, hy) => {
+    const m = box(gt * MM, hy * MM, wz * MM, mats.plate); m.position.set(xg, y, zin(z, sgn) * MM + sgn * (welded ? wz / 2 : 0) * MM); scene.add(m);
+    anim(parts, m, new THREE.Vector3(0.5, 0, 0), 2.4 + parts.plates * 0.04, 3.0 + parts.plates * 0.04); parts.plates++;
+    return m;
+  };
+  const gw = 340, gh = 300;
+  gus(zA, 1, yt - gh / 2 * MM + 40 * MM, gw, gh); gus(zA, 1, yb + gh / 2 * MM - 40 * MM, gw, gh);
+  gus(zB, -1, yt - gh / 2 * MM + 40 * MM, gw, gh); gus(zB, -1, yb + gh / 2 * MM - 40 * MM, gw, gh);
+  const k = s.type === 3, zL = (zin(zA, 1) + (welded ? gw / 2 : 0)) * MM, zR = (zin(zB, -1) - (welded ? gw / 2 : 0)) * MM;
+  if (k) { const m = box(gt * MM, 260 * MM, 420 * MM, mats.plate); m.position.set(xg, yb + 90 * MM, 0); scene.add(m); anim(parts, m, new THREE.Vector3(0.5, 0, 0), 3.0, 3.6); parts.plates++; }
+  const V = (z, y) => new THREE.Vector3(0, y, z);
+  const trim = 0.06;
+  const members = [[V(zL, yt), V(zR, yt)], [V(zL, yb), V(zR, yb)]];
+  if (k) members.push([V(zL, yt), V(0, yb + 0.06)], [V(zR, yt), V(0, yb + 0.06)]);
+  else members.push([V(zL, yb), V(zR, yt)], [V(zL, yt), V(zR, yb)]);
+  const bolts = [], d = s.bd, pitch = 2.5 * d + 5, nb = Math.max(1, Math.round(s.nbolts));
+  members.forEach(([P, Q], i) => {
+    const u = Q.clone().sub(P).normalize(), P2 = P.clone().addScaledVector(u, trim), Q2 = Q.clone().addScaledVector(u, -trim);
+    const m = doubleAngle(P2, Q2, s.ab, s.at, gt, xg, mats.angle); scene.add(m);
+    anim(parts, m, new THREE.Vector3(1.2, 0.3, 0), 3.6 + i * 0.35, 4.3 + i * 0.35);
+    // bolts in line at each end, through both angles and the gusset (along x)
+    for (const [E, sg] of [[P2, 1], [Q2, -1]]) for (let j = 0; j < nb; j++) {
+      const c = E.clone().addScaledVector(u, sg * (0.04 + j * pitch * MM)); const half = (gt / 2 + s.at) * MM;
+      bolts.push({a: new THREE.Vector3(xg + half, c.y, c.z), b: new THREE.Vector3(xg - half, c.y, c.z), dir: new THREE.Vector3(-1, 0, 0), len: 2 * half});
+    }
   });
-  placeBolts(parts.bolts, t, STEPS[2][0], STEPS[2][1]);
+  if (!welded) for (const z of [zA, zB]) for (const y of [yt - 0.11, yb + 0.11]) for (let j = 0; j < 2; j++) for (let r = 0; r < 2; r++) {   // gusset to stiffener
+    const zz = (z + Math.sign(-z) * (g.tw / 2 + 40 + r * 70)) * MM, yy = y + (j - 0.5) * 0.08, half = (cs.t / 2 + gt) * MM;
+    bolts.push({a: new THREE.Vector3(half, yy, zz), b: new THREE.Vector3(-cs.t / 2 * MM, yy, zz), dir: new THREE.Vector3(-1, 0, 0), len: half + cs.t / 2 * MM});
+  }
+  const bs = boltSet(bolts, d, mats); scene.add(bs.group); parts.boltsets.push([bs, 5.2, 8.2]);
+  Object.assign(parts, {steps: STEPS_FRAME, L: Math.max(S * MM, len * MM), H: (g.tb + g.dw + g.tf) * MM, W: S * MM, count: bolts.length,
+    ground: -0.07, center: new THREE.Vector3(0, 0, 0), members: members.length});
+  return parts;
 }
 
 export function mount(el, spec, opts = {}) {
@@ -172,20 +294,26 @@ export function mount(el, spec, opts = {}) {
     plate: new THREE.MeshStandardMaterial({color: 0xc98a3c, metalness: 0.5, roughness: 0.42}),
     bolt: new THREE.MeshStandardMaterial({color: 0x3c4148, metalness: 0.85, roughness: 0.32}),
     washer: new THREE.MeshStandardMaterial({color: 0x9aa3ad, metalness: 0.9, roughness: 0.25}),
+    plate2: new THREE.MeshStandardMaterial({color: 0xb7793a, metalness: 0.5, roughness: 0.45}),
+    angle: new THREE.MeshStandardMaterial({color: 0x46505c, metalness: 0.5, roughness: 0.5}),
+    stud: new THREE.MeshStandardMaterial({color: 0xa7adb4, metalness: 0.85, roughness: 0.3}),
+    bearing: new THREE.MeshStandardMaterial({color: 0x2c2f33, metalness: 0.1, roughness: 0.9}),
   };
-  const parts = buildSplice(scene, spec, mats);
+  const kind = spec.kind || 'splice';
+  const parts = (kind === 'girder' ? buildGirder : kind === 'frame' ? buildFrame : buildSplice)(scene, spec, mats);
+  scene.position.copy(parts.center).multiplyScalar(-1);          // the model centred on the origin
   const state0 = {};
   const R = Math.max(parts.H, parts.L) + 1;
   Object.assign(sun.shadow.camera, {left: -R, right: R, top: R, bottom: -R, near: 0.5, far: 6 * R}); sun.position.set(R * 0.8, R * 1.6, R);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({opacity: dark ? 0.35 : 0.18}));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -((spec.bot && spec.bot.tp) || 0) * MM - 0.08; ground.receiveShadow = true; scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({opacity: dark ? 0.35 : 0.18}));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = parts.ground; ground.receiveShadow = true; scene.add(ground);
 
   const cam = new THREE.PerspectiveCamera(36, W / H, 0.01, 200);
   const cy = parts.H / 2;
-  state0.k = Math.max(parts.H * 1.15 + 0.8, parts.L * 1.3);
-  cam.position.copy(viewPos('iso', cy, state0.k));
+  state0.k = Math.max(parts.H * 1.15 + 0.8, parts.L * (kind === 'girder' ? 0.75 : 1.3), kind === 'frame' ? parts.W * 1.1 : 0); state0.kind = kind;
+  cam.position.copy(viewPos(kind === 'frame' ? 'frame' : 'iso', cy, state0.k));
   const ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.target.set(0, cy, 0); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.3; ctl.maxDistance = 14; ctl.update();
+  ctl.target.set(0, cy, 0); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.3; ctl.maxDistance = 40; ctl.update();
 
   const state = Object.assign(state0, {renderer, scene, cam, ctl, parts, el, t: opts.assembled ? 99 : 0, playing: !opts.assembled, speed: 1, last: performance.now(), raf: 0, pm, cap, mats});
   cur = state;
@@ -195,19 +323,21 @@ export function mount(el, spec, opts = {}) {
   const loop = (now) => {
     if (!el.isConnected) { dispose(); return; }
     const dt = Math.min((now - state.last) / 1000, 0.1); state.last = now;
-    if (state.playing) { state.t += dt * state.speed; pose(parts, state.t); if (state.t > STEPS[3][0] + 0.2) state.playing = false; }
-    const st = STEPS.find(([a, b]) => state.t >= a && state.t < b) || STEPS[3];
+    const ST = parts.steps, last = ST[ST.length - 1];
+    if (state.playing) { state.t += dt * state.speed; pose(parts, state.t); if (state.t > last[0] + 0.2) state.playing = false; }
+    const st = ST.find(([a, b]) => state.t >= a && state.t < b) || last;
     if (cap.dataset.s !== st[2]) { cap.dataset.s = st[2]; cap.textContent = st[2]; }
     ctl.update(); renderer.render(scene, cam);
     state.raf = requestAnimationFrame(loop);
   };
   state.raf = requestAnimationFrame(loop);
-  return {bolts: parts.count, plates: parts.plates.length, skipped: parts.skipped};
+  return {bolts: parts.count, plates: parts.plates, studs: parts.studs, stiff: parts.stiff, brg: parts.brg, members: parts.members};
 }
 
 export function play() { if (!cur) return; cur.t = 0; cur.playing = true; pose(cur.parts, 0); }
 export function assembled() { if (!cur) return; cur.t = 99; cur.playing = false; pose(cur.parts, cur.t); }
 function viewPos(v, cy, k) {
+  if (v === 'frame') return new THREE.Vector3(k * 1.25, cy + k * 0.25, k * 0.55);
   if (v === 'side') return new THREE.Vector3(0, cy, k * 1.75);
   if (v === 'top') return new THREE.Vector3(0.001, cy + k * 1.6, 0.35 * k);
   if (v === 'under') return new THREE.Vector3(k * 0.7, -k * 0.75, k * 1.0);
@@ -215,9 +345,13 @@ function viewPos(v, cy, k) {
 }
 export function setView(v) {
   if (!cur) return; const cy = cur.parts.H / 2;
-  if (v === 'close') {             // close-up of the bottom flange splice and the foot of the web plates
-    cur.cam.position.set(0.55, 0.45, 0.95); cur.ctl.target.set(0, 0.12, 0); cur.ctl.update(); return;
+  if (v === 'close') {             // close-up: splice bottom flange / girder bearing / frame bottom corner
+    if (cur.kind === 'girder') { const x = 0.3 - cur.parts.L / 2; cur.cam.position.set(x - 1.9, 1.0, 2.2); cur.ctl.target.set(x + 0.4, 0.5, 0); }
+    else if (cur.kind === 'frame') { const z = -cur.parts.W / 2; cur.cam.position.set(0.9, 0.55, z + 0.9); cur.ctl.target.set(0, 0.25, z + 0.25); }
+    else { cur.cam.position.set(0.55, 0.45, 0.95); cur.ctl.target.set(0, 0.12, 0); }
+    cur.ctl.update(); return;
   }
+  if (v === 'iso' && cur.kind === 'frame') v = 'frame';
   cur.cam.position.copy(viewPos(v, cy, cur.k)); cur.ctl.target.set(0, cy, 0); cur.ctl.update();
 }
 export function seek(t) { if (!cur) return; cur.t = t; cur.playing = false; pose(cur.parts, t); }

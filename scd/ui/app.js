@@ -522,6 +522,11 @@ function ckField(fl, d) {
       + (BOLT_GRADES.some(([v]) => Math.abs(shown - v) < 1) ? '' : `<option value="${shown}" selected>fub ${shown} MPa</option>`);
     return `<div class="field hf"><label>Bolt grade${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="bolt_fub">${opts}</select></div></div>`;
   }
+  if (fl.name === 'br_type') {
+    const opts = [[1, 'X frame, gussets bolted to stiffener'], [2, 'X frame, gussets welded to stiffener'], [3, 'K frame (V), diagonals to bottom chord centre']]
+      .map(([v, l]) => `<option value="${v}"${Math.round(shown) === v ? ' selected' : ''}>${l}</option>`).join('');
+    return `<div class="field hf"><label>Frame type${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="br_type">${opts}</select></div></div>`;
+  }
   return `<div class="field hf"><label>${esc(fl.label)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><input type="number" step="any" data-ck="${fl.name}" value="${shown}"><span class="u">${esc(u(fl.unit))}</span></div></div>`;
 }
 function compInputs(mk) {
@@ -606,19 +611,35 @@ function skStuds() {
 function skSplice(mk) {
   const which = (S.chkLoc || '').includes('II') ? 2 : 1, pre = `s${which}_`;
   const g = girderOf(), e = cv('splice_e'), pl = cv('splice_p_long'), bd = cv('bolt_d');
+  const g2 = spliceGirder(which), c = cv('splice_web_gap');
   const flange = (part, bfl, label) => {
     const nl = Math.max(1, Math.round(cv(`${pre}${part}_nl`))), nt = Math.max(1, Math.round(cv(`${pre}${part}_nt`))), pt = cv(`${pre}${part}_pt`);
-    const wo = cv(`${pre}${part}_wo`), tp = cv(`${pre}${part}_tp`);
+    const ns = Math.ceil(nt / 2), tp = cv(`${pre}${part}_tp`), tf = part === 'top' ? g2.tf : g2.tb, tw = g2.tw;
+    const wi = cv(`${pre}${part}_wi`) > 0 ? cv(`${pre}${part}_wi`) : (ns - 1) * pt + 2 * e;      // from the bolts unless typed
+    const wo = cv(`${pre}${part}_wo`) > 0 ? cv(`${pre}${part}_wo`) : 2 * wi + tw + 2 * c;
+    const z0 = tw / 2 + c, zb = (zs, j) => zs * (z0 + e + j * pt);
     const Lp = 2 * (2 * e + (nl - 1) * pl) + 10, W = 420, k = Math.min((W - 60) / Lp, 150 / Math.max(bfl, wo)), cx = W / 2, cy = 95;
     let s = SV.rect(20, cy - bfl * k / 2, cx - 22, bfl * k, 'class="steelp"') + SV.rect(cx + 2, cy - bfl * k / 2, W - cx - 22, bfl * k, 'class="steelp"');
     s += SV.rect(cx - Lp * k / 2, cy - wo * k / 2, Lp * k, wo * k, 'class="plate"');
-    for (const side of [-1, 1]) for (let i = 0; i < nl; i++) for (let j = 0; j < nt; j++) {
-      const x = cx + side * (5 + e + i * pl) * k, y = cy + (j - (nt - 1) / 2) * pt * k;
-      s += SV.circ(x, y, Math.max(2.2, bd * k / 2), 'class="bolt"');
-    }
+    s += SV.line(20, cy, W - 20, cy, 'class="cut" stroke-dasharray="6 3"') + SV.text(24, cy - 3, 'web', 'class="lbl"');
+    for (const zs of [-1, 1]) s += SV.rect(cx - Lp * k / 2, cy + (zs < 0 ? -(z0 + wi) : z0) * k, Lp * k, wi * k, 'fill="none" stroke="currentColor" stroke-dasharray="3 2" opacity=".6"');
+    for (const side of [-1, 1]) for (let i = 0; i < nl; i++) for (const zs of [-1, 1]) for (let j = 0; j < (zs < 0 ? ns : nt - ns); j++)
+      s += SV.circ(cx + side * (5 + e + i * pl) * k, cy + zb(zs, j) * k, Math.max(2.2, bd * k / 2), 'class="bolt"');
     s += SV.dim(cx + (5 + e) * k, cy + wo * k / 2 + 6, cx + (5 + e + pl) * k, 0, `${f0s(pl)}`, 16).replace(/y2="0"/, '');
-    s += SV.text(cx, cy + wo * k / 2 + 40, `plate ${f0s(wo)} × ${f0s(tp)}; ${nl} × ${nt} bolts each side; p ${f0s(pl)} / ${f0s(pt)}; e ${f0s(e)}`, 'class="cap" text-anchor="middle"');
-    return SV.wrap(W, cy + wo * k / 2 + 52, s, `${label}, plan (Splice ${which === 2 ? 'II' : 'I'})`);
+    s += SV.text(cx, cy + wo * k / 2 + 40, `outer ${f0s(wo)} × ${f0s(tp)}, 2 inner ${f0s(wi)} × ${f0s(tp)} (dashed), length ${f0s(Lp)}; ${nl} × ${nt} bolts each side`, 'class="cap" text-anchor="middle"');
+    const plan = SV.wrap(W, cy + wo * k / 2 + 52, s, `${label}, plan (Splice ${which === 2 ? 'II' : 'I'})`);
+    // section through the splice: one outer plate on the outside face, two inner plates either side of the web
+    const kx = 380 / Math.max(bfl, wo), X = (z) => 210 + z * kx, top = part === 'top';
+    const tfp = Math.max(tf * kx, 5), tpp = Math.max(tp * kx, 4), yF = top ? 34 + tpp : 56, H = yF + tfp + tpp + (top ? 60 : 50);
+    let q = SV.rect(X(-bfl / 2), yF, bfl * kx, tfp, 'class="steel"');
+    q += SV.rect(X(-tw / 2), top ? yF + tfp : yF - 45, Math.max(tw * kx, 3), 45, 'class="steel"');
+    q += SV.rect(X(-wo / 2), top ? yF - tpp : yF + tfp, wo * kx, tpp, 'class="plate"');
+    for (const zs of [-1, 1]) q += SV.rect(X(zs < 0 ? -(z0 + wi) : z0), top ? yF + tfp : yF - tpp, wi * kx, tpp, 'class="plate"');
+    for (const zs of [-1, 1]) for (let j = 0; j < (zs < 0 ? ns : nt - ns); j++) { const x = X(zb(zs, j)); q += SV.line(x, yF - tpp - 5, x, yF + tfp + tpp + 5, 'stroke="#3c4148" stroke-width="2.4"'); }
+    q += SV.dim(X(-wo / 2), top ? yF - tpp - 10 : yF + tfp + tpp + 14, X(wo / 2), 0, `wo ${f0s(wo)}`, 0).replace(/y2="0"/, '');
+    q += SV.dim(X(z0), top ? yF + tfp + tpp + 16 : yF - tpp - 10, X(z0 + wi), 0, `wi ${f0s(wi)}`, 0).replace(/y2="0"/, '');
+    q += SV.text(210, H - 8, `c = ${f0s(c)} clear to the web each side; wi = (nt/2 − 1) pt + 2e; wo = 2wi + tw + 2c`, 'class="cap" text-anchor="middle"');
+    return plan + SV.wrap(420, H, q, `${label}, section at the joint: 1 outer plate + 2 inner plates`);
   };
   const web = () => {
     const nc = Math.max(1, Math.round(cv(`${pre}web_nc`))), nr = Math.max(1, Math.round(cv(`${pre}web_nr`))), p = cv(`${pre}web_p`), ew = cv(`${pre}web_e`), tp = cv(`${pre}web_tp`);
@@ -755,7 +776,7 @@ function pBasis() {
       <div class="note" style="margin-top:8px"><b>Code</b>: clause text checked (IRC:22-2015 through IRC:SP:120-2018). <b>Design note</b>: from PP83-PP84-A where the IRC:22 text is not in the book bank. <b>Assumption</b>: engineering choice to confirm.</div></div>` + cards;
 }
 /* ---------------- 3D view of the splice (v0.11, three.js in view3d.js) ---------------- */
-const V3D_MODS = ['splice', 'tension_flange'];
+const V3D_MODS = ['splice', 'tension_flange', 'stiffeners', 'bracing'];
 function spliceWhich() { return (S.chkLoc || '').includes('II') ? 2 : 1; }
 function spliceGirder(which) {
   const secs = S.st.project.sections || {}, locs = (S.st.project.forces && S.st.project.forces.locations) || [];
@@ -767,13 +788,33 @@ function spliceGirder(which) {
 }
 function splice3dSpec() {
   const which = spliceWhich(), pre = `s${which}_`, f = (part) => ({tp: cv(`${pre}${part}_tp`), wo: cv(`${pre}${part}_wo`), wi: cv(`${pre}${part}_wi`), nl: cv(`${pre}${part}_nl`), nt: cv(`${pre}${part}_nt`), pt: cv(`${pre}${part}_pt`)});
-  return {which, g: spliceGirder(which), e: cv('splice_e'), pl: cv('splice_p_long'), bd: cv('bolt_d'), top: f('top'), bot: f('bot'),
+  return {which, g: spliceGirder(which), c: cv('splice_web_gap'), e: cv('splice_e'), pl: cv('splice_p_long'), bd: cv('bolt_d'), top: f('top'), bot: f('bot'),
     web: {tp: cv(`${pre}web_tp`), nc: cv(`${pre}web_nc`), nr: cv(`${pre}web_nr`), p: cv(`${pre}web_p`), e: cv(`${pre}web_e`)}};
+}
+function v3dSpec(mk) {
+  if (mk === 'stiffeners') {
+    const sn = locSection(S.chkLoc), secs = S.st.project.sections, gg = (sn && secs[sn]) || secs.End || Object.values(secs)[0];
+    const sum = (a) => a.reduce((x, p) => x + p.t, 0);
+    return {kind: 'girder', g: {bf: gg.top[0].b, tf: sum(gg.top), bb: gg.bottom[0].b, tb: sum(gg.bottom), dw: gg.web_d, tw: gg.web_t, name: sn || ''},
+      c: cv('stiffener_spacing'), int: {b: cv('int_stiff_b'), t: cv('int_stiff_t')}, brg: {b: cv('brg_stiff_b'), t: cv('brg_stiff_t'), np: cv('brg_stiff_pairs')},
+      studs: {d: cv('stud_dia'), h: cv('stud_height'), n: cv('studs_per_row'), pt: cv('stud_pitch_trans'), se: cv('stud_spacing_end'), sm: cv('stud_spacing_mid')}};
+  }
+  if (mk === 'bracing') {
+    const secs = S.st.project.sections, gg = secs.Mid || Object.values(secs)[0], sum = (a) => a.reduce((x, p) => x + p.t, 0);
+    return {kind: 'frame', g: {bf: gg.top[0].b, tf: sum(gg.top), bb: gg.bottom[0].b, tb: sum(gg.bottom), dw: gg.web_d, tw: gg.web_t},
+      type: Math.round(cv('br_type') || 1), spacing: cv('br_girder_spacing'), h: cv('br_frame_h'), ab: cv('br_angle_b'), at: cv('br_angle_t'),
+      gt: cv('br_gusset_t'), nbolts: cv('br_bolts'), bd: cv('bolt_d'), cs: {b: cv('br_cs_b'), t: cv('br_cs_t')}};
+  }
+  return Object.assign({kind: 'splice'}, splice3dSpec());
+}
+function v3dTitle(mk) {
+  if (mk === 'stiffeners') return 'Girder end: bearing and intermediate stiffeners, studs';
+  if (mk === 'bracing') return 'Cross frame and its connection to the girders';
+  return `Splice ${spliceWhich() === 2 ? 'II' : 'I'} assembly`;
 }
 function v3dCard(mk) {
   if (!V3D_MODS.includes(mk)) return '';
-  const w = spliceWhich() === 2 ? 'II' : 'I';
-  return `<details class="card v3card" id="v3card" open><summary><b>3D view · Splice ${w} assembly</b> <span class="mut">built from the plate and bolt inputs on the right; not printed in the report</span></summary>
+  return `<details class="card v3card" id="v3card" open><summary><b>3D view · ${v3dTitle(mk)}</b> <span class="mut">built from the inputs on the right; not printed in the report</span></summary>
     <div class="v3bar"><button class="tbtn" data-v3="play">▶ Play assembly</button><button class="tbtn" data-v3="assembled">Show assembled</button><span class="grow"></span>
       <button class="tbtn" data-v3v="iso">3D</button><button class="tbtn" data-v3v="side">Side</button><button class="tbtn" data-v3v="top">Top</button><button class="tbtn" data-v3v="under">Underside</button><button class="tbtn" data-v3v="close">Close-up</button></div>
     <div id="v3d" class="v3d"><div class="mut" style="padding:20px">Loading the 3D view…</div></div><div id="v3info" class="cap2"></div></details>`;
@@ -784,10 +825,12 @@ function mount3d(again) {
   if (!el) { if (window.SCD3D) window.SCD3D.dispose(); return; }
   if (!window.SCD3D) { if (!v3Pending) { v3Pending = true; window.addEventListener('scd3d-ready', () => { v3Pending = false; mount3d(); }, {once: true}); } return; }
   try {
-    const sp = splice3dSpec();
+    const sp = v3dSpec(S.page.slice(4));
     const r = window.SCD3D.mount(el, sp, {assembled: again || v3Assembled});
     const info = document.getElementById('v3info');
-    if (r && info) info.textContent = `Splice ${sp.which === 2 ? 'II' : 'I'}${sp.g.name ? ` on section “${sp.g.name}”` : ''}: ${r.plates} plates, ${r.bolts} bolts M${Math.round(sp.bd)}${r.skipped ? ` (${r.skipped} flange bolt positions fall on the web and are left out)` : ''}.`;
+    if (r && info && sp.kind === 'girder') info.textContent = `Section “${sp.g.name}”: ${r.brg} pair${r.brg > 1 ? 's' : ''} of bearing stiffeners ${f0s(sp.brg.b)} × ${f0s(sp.brg.t)}, ${r.stiff} pairs of intermediate stiffeners ${f0s(sp.int.b)} × ${f0s(sp.int.t)} at ${f0s(sp.c)} mm, ${r.studs} studs Ø${f0s(sp.studs.d)} × ${f0s(sp.studs.h)} on the length shown.`;
+    else if (r && info && sp.kind === 'frame') info.textContent = `${['', 'X frame, gussets bolted to the connection stiffeners', 'X frame, gussets welded to the connection stiffeners', 'K frame, diagonals to the bottom chord centre'][sp.type] || ''}: girders ${f0s(sp.spacing)} mm apart, ${r.members} members of 2 ISA ${f0s(sp.ab)} × ${f0s(sp.ab)} × ${f0s(sp.at)} back to back, gussets ${f0s(sp.gt)} mm, ${r.bolts} bolts M${f0s(sp.bd)}.`;
+    else if (r && info) info.textContent = `Splice ${sp.which === 2 ? 'II' : 'I'}${sp.g.name ? ` on section “${sp.g.name}”` : ''}: ${r.plates} plates (each flange: 1 outer + 2 inner, either side of the web; web: 2), ${r.bolts} bolts M${Math.round(sp.bd)}.`;
   } catch (e) { el.innerHTML = `<div class="mut" style="padding:20px">3D view not available: ${esc(String(e))}</div>`; }
 }
 let t3d = null;
@@ -1283,7 +1326,18 @@ function designPanel(mk) {
   if (ck) {
     const worst = judged.reduce((a, r) => (!a || (r.verdict === 'NOT OK' && a.verdict !== 'NOT OK') || ((r.utilisation || 0) > (a.utilisation || 0) && a.verdict !== 'NOT OK')) ? r : a, null);
     h += `<div class="dstat ${worst && worst.verdict === 'NOT OK' ? 'bad' : worst && worst.verdict === 'WARNING' ? 'warn' : 'ok'}">${worst ? `${worst.verdict === 'NOT OK' ? 'Fails' : worst.verdict === 'WARNING' ? 'Warning' : 'Passes'} · worst ratio ${worst.utilisation != null ? worst.utilisation.toFixed(2) : '–'}<span>${esc(worst.title)}</span>` : 'No ratios at this location'}</div>`;
-    h += judged.map((r) => `<div class="dv"><span class="t">${r.titleh || esc(r.title)}</span>${vpill(r.verdict, r.utilisation)}</div>`).join('');
+    // why it fails and what would make it pass (v0.12)
+    const bad = rows.filter((r) => r.verdict === 'NOT OK');
+    if (bad.length) {
+      h += `<div class="why"><div class="wh">Why it fails</div>` + bad.map((r) => `<p><b>${r.titleh || esc(r.title)}.</b> ${esc(r.why || '')}</p>`).join('') + '</div>';
+      const opts = ((ck.whatif || {})[mk] || {})[loc] || [];
+      h += `<div class="fix"><div class="wh">What would make it pass</div>` + (opts.length ? opts.map((o) => `<div class="fo">
+        <span class="t">${esc(o.label)}<span class="c">${o.check_ratio != null ? `this check ${o.check_ratio.toFixed(2)}, ` : ''}module worst ${o.ratio.toFixed(2)}${o.fails_change > 0 ? ` · <b class="bad">${o.fails_change} new failure${o.fails_change > 1 ? 's' : ''} elsewhere</b>` : o.fails_change < 0 ? ` · also fixes ${-o.fails_change} other failure${o.fails_change < -1 ? 's' : ''}` : ''}</span></span>
+        <span class="pill ${o.passes ? 'ok' : 'bad'}">${(o.check_ratio != null ? o.check_ratio : o.ratio).toFixed(2)}</span><button class="tbtn" data-apply="${esc(o.id)}">Apply</button></div>`).join('')
+        + '<div class="cap2">Each option is tried on its own on a copy of the project. Apply changes the input and runs again; undo by typing the old value.</div>'
+        : '<div class="mut">No single change from the list fixes this; adjust the inputs below.</div>') + '</div>';
+    }
+    h += judged.map((r) => `<div class="dv"><span class="t">${r.titleh || esc(r.title)}</span>${r.verdict === 'NOT OK' && r.utilisation ? `<span class="pill bad">${r.utilisation.toFixed(2)}</span>` : vpill(r.verdict, r.utilisation)}</div>`).join('');
     const other = ck.summary.filter((x) => x.verdict === 'NOT OK' && !(x.module === mk && x.location === loc));
     if (other.length) {      // a change here can make another check fail: say so (v0.11.1)
       const nm = (k) => { const m = S.meta.modules.find((y) => y.key === k); return m ? `${m.number} ${m.name}` : k; };
@@ -1324,6 +1378,11 @@ async function pushRightSection() {
 }
 function bindRight() {
   const c = $('#right');
+  c.querySelectorAll('[data-apply]').forEach((el) => el.onclick = async () => {
+    const mk = S.page.slice(4), r = await api('apply_option', {module: mk, location: S.chkLoc, option: el.dataset.apply});
+    if (r.errors && r.errors.length) { toast(esc(r.errors[0]), 'bad'); return; }
+    await refresh(); page(); await CMD.run();
+  });
   c.querySelectorAll('[data-loc]').forEach((el) => el.addEventListener('click', () => { S.chkLoc = el.dataset.loc; }, true));
   c.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     clearTimeout(tChecks); tChecks = setTimeout(pushChecks, 300);

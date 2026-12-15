@@ -133,3 +133,4 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
 42. **Transverse shear (IRC:22-2015 cl. 606.10).** Eq. 6.14 uses fyk; the design note used fy/1.15 (conservative).
     The minimum transverse steel is "in the bottom of the slab": the app now counts the bottom bars only (it had
     counted top + bottom).
+43. Splice II top flange inner plates: the design note uses wi = 260 mm, but its own bolt layout (6 bolts across, 3 per inner plate at 100 mm pitch, e = 40) needs (3 - 1) x 100 + 2 x 40 = 280 mm. From v0.12 the plate widths follow the bolt layout (wi = (nt/2 - 1) pt + 2e, wo = 2 wi + tw + 2c, c = 10 mm), which reproduces the other three flange splices of the note exactly (600/280, 600/280, 710/335). A typed width still overrides.

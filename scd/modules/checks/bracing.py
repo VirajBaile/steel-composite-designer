@@ -31,13 +31,28 @@ def double_angle(b: float, t: float, gap: float) -> dict:
             "rmin": math.sqrt(min(Ix, Iy) / A)}
 
 
+FRAME_TYPES = {1: "X frame, gussets bolted to the connection stiffener",
+               2: "X frame, gussets welded to the connection stiffener",
+               3: "K frame (V): diagonals from the top chord ends to the bottom chord mid-point"}
+
+
+def frame_type(inp) -> int:
+    t = int(round(getattr(inp, "br_type", 1)))
+    return t if t in FRAME_TYPES else 1
+
+
+def diag_run(inp) -> float:
+    """Horizontal run of one diagonal: the girder spacing for an X frame, half of it for a K frame."""
+    return inp.br_girder_spacing / (2 if frame_type(inp) == 3 else 1)
+
+
 def forces(inp, flange_area: float, fy_flange: float) -> dict:
     pz = inp.br_pz33 * (inp.br_vb / 33.0) ** 2
     wind = pz * inp.br_G * inp.br_Cd * inp.br_depth / 1e3 * inp.br_spacing / 1e3 / 1e3     # kN per frame
     Pf = flange_area * fy_flange / inp.gamma_m0 / 1e3
     restraint = 0.025 * Pf
     total = inp.br_centrifugal + inp.br_gamma_r * restraint + inp.br_gamma_w * wind
-    theta = math.atan(inp.br_frame_h / inp.br_girder_spacing)
+    theta = math.atan(inp.br_frame_h / diag_run(inp))
     diag = total / (max(inp.br_diagonals, 1) * math.cos(theta))
     return {"pz": pz, "wind": wind, "Pf": Pf, "restraint": restraint, "total": total, "theta": math.degrees(theta),
             "diag": diag}
@@ -104,12 +119,22 @@ def run_bracing(inp, design, flange_area: float, fy_flange: float) -> list[CalcR
                        "exposed depth over one frame spacing. Factors as the design note (1.5 on wind, 1.15 on the "
                        "restraint force).")]
     recs += _member("br_top", "Top lateral member", inp, f["total"], inp.br_girder_spacing, design.Es)
-    L_d = math.hypot(inp.br_girder_spacing, inp.br_frame_h)
+    ft = frame_type(inp)
+    recs.append(info("br_type", "Cross-frame type and connection", ("lateral_bracing",), "type", {"type": (ft, "")}, ft, "",
+                     note=FRAME_TYPES[ft] + f"; connection stiffener {inp.br_cs_b:.0f} x {inp.br_cs_t:.0f} mm each side, full depth, "
+                          "welded to the web and to both flanges.",
+                     basis="Cross frames connect through a full-depth connection stiffener attached to both flanges, so the "
+                           "frame restrains the compression flange and distortion is not forced into the web (IRC:24 "
+                           "cl. 509.7.2; same practice as AASHTO 6.6.1.3.1). The angles are bolted to gusset plates; the "
+                           "gussets are bolted or welded to the connection stiffener as chosen for the project."))
+    L_d = math.hypot(diag_run(inp), inp.br_frame_h)
     recs.append(info("br_diag_force", "Force in each diagonal", ("geometry",), "N = F / (n cos θ)",
                      {"F": (f["total"], "kN"), "n": (inp.br_diagonals, ""), "θ": (f["theta"], "deg"), "L": (L_d, "mm")},
                      f["diag"], "kN",
                      basis="Statics of the frame: the diagonals carry the horizontal shear F between the girders; with an X "
-                           "frame both diagonals share it (n = 2), one in tension and one in compression."))
+                           "frame both diagonals share it (n = 2), one in tension and one in compression. In a K (V) frame "
+                           "each diagonal runs from a girder to the bottom chord mid-point, so its run is half the girder "
+                           "spacing and the angle θ is steeper."))
     recs += _member("br_diag", "Diagonal", inp, f["diag"], L_d, design.Es)
     return recs
 

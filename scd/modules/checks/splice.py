@@ -5,7 +5,7 @@ from scd.core.records import CalcRecord
 from scd.materials.is2062 import fu as fu_of, fy as fy_of
 
 from .bolts import arrangement_records, bolt_value_records, bolt_values, reductions
-from .common import chk, info
+from .common import chk, info, warn
 from .connectors import split_v
 from .context import Ctx
 
@@ -50,11 +50,32 @@ def flange_force(ctx: Ctx, side: str, M: dict) -> tuple[float, dict]:
     return sum(parts.values()), parts
 
 
+def flange_plates(i, k: int, side: str, tw: float) -> dict:
+    """Cover plate sizes from the bolt layout (Viraj, v0.12): half the bolt lines on each inner plate, one each side
+    of the web; the outer plate spans both inner plates and the web with a clear gap c each side.
+    wi = (nt/2 - 1) pt + 2 e ;  wo = 2 wi + tw + 2 c ;  L = 2 [2 e + (nl - 1) p] + gap.
+    A width typed in (> 0) overrides the value from the bolts."""
+    pre = f"s{k}_{side[:3]}_"
+    nl, nt, pt = int(getattr(i, pre + "nl")), int(getattr(i, pre + "nt")), getattr(i, pre + "pt")
+    e, pl, c = i.splice_e, i.splice_p_long, i.splice_web_gap
+    per_side = -(-nt // 2)
+    wi_auto = (per_side - 1) * pt + 2 * e
+    wo_auto = 2 * wi_auto + tw + 2 * c
+    wo_in, wi_in = getattr(i, pre + "wo"), getattr(i, pre + "wi")
+    return {"nl": nl, "nt": nt, "pt": pt, "per_side": per_side, "c": c, "wi_auto": wi_auto, "wo_auto": wo_auto,
+            "wi": wi_in if wi_in > 0 else wi_auto, "wo": wo_in if wo_in > 0 else wo_auto,
+            "typed": wo_in > 0 or wi_in > 0, "L": 2 * (2 * e + (nl - 1) * pl) + SPLICE_GAP}
+
+
+SPLICE_GAP = 10.0      # gap between the girder ends at the joint, mm
+
+
 def _flange(ctx: Ctx, side: str, k: int) -> list[CalcRecord]:
     i, g = ctx.inp, ctx.g
     pre = f"s{k}_{side[:3]}_"
-    tp, wo, wi = getattr(i, pre + "tp"), getattr(i, pre + "wo"), getattr(i, pre + "wi")
-    nl, nt, pt = int(getattr(i, pre + "nl")), int(getattr(i, pre + "nt")), getattr(i, pre + "pt")
+    fp = flange_plates(i, k, side, g.web_t)
+    tp, wo, wi = getattr(i, pre + "tp"), fp["wo"], fp["wi"]
+    nl, nt, pt = fp["nl"], fp["nt"], fp["pt"]
     plates = g.top if side == "top" else g.bottom
     tf = g.t_top if side == "top" else g.t_bottom
     Af = sum(p.b * p.t for p in plates)
@@ -65,6 +86,25 @@ def _flange(ctx: Ctx, side: str, k: int) -> list[CalcRecord]:
     fyf = fy_of(g.grade, max(p.t for p in plates))
     e, pl = i.splice_e, i.splice_p_long
     recs: list[CalcRecord] = []
+    # Cover plate sizes from the bolt layout
+    recs.append(info(f"{key}_plates", f"{label}: cover plate sizes from the bolt layout", ("flange_splice",),
+                     "wi = (nt/2 - 1) pt + 2 e ; wo = 2 wi + tw + 2 c ; L = 2 [2 e + (nl - 1) p] + gap",
+                     {"nt": (nt, ""), "nt/2": (fp["per_side"], ""), "pt": (pt, "mm"), "e": (e, "mm"), "tw": (g.web_t, "mm"),
+                      "c": (fp["c"], "mm"), "nl": (nl, ""), "p": (pl, "mm"), "wi": (fp["wi_auto"], "mm"), "wo": (fp["wo_auto"], "mm"),
+                      "L": (fp["L"], "mm")}, fp["wo_auto"], "mm",
+                     note=(f"Typed widths used instead: outer {wo:.0f} mm, inner {wi:.0f} mm." if fp["typed"] else
+                           f"One outer plate {wo:.0f} × {tp:.0f} × {fp['L']:.0f} and two inner plates {wi:.0f} × {tp:.0f} × {fp['L']:.0f}, "
+                           f"{fp['per_side']} bolt lines on each inner plate."),
+                     basis="Outer plate on the outside face of the flange, two inner plates on the inside face, one each "
+                           "side of the web, with a clear gap c to the web face for the web-flange weld. Plate widths and "
+                           "length follow from the bolt lines, pitches and edge distance (IRC:24 cl. 512.2)."))
+    if nt % 2:
+        recs.append(warn(f"{key}_odd", f"{label}: odd number of bolts across", ("flange_splice",), "nt even",
+                         {"nt": (nt, "")}, nt, "", note="The bolts are split between the two inner plates; use an even number."))
+    if wo > bf + 1e-6:
+        recs.append(warn(f"{key}_wide", f"{label}: outer plate wider than the flange", ("flange_splice",), "wo ≤ bf",
+                         {"wo": (wo, "mm"), "bf": (bf, "mm")}, wo, "mm", bf,
+                         note="Reduce the pitch across, the edge distance or the bolt lines, or check the outstand."))
     # Cover plates
     Asp = wo * tp + 2 * wi * tp
     recs.append(chk(f"{key}_area", f"{label}: area of cover plates", ("flange_splice", "splice_flange_509"),

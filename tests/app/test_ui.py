@@ -236,11 +236,26 @@ def test_splice_page_has_3d_assembly_view(page):
     pg.wait_for_function("document.getElementById('v3info').textContent.includes('bolts')")
     info = pg.inner_text("#v3info")
     assert "8 plates" in info
-    n0 = int(info.split(" plates, ")[1].split(" bolts")[0])
+    import re
+    nb = lambda t: int(re.search(r"(\d+) bolts", t).group(1))
+    n0 = nb(info)
     pg.fill("#right [data-ck='s1_web_nr']", "20")       # 5 rows fewer, both sides of the joint, 3 columns: 30 bolts
     pg.wait_for_function(f"!document.getElementById('v3info').textContent.includes(' {n0} bolts')")
-    n1 = int(pg.inner_text("#v3info").split(" plates, ")[1].split(" bolts")[0])
+    n1 = nb(pg.inner_text("#v3info"))
     assert n0 - n1 == 30
     pg.evaluate("go('chk:uls_flexure')")
     pg.wait_for_timeout(200)
     assert pg.locator("#v3d").count() == 0
+
+
+def test_stiffener_and_cross_frame_pages_have_3d_views(page):
+    """Viraj (v0.12): 3D views of the stiffeners and of the cross frame with its gusset connection, frame type selectable."""
+    pg, app, _ = page
+    pg.evaluate("go('chk:stiffeners')")
+    pg.wait_for_function("window.SCD3D && document.getElementById('v3info') && document.getElementById('v3info').textContent.includes('studs')")
+    pg.evaluate("go('chk:bracing')")
+    pg.wait_for_function("document.getElementById('v3info') && document.getElementById('v3info').textContent.includes('X frame')")
+    pg.select_option("select[data-ck='br_type']", "3")
+    pg.wait_for_function("document.getElementById('v3info').textContent.includes('K frame')")
+    pg.wait_for_timeout(500)
+    assert app.session.project.checks.br_type == 3

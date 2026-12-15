@@ -78,15 +78,16 @@ class CheckInputs:
     bolt_margin: float = 1.10               # extra bolts, as the design note (10 %)
     splice_e: float = 40.0
     splice_p_long: float = 65.0
+    splice_web_gap: float = 10.0            # clear gap, web face to inner cover plate (weld + clearance), mm
     s1_top_tp: float = 16.0
-    s1_top_wo: float = 600.0
-    s1_top_wi: float = 280.0
+    s1_top_wo: float = 0.0                # 0 = from the bolt layout (v0.12)
+    s1_top_wi: float = 0.0
     s1_top_nl: int = 6
     s1_top_nt: int = 6
     s1_top_pt: float = 100.0
     s1_bot_tp: float = 20.0
-    s1_bot_wo: float = 600.0
-    s1_bot_wi: float = 280.0
+    s1_bot_wo: float = 0.0                # 0 = from the bolt layout (v0.12)
+    s1_bot_wi: float = 0.0
     s1_bot_nl: int = 8
     s1_bot_nt: int = 6
     s1_bot_pt: float = 100.0
@@ -96,14 +97,14 @@ class CheckInputs:
     s1_web_p: float = 75.0
     s1_web_e: float = 40.0
     s2_top_tp: float = 16.0
-    s2_top_wo: float = 600.0
-    s2_top_wi: float = 260.0
+    s2_top_wo: float = 0.0                # 0 = from the bolt layout (v0.12)
+    s2_top_wi: float = 0.0
     s2_top_nl: int = 8
     s2_top_nt: int = 6
     s2_top_pt: float = 100.0
     s2_bot_tp: float = 32.0
-    s2_bot_wo: float = 710.0
-    s2_bot_wi: float = 335.0
+    s2_bot_wo: float = 0.0                # 0 = from the bolt layout (v0.12)
+    s2_bot_wi: float = 0.0
     s2_bot_nl: int = 12
     s2_bot_nt: int = 8
     s2_bot_pt: float = 85.0
@@ -158,6 +159,9 @@ class CheckInputs:
     br_fu: float = 410.0
     br_gusset_t: float = 16.0
     br_bolts: int = 4                       # bolts in line in the end connection
+    br_type: int = 1                        # 1 X bolted gussets, 2 X welded gussets, 3 K frame (Viraj, v0.12)
+    br_cs_b: float = 180.0                  # connection stiffener at a cross frame, outstand each side, mm
+    br_cs_t: float = 16.0
     # Seismic stoppers (Excel sheet 16)
     st_W: float = 21107.7                   # DL + SIDL of the span, kN
     st_LL: float = 664.8                    # live load in the transverse direction (20 %), kN
@@ -205,7 +209,7 @@ class CheckInputs:
             for n in ("gamma_m0", "gamma_c", "L_LT", "K_LT", "Kw_LT", "c1", "stud_dia", "stud_height",
                       "studs_per_row", "n_cycles", "gamma_mft", "int_stiff_t", "brg_stiff_t", "brg_stiff_pairs",
                       "gamma_m1", "bolt_d", "bolt_fub", "slip_ne", "gamma_mf_sls", "gamma_mb", "splice_e", "splice_p_long",
-                      *[f"s{k}_{p}_{f}" for k in (1, 2) for p in ("top", "bot") for f in ("tp", "wo", "nl", "nt", "pt")],
+                      *[f"s{k}_{p}_{f}" for k in (1, 2) for p in ("top", "bot") for f in ("tp", "nl", "nt", "pt")],
                       *[f"s{k}_web_{f}" for k in (1, 2) for f in ("tp", "nc", "nr", "p", "e")],
                       "cg_bt", "cg_tt", "cg_D", "cg_tw", "cg_bb", "cg_tb", "cg_c", "cg_L_LT", "cg_js_t", "cg_js_pairs",
                       "br_spacing", "br_girder_spacing", "br_frame_h", "br_diagonals", "br_angle_b", "br_angle_t", "br_fy",
@@ -213,6 +217,8 @@ class CheckInputs:
                       "st_l_tf", "st_l_L", "st_t_d", "st_t_tw", "st_t_b", "st_t_tf", "st_t_L", "st_weld"):
                 if getattr(self, n) <= 0:
                     e.append(f"{LABEL.get(n, n)} must be greater than 0.")
+            if self.br_type not in (1, 2, 3):
+                e.append("Frame type must be 1 (X, bolted gussets), 2 (X, welded gussets) or 3 (K frame).")
             if self.stud_dia not in STUD_DIAS:
                 e.append(f"Stud diameter must be one of {', '.join(str(int(x)) for x in STUD_DIAS)} mm (IRC:22-2015 Table 7).")
         return e
@@ -274,17 +280,18 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("gamma_mb", "γmb, bearing-type value", "", 1, 2), ("gamma_m1", "γm1, net section", "", 1, 2),
         ("bolt_nn", "Shear planes with threads nn", "", 1, 0), ("bolt_ns", "Shear planes without threads ns", "", 1, 0),
         ("packing_t", "Packing thickness", "mm", 1, 0), ("bolt_margin", "Extra bolts factor (design note 1.10)", "", 1, 2),
-        ("splice_e", "Edge distance e (flanges)", "mm", 1, 0), ("splice_p_long", "Pitch along the span (flanges)", "mm", 1, 0)]),
+        ("splice_e", "Edge distance e (flanges)", "mm", 1, 0), ("splice_p_long", "Pitch along the span (flanges)", "mm", 1, 0),
+        ("splice_web_gap", "Clear gap c, web face to inner plate", "mm", 1, 0)]),
 ] + [(f"Splice {n}: {part}", [(f"s{k}_{pp}_{f}", lab, u, 1, dec) for f, lab, u, dec in rows])
      for k, n in ((1, "I"), (2, "II"))
-     for pp, part, rows in (("top", "top flange", (("tp", "Cover plate thickness", "mm", 0), ("wo", "Outer plate width", "mm", 0),
-                                                ("wi", "Inner plate width (2 plates)", "mm", 0),
+     for pp, part, rows in (("top", "top flange", (("tp", "Cover plate thickness", "mm", 0), ("wo", "Outer plate width (0 = from bolts)", "mm", 0),
+                                                ("wi", "Inner plate width, 2 plates (0 = from bolts)", "mm", 0),
                                                 ("nl", "Bolt rows along the span, each side", "", 0),
-                                                ("nt", "Bolts across the flange", "", 0), ("pt", "Pitch across", "mm", 0))),
-                            ("bot", "bottom flange", (("tp", "Cover plate thickness", "mm", 0), ("wo", "Outer plate width", "mm", 0),
-                                                      ("wi", "Inner plate width (2 plates)", "mm", 0),
+                                                ("nt", "Bolts across the flange (both inner plates)", "", 0), ("pt", "Pitch across", "mm", 0))),
+                            ("bot", "bottom flange", (("tp", "Cover plate thickness", "mm", 0), ("wo", "Outer plate width (0 = from bolts)", "mm", 0),
+                                                      ("wi", "Inner plate width, 2 plates (0 = from bolts)", "mm", 0),
                                                       ("nl", "Bolt rows along the span, each side", "", 0),
-                                                      ("nt", "Bolts across the flange", "", 0), ("pt", "Pitch across", "mm", 0))),
+                                                      ("nt", "Bolts across the flange (both inner plates)", "", 0), ("pt", "Pitch across", "mm", 0))),
                             ("web", "web", (("tp", "Splice plate thickness (2 plates)", "mm", 0),
                                             ("nc", "Bolt columns each side", "", 0), ("nr", "Bolt rows (vertical)", "", 0),
                                             ("p", "Pitch", "mm", 0), ("e", "Edge distance", "mm", 0))))] + [
@@ -311,7 +318,8 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("br_gamma_w", "γ on wind", "", 1, 2), ("br_gamma_r", "γ on restraint force", "", 1, 2),
         ("br_centrifugal", "Centrifugal force per frame", "kN", 1, 1),
         ("br_girder_spacing", "Girder spacing", "mm", 1, 0), ("br_frame_h", "Frame depth (chord to chord)", "mm", 1, 0),
-        ("br_diagonals", "Diagonals sharing the shear (X frame = 2)", "", 1, 0),
+        ("br_type", "Frame type", "", 1, 0), ("br_diagonals", "Diagonals sharing the shear (X frame = 2)", "", 1, 0),
+        ("br_cs_b", "Connection stiffener width (each side)", "mm", 1, 0), ("br_cs_t", "Connection stiffener thickness", "mm", 1, 0),
         ("br_angle_b", "Angle leg (equal angle, 2 back to back)", "mm", 1, 0), ("br_angle_t", "Angle thickness", "mm", 1, 0),
         ("br_fy", "Angle fy", "MPa", 1, 0), ("br_fu", "Angle fu", "MPa", 1, 0),
         ("br_gusset_t", "Gusset thickness", "mm", 1, 0), ("br_bolts", "Bolts in line at each end", "", 1, 0)]),

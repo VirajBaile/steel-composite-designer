@@ -26,7 +26,7 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=ut
 CALLS = {"set_info": ("info",), "set_design": ("design", "girder"), "set_section": ("name", "girder"),
          "add_section": ("name", "copy_from"), "rename_section": ("old", "new"), "delete_section": ("name",),
          "run": (), "new": (), "open": ("path",), "open_example": (), "save": ("path",),
-         "export_pdf": ("path",), "set_forces": ("forces",), "fill_placeholder_forces": (), "set_checks": ("checks",), "forces_template": ("path",),
+         "export_pdf": ("path",), "set_forces": ("forces",), "fill_placeholder_forces": (), "set_checks": ("checks",), "apply_option": ("module", "location", "option"), "forces_template": ("path",),
          "forces_import": ("path",)}
 
 

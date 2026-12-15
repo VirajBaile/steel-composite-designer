@@ -22,6 +22,7 @@ from scd.modules.section_properties.stages import steel_props
 from scd.modules.checks.basis import BASIS, TO_CONFIRM
 from scd.modules.checks import MODULES as CHECK_MODULES
 from scd.modules.checks.inputs import GROUPS as CHECK_GROUPS, CheckInputs
+from scd.modules.checks import whatif
 from scd.modules.checks.runner import run_checks
 from scd.modules.forces import MODULE as FO_MODULE
 from scd.modules.forces.excel import read_workbook, write_workbook
@@ -254,9 +255,32 @@ class Session:
         if errs:
             return {"errors": errs, "locations": [], "components": [], "results": {}, "summary": []}
         r = run_checks(p)
+        results = {}
+        whatif_opts: dict = {}
+        for mk, by in r.results.items():
+            results[mk] = {}
+            for loc, recs in by.items():
+                rows = []
+                for x in recs:
+                    d = record_dict(x, mk)
+                    if x.verdict.value in ("NOT OK", "WARNING"):
+                        d["why"] = whatif.explain(x)       # plain words (v0.12)
+                    rows.append(d)
+                results[mk][loc] = rows
+                if any(x.verdict.value == "NOT OK" for x in recs):
+                    try:
+                        whatif_opts.setdefault(mk, {})[loc] = whatif.options(p, mk, loc)
+                    except Exception:  # noqa: BLE001 - suggestions are a help, never block the run
+                        pass
         return {"errors": r.errors, "locations": r.locations, "components": r.components, "summary": r.summary(),
-                "results": {mk: {loc: [record_dict(x, mk) for x in recs] for loc, recs in by.items()}
-                            for mk, by in r.results.items()}}
+                "results": results, "whatif": whatif_opts}
+
+    def apply_option(self, module: str, location: str, option: str) -> dict:
+        """Make one of the 'what would make it pass' changes real, then the UI re-runs (v0.12)."""
+        if not whatif.apply(self.project, module, location, option):
+            return {"errors": ["That option is no longer available; press Run."]}
+        self._changed()
+        return {"errors": []}
 
     @staticmethod
     def _report(r: SectionReport) -> dict:

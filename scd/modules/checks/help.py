@@ -147,10 +147,10 @@ HELP: dict[str, str] = {
 }
 
 _SPLICE = {"tp": "Cover / splice plate thickness.",
-           "wo": "Width of the outer cover plate (usually the flange width).",
-           "wi": "Width of each of the two inner cover plates (each side of the web).",
+           "wo": "Outer cover plate width. Leave 0 to take it from the bolts: wo = 2 wi + tw + 2c. Type a width only to override.",
+           "wi": "Width of each of the two inner plates, one each side of the web. Leave 0 to take it from the bolts: wi = (nt/2 - 1) pt + 2e.",
            "nl": "Rows of bolts along the span on each side of the joint.",
-           "nt": "Bolts across the flange in each row.",
+           "nt": "Bolts across the flange in each row, both inner plates together (even number: half on each side of the web).",
            "pt": "Pitch of bolts across the flange (gauge); at least 2.5 d (IRC:24 cl. 512.2.2).",
            "nc": "Columns of bolts on each side of the joint in the web splice.",
            "nr": "Rows of bolts down the web splice.",
@@ -160,6 +160,15 @@ for _k in (1, 2):
     for _part in ("top", "bot", "web"):
         for _f, _t in _SPLICE.items():
             HELP.setdefault(f"s{_k}_{_part}_{_f}", _t)
+
+
+HELP.setdefault("br_type", "1 = X frame with gussets bolted to the connection stiffener (default), 2 = X frame with gussets "
+                "welded to it, 3 = K (V) frame, diagonals meeting at the bottom chord mid-point. Varies by project.")
+HELP.setdefault("br_cs_b", "Outstand of the full-depth connection stiffener at each cross frame, each side of the web; "
+                "it is welded to the web and both flanges (IRC:24 cl. 509.7.2).")
+HELP.setdefault("br_cs_t", "Thickness of the connection stiffener at the cross frame.")
+HELP.setdefault("splice_web_gap", "Clear gap from the web face to the edge of each inner flange plate, for the web-flange weld "
+                "and fit-up. 10 mm with a 20 mm web reproduces the design note widths (600 and 710 mm).")
 
 
 def help_for(name: str) -> str:
