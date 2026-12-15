@@ -96,3 +96,15 @@ def test_bridge_spec_for_the_3d_view():
     assert set(s["sections"]) == {"End", "Mid"} and s["sections"]["Mid"]["tb"] == 50
     assert s["cg"]["D"] == 2100 and s["stiff"]["vs"] == 2500
     assert len(s["bracing_x"]) == 11 and s["supports"][0] == 500
+
+
+def test_a_splice_never_sits_on_a_taper():
+    """Viraj (v0.13.3): a splice sits in an end or mid zone, never on a taper."""
+    p = Project.default()
+    assert Layout().validate(p.sections) == []                       # drawing defaults: tapers clear of the splices
+    plan = girder_plan(p)
+    for t in (z for z in plan["zones"] if z["kind"] == "taper"):
+        assert not any(t["x0"] < x < t["x1"] for x in p.layout.splices)
+    bad = Layout(zones=[Zone("End", 9500.0, 1500.0), Zone("Mid", 32800.0, 1500.0), Zone("End", 0.0, 0.0)])
+    errs = bad.validate(p.sections)
+    assert any("Splice 1" in e and "taper" in e for e in errs)

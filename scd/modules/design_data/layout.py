@@ -30,8 +30,9 @@ class Zone:
 
 
 def _pp83_zones() -> list[Zone]:
-    # Sheet 02: bottom flange 600x50 at the ends, 800x50 over 32 800 mm, 1 500 mm transitions at Splice-1.
-    return [Zone("End", 9320.0, 1500.0), Zone("Mid", 32800.0, 1500.0), Zone("End", 0.0, 0.0)]
+    # Sheet 02: bottom flange 600x50 at the ends, 800x50 in the middle, 1 500 mm transitions starting 750 mm
+    # clear of Splice-1 (placeholder). A splice never sits on a taper (Viraj, v0.13.3).
+    return [Zone("End", 10820.0, 1500.0), Zone("Mid", 31500.0, 1500.0), Zone("End", 0.0, 0.0)]
 
 
 @dataclass
@@ -71,7 +72,9 @@ class Layout:
             xs.append(x)
         return xs
 
-    def validate(self, sections: dict, bearing_to_end: float = 500.0, n_girders: int = 11) -> list[str]:
+    def validate(self, sections: dict, bearing_to_end: float = 500.0, n_girders: int = 11,
+                 plate_half: list[float] | None = None) -> list[str]:
+        """plate_half: half the cover plate length of each splice, so the whole splice stays clear of a taper."""
         e: list[str] = []
         nums = [*self.spans, self.radius, *self.splices, *self.bracing_x,
                 self.vstiff_spacing, self.long_stiff_b, self.long_stiff_t, self.long_stiff_pos,
@@ -116,6 +119,20 @@ class Layout:
                 e.append(f"Zone {i}: the constant length must be greater than 0 (only the last zone runs to the end).")
         if L and self.zones and sum(z.length + z.taper for z in self.zones[:-1]) >= L:
             e.append("The section zones are longer than the girder.")
+        x = 0.0
+        for k, z in enumerate(self.zones[:-1], 1):          # a splice never sits on a taper (Viraj, v0.13.3)
+            x += z.length
+            for j, s in enumerate(self.splices, 1):
+                h = plate_half[j - 1] if plate_half and j <= len(plate_half) else 0.0
+                if z.taper > 0 and x < s + h and s - h < x + z.taper and not (x < s < x + z.taper):
+                    e.append(f"Splice {j} cover plates ({(s - h) / 1000:.3f} to {(s + h) / 1000:.3f} m) run onto the taper "
+                             f"after zone {k} ({x / 1000:.3f} to {(x + z.taper) / 1000:.3f} m). Keep the whole splice "
+                             "in an end or mid zone.")
+                if z.taper > 0 and x < s < x + z.taper:
+                    e.append(f"Splice {j} at {s / 1000:.3f} m sits on the taper after zone {k} "
+                             f"({x / 1000:.3f} to {(x + z.taper) / 1000:.3f} m). Move the splice or the taper: "
+                             "a splice must be in an end or mid zone, never on a taper.")
+            x += z.taper
         if any(not 1 <= g <= n_girders for g in self.long_stopper_girders):
             e.append(f"Longitudinal stoppers: girder numbers must be 1 to {n_girders}.")
         if any(not 1 <= b <= n_girders - 1 for b in self.trans_stopper_bays):

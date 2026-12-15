@@ -251,7 +251,7 @@ def test_set_layout_validates_and_marks_dirty():
     lay["splices"] = [20000, 10000]
     out = s.set_layout(lay)
     assert out["errors"] and s.dirty is False
-    lay["splices"] = [15000, 30000, 45000]
+    lay["splices"] = [15000, 30000, 47000]
     out = s.set_layout(lay)
     assert out["errors"] == [] and s.dirty is True
     assert out["bridge"]["components"][1]["count"] == 33
@@ -295,3 +295,11 @@ def test_total_span_follows_the_spans():
 def test_splice_symbols_say_what_they_are_in_the_splice_module():
     from scd.core.symbols import describe
     assert "gap" in describe("c", "splice") and "cover plate" in describe("L", "splice")
+
+
+def test_splice_cover_plates_must_stay_clear_of_a_taper():
+    s = Session()
+    lay = _js(s.state())["project"]["layout"]
+    lay["splices"][0] = 10500          # centre clear of the taper (10.82 m) but the 1 080 mm plates reach 11.04 m
+    errs = s.set_layout(lay)["errors"]
+    assert any("cover plates" in e for e in errs)

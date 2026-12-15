@@ -106,12 +106,26 @@ class Session:
 
     def _bridge(self) -> dict:
         p = self.project
-        errs = p.layout.validate(p.sections, p.design.bearing_to_end, p.design.n_girders)
+        errs = p.layout.validate(p.sections, p.design.bearing_to_end, p.design.n_girders, self._plate_half(p.layout))
         out = {"errors": errs, "diffs": LY.differences(p.layout, p.design, p.checks)}
         if errs or p.design.validate():
             return {**out, "plan": None, "components": [], "spec": None}
         from scd.modules.design_data.bridge3d import bridge_spec
         return {**out, "plan": LY.girder_plan(p), "components": LY.components(p), "spec": bridge_spec(p)}
+
+    def _plate_half(self, lay) -> list[float]:
+        """Half the longest cover plate of each splice (Splice I or II by position), for the splice-on-taper check."""
+        from scd.modules.checks.splice import flange_plates
+        from scd.modules.design_data.bridge3d import splice_type
+        p = self.project
+        sup = lay.support_x(p.design.bearing_to_end)
+        span = max(lay.spans) if lay.spans and min(lay.spans) > 0 else 1.0
+        tw = next(iter(p.sections.values())).web_t
+        out = []
+        for x in lay.splices:
+            k = splice_type(x, sup, span)
+            out.append(max(flange_plates(p.checks, k, s, tw)["L"] for s in ("top", "bot")) / 2)
+        return out
 
     def set_layout(self, layout: dict) -> dict:
         p = self.project
@@ -119,7 +133,7 @@ class Session:
             lay = LY.layout_from_dict(layout)
         except (ValueError, TypeError, KeyError) as e:
             return {"errors": [f"Check the layout: {e}"], "bridge": self._bridge()}
-        errs = lay.validate(p.sections, p.design.bearing_to_end, p.design.n_girders)
+        errs = lay.validate(p.sections, p.design.bearing_to_end, p.design.n_girders, self._plate_half(lay))
         if errs:
             return {"errors": errs, "bridge": {**self._bridge(), "errors": errs}}
         if lay != p.layout:

@@ -350,7 +350,9 @@ function buildBridge(scene, s, mats) {
       anim(parts, pc, new THREE.Vector3(0, 4, 0), t0, t0 + 0.5);
       // deck strip over this piece
       const wL = i === 0 ? s.cantilever : S / 2, wR = i === n - 1 ? s.cantilever : S / 2, yc = y + (wR - wL) / 2;
-      const dk = bar(V(a, yc, yTop + s.slab_t * MM / 2), V(b, yc, yTop + s.slab_t * MM / 2), s.slab_t * MM, (wL + wR) * MM, deckMat, false);
+      const ext = Math.max(0, (s.bearing_to_ej || 0) - (s.bearing_to_end || 0));   // deck runs to the expansion joints, past the girder ends
+      const da = k === 0 ? a - ext : a, db = k === xs.length - 2 ? b + ext : b;
+      const dk = bar(V(da, yc, yTop + s.slab_t * MM / 2), V(db, yc, yTop + s.slab_t * MM / 2), s.slab_t * MM, (wL + wR) * MM, deckMat, false);
       dk.castShadow = false; G.deck.add(dk); anim(parts, dk, new THREE.Vector3(0, 2, 0), 8.6 + 0.8 * (a / Lg), 9.2 + 0.8 * (a / Lg));
     }
     if (i === 0 || i === n - 1 || (n > 6 && i === Math.floor((n - 1) / 2))) { const lb = label('G' + (i + 1)); lb.position.copy(V(gd.x0 - 1800, y, yTop + 0.4)); G.labels.add(lb); }   // G1, middle and last only (v0.13.2)
