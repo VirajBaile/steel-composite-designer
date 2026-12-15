@@ -1,0 +1,119 @@
+"""Write symbols the way the codes print them: Zp -> Z<sub>p</sub>, beff -> b<sub>eff</sub>, Md,LT -> M<sub>d,LT</sub>.
+
+Returns markup with <sub> tags, which both reportlab Paragraphs and the HTML pages understand.
+"""
+from __future__ import annotations
+
+import re
+
+WORDS = {"min", "max", "and", "for", "the", "if", "of", "to", "at", "in", "on", "or", "by", "is", "not", "from", "tan",
+         "sin", "cos", "mm", "kN", "kNm", "MPa", "Case", "Status", "pitch", "height", "dia", "bolts", "rows", "columns",
+         "flange", "hole", "holes", "limit", "margin", "plates", "stoppers", "studs", "vertical", "horizontal", "centrifugal",
+         "bottom", "top", "outer", "thicker", "wind", "pairs", "Result", "Capacity", "Value", "used", "across", "along",
+         "per", "line", "row", "frame", "part", "plate", "lim", "long", "short", "term", "live", "steel", "stage", "total",
+         "permanent", "added", "loads", "shrinkage", "transverse", "provided", "required", "deck", "girder", "Hence",
+         "Since", "lies", "Design", "value", "Required", "Provided", "Ratio", "web", "slab", "Plastic", "Compact", "Semi", "where", "with", "than", "less", "more", "applies"}
+TOKEN = re.compile(r"(?<![\w&#])([A-Za-zα-ωΑ-Ω])([a-z0-9]{1,4}(?:,[A-Za-z]{1,3})?|LT|cr|LT,?[a-z]*)(?!\w)")
+
+
+def sub(text: str, only: set[str] | None = None) -> str:
+    """Subscript every symbol-like token in already-escaped text; with `only`, just those tokens."""
+    def rep(m: re.Match) -> str:
+        tok = m.group(0)
+        if tok in WORDS or (only is not None and tok not in only):
+            return tok
+        return f"{m.group(1)}<sub>{m.group(2)}</sub>"
+    return TOKEN.sub(rep, text)
+
+
+def symbols_of(rec) -> set[str]:
+    out = set()
+    for k in list(rec.values) + [s.sym for s in rec.steps if s.sym]:
+        out.update(k.split())
+    return {t for t in out if t not in WORDS}
+
+
+# ------------------------------------------------------------------ worked sample, shared by the app and the PDF
+UNITS = {"mm2": "mm²", "mm3": "mm³", "mm4": "mm⁴", "mm6": "mm⁶", "-": ""}
+
+
+def esc(t) -> str:
+    return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def num(v: float | None, unit: str = "") -> str:
+    """5.177 × 10<sup>7</sup> for large values, 1,471,410 / 18.66 / 0.718 otherwise."""
+    if v is None:
+        return "-"
+    import math
+    if isinstance(v, float) and (math.isinf(v) or math.isnan(v)):
+        return "∞" if math.isinf(v) else "-"
+    a = abs(v)
+    if unit in ("mm3", "mm4", "mm6") or a >= 1e7:
+        if a == 0:
+            return "0"
+        import math
+        e = int(math.floor(math.log10(a)))
+        return f"{v / 10 ** e:.3f} × 10<sup>{e}</sup>"
+    if a >= 1000:
+        return f"{v:,.0f}"
+    if a >= 100:
+        return f"{v:,.1f}".rstrip("0").rstrip(".")
+    return f"{v:.3f}".rstrip("0").rstrip(".") if a >= 1 or a == 0 else f"{v:.4f}".rstrip("0")
+
+
+def _sci_text(t: str) -> str:
+    """5.1767E+07 inside an expression -> 5.177 × 10<sup>7</sup>."""
+    return re.sub(r"(-?\d+\.\d+)E([+-]\d+)", lambda m: f"{float(m.group(1)):.3f} × 10<sup>{int(m.group(2))}</sup>", t)
+
+
+def unit(u: str) -> str:
+    return UNITS.get(u, u or "")
+
+
+def fml(text: str, syms: set[str]) -> str:
+    return sub(_sci_text(esc(text)), syms)
+
+
+def formula_lines(rec) -> list[str]:
+    rs, ls = rec.syms()
+    syms = symbols_of(rec) | {t for t in (rs + " " + ls).split() if t not in WORDS}
+    return [fml(x.strip(), syms) for x in str(rec.formula or "").split(";") if x.strip()]
+
+
+def _rhs(sym: str, f: str) -> str:
+    h = f"{sym} ="
+    return f[len(h):].strip() if sym and f.startswith(h) else f
+
+
+def sample(rec) -> list[dict]:
+    """Rows of the worked sample: {"sym", "parts"} (sym = part = part = value) or {"text"}; markup with <sub>/<sup>."""
+    rs, ls = rec.syms()
+    syms = symbols_of(rec) | {t for t in (rs + " " + ls).split() if t not in WORDS}
+    rows = []
+    stepsyms = {s.sym for s in rec.steps}
+    for k, (v, u) in rec.values.items():
+        if k not in stepsyms:
+            rows.append({"sym": sub(esc(k), syms | set(k.split())), "parts": [f"{num(v, u)} {unit(u)}".strip()]})
+    for st in rec.steps:
+        if st.text:
+            t = st.text
+            rows.append({"text": fml("Hence, " + t.split("hence ", 1)[1] if "hence " in t else t, syms)})
+            continue
+        parts = [fml(_rhs(st.sym, st.formula), syms)] if st.formula else []
+        if st.subst and st.subst != st.formula:
+            parts.append(fml(st.subst, syms))
+        if st.value is not None:
+            parts.append(f"<b>{num(st.value, st.unit)}</b> {unit(st.unit)}".strip())
+        rows.append({"sym": sub(esc(st.sym), syms | set(st.sym.split())), "parts": [p for p in parts if p]})
+    if not rec.steps and rs not in rec.values:
+        first = str(rec.formula or "").split(";")[0].strip()
+        parts = [fml(_rhs(rs, first), syms)] if first.startswith(rs + " =") else []
+        rows.append({"sym": sub(esc(rs), syms | {rs}), "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})
+    if rec.limit is not None:
+        ok = rec.result <= rec.limit
+        verdict = rec.verdict.value
+        rows.append({"text": f"Hence, {sub(esc(rs), syms | {rs})} = {num(rec.result)} {unit(rec.unit)} "
+                             f"{'≤' if ok else '&gt;'} {sub(esc(ls), syms | {ls})} = {num(rec.limit)} {unit(rec.unit)}, "
+                             f"ratio {rec.result / rec.limit:.2f}: <b>{verdict}</b>" if rec.limit else f"Hence <b>{verdict}</b>"})
+    return rows

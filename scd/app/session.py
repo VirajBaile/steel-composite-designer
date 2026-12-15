@@ -10,6 +10,7 @@ from pathlib import Path
 from scd import APP_NAME, __version__
 from scd.core.records import CalcRecord
 from scd.core.symbols import describe
+from scd.core import symfmt
 from scd.materials import concrete, is2062
 from scd.modules.design_data import MODULE as DD_MODULE
 from scd.modules.design_data.calcs import run_design_data
@@ -51,7 +52,9 @@ def record_dict(r: CalcRecord, module: str = "") -> dict:
             "desc": {k: describe(k, module) for k in r.values},
             "steps": [{"sym": st.sym, "formula": st.formula, "subst": st.subst, "value": _fin(st.value) if st.value is not None else None,
                        "unit": st.unit, "desc": st.desc, "text": st.text} for st in r.steps],
-            "table": r.table, "sketch": r.sketch, "syms": list(r.syms())}
+            "table": r.table, "sketch": r.sketch, "syms": list(r.syms()),
+            "sample": symfmt.sample(r), "flines": symfmt.formula_lines(r),
+            "symh": {k: symfmt.sub(symfmt.esc(k), set(k.split())) for k in list(r.values) + [st.sym for st in r.steps if st.sym] + list(r.syms())}}
 
 
 def _girder_from(d: dict):

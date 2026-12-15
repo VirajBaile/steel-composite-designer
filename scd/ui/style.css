@@ -340,3 +340,5 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .cnote{font-size:13px;margin-top:6px}
 details.why{margin-top:6px;font-size:12px;color:var(--fg2)}
 details.why summary{cursor:pointer;color:var(--cap)}
+.figc svg.pna{color:var(--fg)}
+.figc svg.pna rect{stroke:var(--fg2)}

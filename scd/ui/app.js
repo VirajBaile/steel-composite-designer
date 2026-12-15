@@ -428,7 +428,7 @@ function pnaSvg(k) {
   const sec = r(0, 0, k.beff, k.ds, '#D9DDE3') + r(0, yb, k.bf, k.tf, '#4A90D9') + r(0, yw, k.tw, k.dw, '#4A90D9') + r(0, yf, k.bb, k.tb, '#4A90D9');
   const bx = 500, bw = 60;           // stress diagram axis and block width
   const blk = (ya, yb2, side, c, lab) => yb2 > ya ? `<rect x="${side < 0 ? bx - bw : bx}" y="${Y(ya)}" width="${bw}" height="${(yb2 - ya) * sy}" fill="${c}" stroke="#33475B" stroke-width=".5"/>`
-    + (lab ? `<text x="${side < 0 ? bx - bw - 4 : bx + bw + 4}" y="${Y((ya + yb2) / 2) + 4}" font-size="10.5" text-anchor="${side < 0 ? 'end' : 'start'}" fill="#33475B">${lab}</text>` : '') : '';
+    + (lab ? `<text x="${side < 0 ? bx - bw - 4 : bx + bw + 4}" y="${Y((ya + yb2) / 2) + 4}" font-size="10.5" text-anchor="${side < 0 ? 'end' : 'start'}" fill="currentColor">${lab}</text>` : '') : '';
   const cBot = k.case === 1 ? lam * xu : k.ds;       // concrete stress block
   const sTop = k.ds + k.haunch;
   let st = blk(0, cBot, -1, '#C9CED6', 'F<tspan font-size="8" dy="3">cc</tspan>');
@@ -438,10 +438,10 @@ function pnaSvg(k) {
     + `<text x="${x0 - 12}" y="${Y(xu) - 4}" font-size="11" fill="#d70015">PNA</text>`
     + `<line x1="${x0 + 270}" x2="${x0 + 270}" y1="${Y(0)}" y2="${Y(xu)}" stroke="#d70015" stroke-width="1" marker-end="url(#ar)" marker-start="url(#ar)"/>`
     + `<text x="${x0 + 276}" y="${Y(xu / 2) + 4}" font-size="11" fill="#d70015">x<tspan font-size="8" dy="3">u</tspan><tspan dy="-3"> = ${fnum(xu)} mm</tspan></text>`;
-  const dims = `<text x="${x0 + 110}" y="${y0 - 8}" font-size="10.5" text-anchor="middle" fill="#6b7280">b<tspan font-size="8" dy="3">eff</tspan><tspan dy="-3"> = ${fnum(k.beff)}</tspan></text>`
-    + `<text x="${x0 + 110 + k.beff * sx / 2 + 4}" y="${Y(k.ds / 2) + 4}" font-size="10.5" fill="#6b7280">d<tspan font-size="8" dy="3">s</tspan><tspan dy="-3"> = ${fnum(k.ds)}</tspan></text>`
+  const dims = `<text x="${x0 + 110}" y="${y0 - 8}" font-size="10.5" text-anchor="middle" fill="currentColor" opacity=".75">b<tspan font-size="8" dy="3">eff</tspan><tspan dy="-3"> = ${fnum(k.beff)}</tspan></text>`
+    + `<text x="${x0 + 110 + k.beff * sx / 2 + 4}" y="${Y(k.ds / 2) + 4}" font-size="10.5" fill="currentColor" opacity=".75">d<tspan font-size="8" dy="3">s</tspan><tspan dy="-3"> = ${fnum(k.ds)}</tspan></text>`
     + `<line x1="${bx}" x2="${bx}" y1="${Y(0) - 6}" y2="${Y(D) + 6}" stroke="#33475B" stroke-width=".8"/>`
-    + `<text x="${bx}" y="${Y(D) + 20}" font-size="10" text-anchor="middle" fill="#6b7280">compression ← | → tension (f<tspan font-size="7" dy="3">y</tspan><tspan dy="-3">/γ</tspan><tspan font-size="7" dy="3">m</tspan><tspan dy="-3">, 0.36 f</tspan><tspan font-size="7" dy="3">ck</tspan><tspan dy="-3">)</tspan></text>`;
+    + `<text x="${bx}" y="${Y(D) + 20}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">compression ← | → tension (f<tspan font-size="7" dy="3">y</tspan><tspan dy="-3">/γ</tspan><tspan font-size="7" dy="3">m</tspan><tspan dy="-3">, 0.36 f</tspan><tspan font-size="7" dy="3">ck</tspan><tspan dy="-3">)</tspan></text>`;
   return `<svg class="pna" viewBox="0 0 720 ${H + 20}" width="720" height="${H + 20}"><defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d70015"/></marker></defs>${sec}${st}${na}${dims}</svg>`;
 }
 function recHtml(rec) {
@@ -457,7 +457,7 @@ function recHtml(rec) {
     const ps = parts.filter(Boolean), one = ps.join(' = ');
     if (one.replace(/<[^>]+>/g, '').length < 110) return `<tr><td class="sy">${esc(st.sym)}</td><td class="eq">=</td><td>${one}</td></tr>`;
     return ps.map((l, k) => `<tr><td class="sy">${k ? '' : esc(st.sym)}</td><td class="eq">=</td><td>${l}</td></tr>`).join('');
-  }).join('')}</tbody></table>` : `<div class="fm">${esc(rec.formula).split(';').map((x) => x.trim()).filter(Boolean).join('<br>')}</div>`;
+  }).join('')}</tbody></table>` : `<div class="fm">${(rec.flines || []).join('<br>')}</div>`;
   const tbl = (rec.table || []).length ? `<table class="tbl cases"><thead><tr>${rec.table[0].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rec.table.slice(1).map((r) => `<tr class="${r[r.length - 1].startsWith('Applicable') ? 'app' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
   const [rs, ls] = rec.syms || ['Result', 'Capacity'];
   const res = `${esc(rs)} = <b>${fnum(rec.result)}</b> ${esc(u(rec.unit))}` + (rec.limit != null ? ` &nbsp;${rec.result <= rec.limit ? '≤' : '>'}&nbsp; ${esc(ls)} = <b>${fnum(rec.limit)}</b> ${esc(u(rec.unit))}${rec.limit ? ` &nbsp; ratio ${(rec.result / rec.limit).toFixed(2)}` : ''}` : '');
@@ -589,49 +589,41 @@ function critGroups(by, locs) {
 function critHtml(num, g, allLocs) {
   const locs = allLocs.filter((l) => g[l]);
   const sl = g[S.chkLoc] ? S.chkLoc : locs[locs.length - 1];
-  const rec = g[sl], d = rec.desc || {};
+  const rec = g[sl], d = rec.desc || {}, sh = (k) => (rec.symh && rec.symh[k]) || esc(k);
   const head = `<div class="crit-h"><div><div class="crit-t">${num} ${esc(rec.title.split(' (')[0])}</div>`
-    + (rec.steps && rec.steps.length ? '' : `<div class="crit-f">${esc(rec.formula).split(';').map((x) => x.trim()).filter(Boolean).join('<br>')}</div>`)
-    + (Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${esc(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
+    + (rec.steps && rec.steps.length ? '' : `<div class="crit-f">${(rec.flines || []).join('<br>')}</div>`)
+    + (Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${sh(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
     + `</div><div class="crit-ref">${esc(rec.clause).split('; ').join('<br>')}</div></div>`;
-  let sample = '';
-  if (rec.steps && rec.steps.length) {
-    const rhs = (sym, f) => sym && f.startsWith(sym + ' =') ? f.slice(sym.length + 2).trim() : f;
-    const lines = rec.values.filter(([k]) => !rec.steps.some((st) => st.sym === k)).map(([k, v, un]) => `<tr><td class="sy">${esc(k)}</td><td class="eq">=</td><td>${fnum(v)} ${esc(u(un))}</td></tr>`)
-      .concat(rec.steps.map((st) => {
-        if (st.text) return `<tr><td colspan="3" class="tx">${esc(st.text.includes('hence ') ? 'Hence, ' + st.text.split('hence ')[1] : st.text)}</td></tr>`;
-        const ps = [esc(rhs(st.sym, st.formula))]; if (st.subst && st.subst !== st.formula) ps.push(esc(st.subst));
-        if (st.value != null) ps.push(`<b>${fnum(st.value)}</b> ${esc(u(st.unit))}`);
-        const one = ps.filter(Boolean).join(' = ');
-        if (one.replace(/<[^>]+>/g, '').length < 120) return `<tr><td class="sy">${esc(st.sym)}</td><td class="eq">=</td><td>${one}</td></tr>`;
-        return ps.filter(Boolean).map((l, k) => `<tr><td class="sy">${k ? '' : esc(st.sym)}</td><td class="eq">=</td><td>${l}</td></tr>`).join('');
-      }));
-    sample = `<div class="mut" style="margin:8px 0 2px">A sample calculation is presented for ${esc(sl)}${locs.length > 1 ? '; the other locations are tabulated below.' : '.'}</div><table class="wk steps"><tbody>${lines.join('')}</tbody></table>`;
-  }
+  const rows = (rec.sample || []).map((r) => {
+    if (r.text) return `<tr><td colspan="3" class="tx">${r.text}</td></tr>`;
+    const one = r.parts.join(' = ');
+    if (one.replace(/<[^>]+>/g, '').length < 120) return `<tr><td class="sy">${r.sym}</td><td class="eq">=</td><td>${one}</td></tr>`;
+    return r.parts.map((p, k) => `<tr><td class="sy">${k ? '' : r.sym}</td><td class="eq">=</td><td>${p}</td></tr>`).join('');
+  }).join('');
+  const sample = rows ? `<div class="mut" style="margin:8px 0 2px">A sample calculation is presented for ${esc(sl)}${locs.length > 1 ? '; the other locations are tabulated below.' : '.'}</div><table class="wk steps"><tbody>${rows}</tbody></table>` : '';
   let t1 = '';
   if (rec.key === 'plastic_mp' && rec.table && rec.table.length) {
     const applies = {};
     locs.forEach((l) => (g[l].table || []).slice(1).forEach((r) => { if (r[r.length - 1].startsWith('Applicable')) (applies[r[0]] = applies[r[0]] || []).push(l); }));
-    const XU = {1: 'xu = a As / beff', 2: 'xu = ds + (a As − beff ds) / (2 bf a)', 3: 'xu = ds + tf + {a (As − 2 Af) − beff ds} / (2 a tw)'};
-    const MP = {1: 'Mp = As fy (dc + 0.5 ds − λ xu/2) / γm', 2: 'Mp = fy [As {dc + 0.5 ds (1 − λ)} − bf (xu − ds) {xu + (1 − λ) ds}] / γm', 3: 'Mp = fy [As {dc + 0.5 ds (1 − λ)} − 2 Af {0.5 tf + (1 − λ/2) ds} − tw (xu − ds − tf) {xu + (1 − λ) ds + tf}] / γm'};
+    const XU = {1: 'x<sub>u</sub> = a A<sub>s</sub> / b<sub>eff</sub>', 2: 'x<sub>u</sub> = d<sub>s</sub> + (a A<sub>s</sub> − b<sub>eff</sub> d<sub>s</sub>) / (2 b<sub>f</sub> a)', 3: 'x<sub>u</sub> = d<sub>s</sub> + t<sub>f</sub> + {a (A<sub>s</sub> − 2 A<sub>f</sub>) − b<sub>eff</sub> d<sub>s</sub>} / (2 a t<sub>w</sub>)'};
+    const MP = {1: 'M<sub>p</sub> = A<sub>s</sub> f<sub>y</sub> (d<sub>c</sub> + 0.5 d<sub>s</sub> − λ x<sub>u</sub>/2) / γ<sub>m</sub>', 2: 'M<sub>p</sub> = f<sub>y</sub> [A<sub>s</sub> {d<sub>c</sub> + 0.5 d<sub>s</sub> (1 − λ)} − b<sub>f</sub> (x<sub>u</sub> − d<sub>s</sub>) {x<sub>u</sub> + (1 − λ) d<sub>s</sub>}] / γ<sub>m</sub>', 3: 'M<sub>p</sub> = f<sub>y</sub> [A<sub>s</sub> {d<sub>c</sub> + 0.5 d<sub>s</sub> (1 − λ)} − 2 A<sub>f</sub> {0.5 t<sub>f</sub> + (1 − λ/2) d<sub>s</sub>} − t<sub>w</sub> (x<sub>u</sub> − d<sub>s</sub> − t<sub>f</sub>) {x<sub>u</sub> + (1 − λ) d<sub>s</sub> + t<sub>f</sub>}] / γ<sub>m</sub>'};
+    const cond = {1: 'b<sub>eff</sub> d<sub>s</sub> &gt; a A<sub>s</sub>', 2: 'b<sub>eff</sub> d<sub>s</sub> &lt; a A<sub>s</sub> &lt; b<sub>eff</sub> d<sub>s</sub> + 2a A<sub>f</sub>', 3: 'b<sub>eff</sub> d<sub>s</sub> + 2a A<sub>f</sub> &lt; a A<sub>s</sub>'};
     t1 = `<div class="t-cap">Table I.1 Positive moment capacity of composite section with full shear interaction <span class="mut">(IRC:22-2015)</span></div>
       <table class="tbl code"><thead><tr><th>Case</th><th>Position of plastic neutral axis</th><th>Value of x<sub>u</sub></th><th>Moment capacity M<sub>p</sub></th><th>At ${esc(sl)}</th><th>Applies at</th></tr></thead><tbody>`
-      + rec.table.slice(1).map((r) => `<tr class="${applies[r[0]] ? 'app' : ''}"><td>${r[0]}</td><td>${esc(r[1])} (Fig. I.${r[0]})<br><i>${esc(r[2])}</i></td><td>${esc(XU[r[0]])}</td><td>${esc(MP[r[0]])}</td><td>${esc(r[3])}<br><b>${esc(r[4])}</b></td><td>${esc((applies[r[0]] || ['-']).join(', '))}</td></tr>`).join('') + '</tbody></table>';
+      + rec.table.slice(1).map((r) => `<tr class="${applies[r[0]] ? 'app' : ''}"><td>${r[0]}</td><td>${esc(r[1])} (Fig. I.${r[0]})<br><i>${cond[r[0]]}</i></td><td>${XU[r[0]]}</td><td>${MP[r[0]]}</td><td>${esc(r[3])}<br><b>${esc(r[4])}</b></td><td>${esc((applies[r[0]] || ['-']).join(', '))}</td></tr>`).join('') + '</tbody></table>';
   }
   const fig = rec.sketch && rec.sketch.type === 'pna' ? `<div class="figc">${pnaSvg(rec.sketch)}<div class="mut">Fig. I.${rec.sketch.case}: stress distribution at ${esc(sl)} (IRC:22-2015 Annex I)</div></div>` : '';
-  // S.No | Component | Unit | one column per location
-  const rows = [], seen = new Set();
-  const add = (sym, un) => { if (sym && !seen.has(sym)) { seen.add(sym); rows.push([sym, un]); } };
-  locs.forEach((l) => { g[l].values.forEach(([k, , un]) => add(k, un)); (g[l].steps || []).forEach((st) => { if (st.sym && st.value != null) add(st.sym, st.unit); }); });
-  const val = (r, sym) => { const v = r.values.find((x) => x[0] === sym); if (v) return fnum(v[1]); const st = (r.steps || []).find((x) => x.sym === sym && x.value != null); return st ? fnum(st.value) : '-'; };
+  const trows = [], seen = new Set(), symOf = {};
+  const add = (sym, un, r) => { if (sym && !seen.has(sym)) { seen.add(sym); trows.push([sym, un]); symOf[sym] = (r.symh && r.symh[sym]) || esc(sym); } };
+  locs.forEach((l) => { g[l].values.forEach(([k, , un]) => add(k, un, g[l])); (g[l].steps || []).forEach((st) => { if (st.sym && st.value != null) add(st.sym, st.unit, g[l]); }); });
+  const val = (r, sym) => { const v = r.values.find((x) => x[0] === sym); if (v) return fnum(v[1], v[2]); const st = (r.steps || []).find((x) => x.sym === sym && x.value != null); return st ? fnum(st.value, st.unit) : '-'; };
   const [rs, ls] = rec.syms || ['Result', 'Capacity'];
-  let body = rows.map(([sym, un]) => [esc(sym), esc(u(un)), ...locs.map((l) => val(g[l], sym))]);
+  const body = trows.map(([sym, un]) => [symOf[sym], esc(u(un)), ...locs.map((l) => val(g[l], sym))]);
   if (rec.table && rec.table.length) body.push(['Case (Table I.1)', '-', ...locs.map((l) => ((g[l].table || []).slice(1).find((r) => r[r.length - 1].startsWith('Applicable')) || ['-'])[0])]);
-  if (!seen.has(rs)) body.push([esc(rs), esc(u(rec.unit)), ...locs.map((l) => fnum(g[l].result))]);
-  const hasLim = locs.some((l) => g[l].limit != null);
-  if (hasLim) {
-    if (!seen.has(ls)) body.push([esc(ls), esc(u(rec.unit)), ...locs.map((l) => g[l].limit != null ? fnum(g[l].limit) : '-')]);
-    body.push([`${esc(rs)} / ${esc(ls)}`, '-', ...locs.map((l) => g[l].utilisation != null ? g[l].utilisation.toFixed(2) : '-')]);
+  if (!seen.has(rs)) body.push([sh(rs), esc(u(rec.unit)), ...locs.map((l) => fnum(g[l].result))]);
+  if (locs.some((l) => g[l].limit != null)) {
+    if (!seen.has(ls)) body.push([sh(ls), esc(u(rec.unit)), ...locs.map((l) => g[l].limit != null ? fnum(g[l].limit) : '-')]);
+    body.push(['Ratio', '-', ...locs.map((l) => g[l].utilisation != null ? g[l].utilisation.toFixed(2) : '-')]);
     body.push(['Status', '-', ...locs.map((l) => `<span class="st-${g[l].verdict.replace(' ', '')}">${g[l].verdict}</span>`)]);
   }
   const tbl = `<table class="tbl sno"><thead><tr><th>S. No.</th><th>Component</th><th>Unit</th>${locs.map((l) => `<th class="${l === sl ? 'sel' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>`

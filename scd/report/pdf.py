@@ -615,7 +615,13 @@ re_tags = _re.compile(r"<[^>]+>")
 
 
 def _esc_keep(t: str) -> str:
-    return _esc(t)
+    return t if ("</sub>" in t or "</super>" in t or "&" in t) else _esc(t)
+
+
+def _rl(html: str) -> str:
+    """symfmt markup (HTML <sup>) to reportlab paragraph markup."""
+    return (str(html).replace("<sup>", '<super rise="3" size="6">').replace("</sup>", "</super>")
+            .replace("<sub>", '<sub rise="1.6" size="6.4">'))
 
 
 def _lines_table(rows: list[list]) -> Table:
@@ -629,26 +635,24 @@ def _lines_table(rows: list[list]) -> Table:
 def _where(rec: CalcRecord, module: str = "") -> list:
     """'where,' followed by symbol = description, as IRC:22 Annex I lists them."""
     from scd.core.symbols import describe
-    rows = [[Paragraph(_esc(k), MONO), "=", Paragraph(_esc(describe(k, module)), MONO)] for k in rec.values if describe(k, module)]
+    from scd.core import symfmt
+    syms = symfmt.symbols_of(rec)
+    rows = [[Paragraph(_rl(symfmt.sub(symfmt.esc(k), syms | set(k.split()))), MONO), "=", Paragraph(_esc(describe(k, module)), MONO)]
+            for k in rec.values if describe(k, module)]
     return [Paragraph("where,", MONO), _lines_table(rows)] if rows else []
 
 
 def _sample(rec: CalcRecord) -> list:
-    """The worked calculation at one location, IRC:SP:120 style."""
+    """The worked calculation at one location, IRC:SP:120 style (same rows as the app)."""
+    from scd.core import symfmt
     rows = []
-    for k, (v, u) in rec.values.items():
-        if not any(st.sym == k for st in rec.steps):
-            rows += _line(k, [f"{fnum(v, u)} {_u(u)}".strip()], bold_last=False)
-    for st in rec.steps:
-        if st.text:
-            rows.append([Paragraph(f"Hence, {_esc(st.text.split('hence ', 1)[-1])}" if "hence " in st.text else _esc(st.text), MONO), "", ""])
-            continue
-        parts = [_esc(_rhs(st.sym, st.formula))]
-        if st.subst and st.subst != parts[0]:
-            parts.append(_esc(st.subst))
-        if st.value is not None:
-            parts.append(f"{fnum(st.value, st.unit)} {_u(st.unit)}".strip())
-        rows += _line(st.sym, parts)
+    for r in symfmt.sample(rec):
+        if "text" in r:
+            rows.append([Paragraph(_rl(r["text"]), MONO), "", ""])
+        else:
+            rows += _line(_rl(r["sym"]), [_rl(x) for x in r["parts"]], bold_last=False)
+    if not rows:
+        return []
     t = _lines_table(rows)
     t.setStyle(TableStyle([("SPAN", (0, k), (2, k)) for k, r in enumerate(rows) if r[1] == ""]))
     return [t]
@@ -664,16 +668,18 @@ def _case_table(recs_by_loc: dict, sample_loc: str) -> list:
             if row[-1].lower().startswith("applicable"):
                 applies.setdefault(row[0], []).append(loc)
     from scd.modules.checks.uls import MP_FORMULA
-    rows = [[Paragraph(f"<b>{h}</b>", CELLC) for h in ("Case", "Position of plastic neutral axis",
-                                                      "Value of xu", "Moment capacity Mp", f"At {sample_loc}", "Applies at")]]
+    rows = [[Paragraph(_rl(f"<b>{h}</b>"), CELLC) for h in ("Case", "Position of plastic neutral axis",
+                                                      "Value of x<sub>u</sub>", "Moment capacity M<sub>p</sub>", f"At {sample_loc}", "Applies at")]]
     for row in first.table[1:]:
         at = ", ".join(applies.get(row[0], [])) or "-"
         b = row[0] in applies
         c = int(row[0])
-        cells = [row[0], f"{row[1]} (Fig. I.{c})<br/>{_esc(row[2])}", _esc(MP_FORMULA[c][0]), _esc(MP_FORMULA[c][1]),
+        from scd.core import symfmt
+        S = lambda x: _rl(symfmt.fml(x, symfmt.symbols_of(first)))  # noqa: E731
+        cells = [row[0], f"{row[1]} (Fig. I.{c})<br/>{S(row[2])}", S(MP_FORMULA[c][0]), S(MP_FORMULA[c][1]),
                  _esc(row[3]) + "<br/>" + row[4], _esc(at)]
         rows.append([Paragraph(("<b>%s</b>" if b else "%s") % x, CELL) for x in cells])
-    t = Table(rows, colWidths=[10 * mm, 34 * mm, 30 * mm, 48 * mm, 28 * mm, 22 * mm], hAlign="LEFT")
+    t = Table(rows, colWidths=[12 * mm, 32 * mm, 30 * mm, 48 * mm, 28 * mm, 22 * mm], hAlign="LEFT")
     sty = [("GRID", (0, 0), (-1, -1), 0.5, colors.black), ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]
     sty += [("BACKGROUND", (0, k), (-1, k), colors.HexColor("#E3F1E6")) for k, row in enumerate(first.table[1:], 1) if row[0] in applies]
     t.setStyle(TableStyle(sty))
@@ -693,32 +699,34 @@ def _loc_table(recs_by_loc: dict) -> Table:
         for st in r.steps:
             if st.value is not None and st.sym:
                 add(st.sym, st.unit)
+    from scd.core import symfmt
     def val(r, sym):
         if sym in r.values:
             v, u = r.values[sym]
-            return fnum(v, u)
+            return _rl(symfmt.num(v, u))
         for st in r.steps:
             if st.sym == sym and st.value is not None:
-                return fnum(st.value, st.unit)
+                return _rl(symfmt.num(st.value, st.unit))
         return "-"
-    body = [[sym, _u(u)] + [val(recs_by_loc[l], sym) for l in locs] for sym, u in order]
+    body = [[sym, u] + [val(recs_by_loc[l], sym) for l in locs] for sym, u in order]
     any_r = next(iter(recs_by_loc.values()))
     rs, ls = any_r.syms()
     if any_r.table:
         body.append(["Case (Table I.1)", "-"] + [next((row[0] for row in recs_by_loc[l].table[1:] if row[-1].lower().startswith("applicable")), "-") for l in locs])
     if rs not in [o[0] for o in order]:
-        body.append([rs, _u(any_r.unit)] + [fnum(recs_by_loc[l].result) for l in locs])
+        body.append([rs, any_r.unit] + [fnum(recs_by_loc[l].result) for l in locs])
     if any(r.limit is not None for r in recs_by_loc.values()):
         if ls not in [o[0] for o in order]:
-            body.append([ls, _u(any_r.unit)] + [fnum(recs_by_loc[l].limit) for l in locs])
-        body.append([f"{rs} / {ls}", "-"] + [f"{recs_by_loc[l].utilisation:.2f}" if recs_by_loc[l].utilisation is not None else "-" for l in locs])
+            body.append([ls, any_r.unit] + [fnum(recs_by_loc[l].limit) for l in locs])
+        body.append(["Ratio", "-"] + [f"{recs_by_loc[l].utilisation:.2f}" if recs_by_loc[l].utilisation is not None else "-" for l in locs])
         body.append(["Status", "-"] + [recs_by_loc[l].verdict.value for l in locs])
     loc_w = (172 - 10 - 40 - 14) / max(len(locs), 1)
     rows = [[Paragraph("<b>S. No.</b>", CELLC), Paragraph("<b>Component</b>", CELLC), Paragraph("<b>Unit</b>", CELLC)]
             + [Paragraph(f"<b>{_esc(l)}</b>", CELLC) for l in locs]]
     for k, r in enumerate(body, 1):
-        rows.append([Paragraph(str(k), CELLC), Paragraph(_esc(r[0]), CELLC), Paragraph(_esc(r[1]), CELLC)]
-                    + [Paragraph(_esc(c), CELLC) for c in r[2:]])
+        comp = _rl(symfmt.sub(symfmt.esc(r[0]), symfmt.symbols_of(any_r) | set(r[0].replace("/", " ").split())))
+        rows.append([Paragraph(str(k), CELLC), Paragraph(comp, CELLC), Paragraph(_u(r[1]) if r[1] != "-" else "-", CELLC)]
+                    + [Paragraph(c if "</super>" in c else _esc(c), CELLC) for c in r[2:]])
     t = Table(rows, colWidths=[10 * mm, 40 * mm, 14 * mm] + [loc_w * mm] * len(locs), hAlign="LEFT", repeatRows=1)
     sty = [("GRID", (0, 0), (-1, -1), 0.5, colors.black), ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG),
            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]
@@ -741,10 +749,11 @@ def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
     rec = recs_by_loc[sample]
     body = [Paragraph(f"{num} {_esc(rec.title.split(' (')[0])}", CRIT)]
     if rec.formula and not rec.steps:
-        body.append(Paragraph("<br/>".join(_esc(x.strip()) for x in str(rec.formula).split(";") if x.strip()), MONO))
+        from scd.core import symfmt
+        body.append(Paragraph("<br/>".join(_rl(x) for x in symfmt.formula_lines(rec)), MONO))
     body += _where(rec, module)
     out = [_margin(body, rec.clause)]
-    if rec.steps:
+    if True:
         lead = (f"A sample calculation is presented for {sample}" + ("; the other locations are tabulated below." if len(locs) > 1 else "."))
         out += [Spacer(1, 1.5 * mm), Paragraph(lead, MONO), Spacer(1, 1 * mm)] + _sample(rec)
     if rec.table and rec.key == "plastic_mp":

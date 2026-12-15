@@ -55,6 +55,23 @@ class CalcRecord:
             rs = m.group(1)
             if not ls and m.group(2) == "≤" and clean.match(m.group(3).rstrip(";,")):
                 ls = m.group(3).rstrip(";,")
+        first = f.split(";")[0]
+        if ":" in first:
+            first = first.split(":")[-1]
+            rs = self.result_sym
+        if "≤" in first and first.count("≤") == 1:
+            left, right = (x.strip() for x in first.split("≤"))
+            right = re.sub(r"\s+\([A-Za-z][^()]*\)?\s*$", "", right).split(";")[0].strip()
+            if "=" in right:
+                right = right.split("=")[0].strip()
+            if not rs and 0 < len(left) <= 14 and "=" not in left:
+                rs = left
+            while right.count("(") > right.count(")"):
+                right = right[:right.rfind("(")].strip()
+            if not self.limit_sym:
+                ls = right if 0 < len(right) <= 24 else ""
+        if "≥" in first and not self.result_sym:
+            return "Required", self.limit_sym or "Provided"
         return rs or ("Design value" if self.limit is not None else "Result"), ls or "Capacity"
 
     @property
