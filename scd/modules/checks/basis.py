@@ -80,8 +80,9 @@ BASIS: list[Basis] = [
           "Plastic shear or the simple post-critical method. Tension field strength is shown but not relied on, so the "
           "end panel anchorage of IRC:24 cl. 509.5 is not needed."),
     Basis("ULS shear", "Shear area and shear buckling on the full web depth d", "IRC:24-2010 cl. 509.4.1.1",
-          "IRC:SP:120 worked example 7.2(B) and EN 1993-1-5 cl. 5 (Eurocode bridge worked example, hw = 2720 mm on a "
-          "Class 4 web) take the whole web; the effective web of IRC:22 cl. 603.1.3(4) / EN 1993-1-5 cl. 4 is for direct "
+          "IRC:SP:120 worked example 7.2(B) and EN 1994-2 cl. 6.2.2.3 / EN 1993-1-5 cl. 5 take the whole web (Eurocode "
+          "bridge worked examples, support P1: web reduced for bending, shear on the full 2,560 mm); the effective web of "
+          "IRC:22 cl. 603.1.3(4) (for Ze,eff) / EN 1993-1-5 cl. 4 is for direct "
           "stresses only. Check Inputs has a switch for the revised web of the Excel design note.",
           "Code"),
     # ---------------------------------------------------------------- SLS

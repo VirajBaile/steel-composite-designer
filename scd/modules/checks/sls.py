@@ -99,7 +99,7 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
                         {"V": (abs(r.Vz), "kN"), "d": (ctx.d_shear, "mm"), "tw": (ctx.g.web_t, "mm")},
                         tau, "MPa", ctx.fy_web / (math.sqrt(3) * i.gamma_m_ser),
                         basis="IRC:22 cl. 604.3.1: τb ≤ fy/(√3 γm,ser). Average web shear stress on Av = d tw (IRC:24 "
-                              "cl. 509.4.1.1), d as set for shear in Check Inputs (revised web by default)."))
+                              "cl. 509.4.1.1), d as set for shear in Check Inputs (full web by default)."))
         fb = max(abs(tot["girder_top"]), abs(tot["girder_bot"]))
         recs.append(chk("sls_combined", "Combined bending and shear stress", ("sls_stress",),
                         "√(fb² + 3τb²) ≤ fy / γm,ser", {"fb": (fb, "MPa"), "τb": (tau, "MPa")},

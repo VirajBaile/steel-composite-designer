@@ -537,8 +537,9 @@ CHECK_INTRO = {
                    "Ze fy/γm0 (IRC:22-2015 cl. 603.3.3.3; IRC:24-2010 cl. 510.2).",
     "uls_shear": "The web carries the vertical shear. Its strength is the least of the plastic shear resistance, the simple "
                  "post-critical method and, when 1.0 ≤ c/d ≤ 3.0, the tension field method (IRC:22-2015 cl. 603.3.3.2; "
-                 "IRC:24-2010 cl. 509.4). Av = d tw (IRC:24 cl. 509.4.1.1) with d the revised web, the ineffective strip "
-                 "removed, as the design note (an option takes the full web, as IRC:SP:120 worked example 7.2(B)). "
+                 "IRC:24-2010 cl. 509.4). Av = d tw (IRC:24 cl. 509.4.1.1) with d the full web depth, as IRC:SP:120 worked "
+                 "example 7.2(B) and EN 1993-1-5 cl. 5 (the effective web is for bending only); an option takes the revised "
+                 "web, as the Excel design note. "
                  "Tension field strength is shown but not relied on.",
     "sls": "Stresses are worked out stage by stage with the section that carries each load (steel; long-term composite, "
            "m long; short-term composite, m short) and added (IRC:22-2015 cl. 604.3), together with differential shrinkage "

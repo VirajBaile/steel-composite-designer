@@ -502,7 +502,7 @@ function pReport() {
 const CHK_KEYS = ['uls_flexure', 'uls_shear', 'sls', 'fatigue', 'shear_studs', 'stiffeners', 'welds', 'splice', 'tension_flange', 'cross_girder', 'bracing', 'seismic_stopper'];
 const CHK_SUB = {
   uls_flexure: 'Steel girder in construction (IRC:24 cl. 509.2) and composite plastic moment (IRC:22 Annex I), with the high-shear reduction',
-  uls_shear: 'Plastic and simple post-critical shear strength on the revised web by default (full web switch in Inputs); tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
+  uls_shear: 'Plastic and simple post-critical shear strength on the full web by default (revised web switch in Inputs); tension field shown, not relied on (IRC:22 cl. 603.3.3.2, IRC:24 cl. 509.4)',
   sls: 'Stage-by-stage elastic stresses, shrinkage, frequent stress range, deck compression and deflection (IRC:22 cl. 604.3, IRC:112 cl. 12.2.1)',
   fatigue: 'Stress ranges against the detail category strength (IRC:22 cl. 605)',
   shear_studs: 'Spacing from ultimate, full-connection and fatigue criteria, detailing, transverse shear and reinforcement (IRC:22 cl. 606)',

@@ -53,8 +53,8 @@ class Ctx:
 
     @property
     def d_shear(self) -> float:
-        """Web depth for shear: the revised web (ineffective strip removed, as the design note) by default, or the
-        full web (IRC:24 cl. 509.4.1.1; IRC:SP:120 worked example 7.2(B)) when shear_revised_web = 0."""
+        """Web depth for shear: the full web (IRC:24 cl. 509.4.1.1; IRC:SP:120 worked example 7.2(B); EN 1993-1-5 cl. 5)
+        by default, or the revised web (ineffective strip removed, as the Excel design note) when shear_revised_web = 1."""
         return self.d_eff if self.inp.shear_revised_web else self.g.web_d
 
     def rows(self, ctype: str) -> list[ForceRow]:

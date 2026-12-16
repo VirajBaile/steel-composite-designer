@@ -77,9 +77,9 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                            "d is the full web depth." if ctx.hole else ""),
                      basis="IRC:22 cl. 603.3.3.2 takes Vn as the plastic shear resistance or the shear buckling resistance, "
                            "Vd = Vn/γm0, with Av = d tw for a welded I-section (IRC:24 cl. 509.4.1.1). By default d is the "
-                           "revised web (the non-effective part of a slender web removed, cl. 603.1.3(4)), as the design "
-                           "note; this is conservative for Vp. The IRC:SP:120 worked example 7.2(B) uses the full web; set "
-                           "'Shear area on the revised web' to 0 in Check Inputs to follow it."))
+                           "full web depth, as the IRC:SP:120 worked example 7.2(B) and EN 1993-1-5 cl. 5: the effective web "
+                           "of cl. 603.1.3(4) is for bending only, and a shallower web would overstate the shear buckling "
+                           "strength. Set 'Shear area on the revised web' to 1 in Check Inputs for the Excel design note."))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
                      "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1 − μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
