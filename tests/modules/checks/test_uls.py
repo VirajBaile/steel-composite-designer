@@ -84,7 +84,8 @@ def test_composite_mp_mid_matches_excel_with_fy330(mid):
     mid.fy_top = mid.fy_web = mid.fy_bot = 330.0     # Excel uses one fy = 330; app takes 320 for the 50 mm plate
     cs = uls.composite_strength(mid)
     assert cs["xu"] == pytest.approx(1312.44, rel=1e-5)
-    assert cs["Mp"] / 1e6 == pytest.approx(35988.4, rel=1e-5)
+    # Excel's closed-form Annex I.1 value; the app then limits the web per IRC:22 Fig. 4a (Viraj 2026-12-16)
+    assert cs["fig4a"]["Mp_closed"] / 1e6 == pytest.approx(35988.4, rel=1e-5) and cs["Mp"] < cs["fig4a"]["Mp_closed"]
 
 
 def test_high_shear_semi_compact_uses_elastic_moment(end):
@@ -142,3 +143,16 @@ def test_unused_force_components_are_flagged(end):
     for recs in (uls.run_flexure(end), uls.run_shear(end)):
         w = [r for r in recs if r.key == "unused_forces"]
         assert len(w) == 1 and w[0].verdict is Verdict.WARN and "N" in w[0].note and "Mz" in w[0].note and "510.3" in w[0].clause + w[0].basis
+
+
+def test_mid_composite_mp_uses_fig4a_by_default():
+    """Viraj 2026-12-16: Mid composite Mp with the Fig. 4a web limit (independent QA: about 32,256 kNm)."""
+    from scd.project.model import Project
+    from scd.modules.checks.context import build_ctx
+    p = Project.default()
+    loc = next(l for l in p.forces.locations if l.name == "Mid span")
+    ctx = build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks)
+    cs = uls.composite_strength(ctx)
+    assert "fig4a" in cs and cs["Mp"] / 1e6 == pytest.approx(32256, rel=0.002)
+    r = rec(uls.run_flexure(ctx), "plastic_mp")
+    assert "Fig. 4a" in r.clause and r.result == pytest.approx(cs["Mp"] / 1e6)

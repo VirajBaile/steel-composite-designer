@@ -166,6 +166,20 @@ def composite_strength(ctx: Ctx) -> dict:
     r = F.composite_mp(As=As, Af=Af, beff=dk.b_eff, ds=dk.t, bf=g.top[0].b, tf=g.t_top, tw=g.web_t, dc=dc,
                        fy=ctx.fy_min, fck=ctx.fck, gamma_m=i.gamma_m0, gamma_c=i.gamma_c, alpha_cc=i.alpha_cc)
     r.update({"As": As, "Af": Af, "dc": dc})
+    # IRC:22 cl. 603.1.3(3), Fig. 4a (Viraj, 2026-12-16): plastic NA in a web that is not Plastic/Compact - the web in
+    # compression counts only 20 e tw next to the top flange and 20 e tw next to the plastic NA (effective Class 2),
+    # worked on the gross steel section.
+    cw = classify_section(g, composite=True)[0]
+    if r["case"] == 3 and cw in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER):
+        from scd.materials.is2062 import epsilon, fy as fy_of
+        from scd.modules.section_properties.stages import steel_rects
+        w = 20 * epsilon(fy_of(g.grade, g.web_t)) * g.web_t
+        f4 = F.composite_mp_rects(steel_rects(g), g.depth, beff=dk.b_eff, ds=dk.t, haunch=dk.haunch, fy=ctx.fy_min,
+                                  fck=ctx.fck, gamma_m=i.gamma_m0, gamma_c=i.gamma_c, alpha_cc=i.alpha_cc,
+                                  fig4a=(w, g.t_bottom, g.web_d))
+        if f4["removed"] > 0:
+            r["fig4a"] = {"w": w, "removed": f4["removed"], "xu": f4["xu"], "Mp": f4["Mp"], "Mp_closed": r["Mp"]}
+            r["Mp"] = min(r["Mp"], f4["Mp"])
     # Mfd: plastic moment without the shear area (web), for the high-shear reduction
     rf = F.composite_mp(As=As - ctx.d_eff * g.web_t, Af=Af, beff=dk.b_eff, ds=dk.t, bf=g.top[0].b, tf=g.t_top,
                         tw=1e-6, dc=dc, fy=ctx.fy_min, fck=ctx.fck, gamma_m=i.gamma_m0, gamma_c=i.gamma_c,
@@ -233,8 +247,17 @@ def plastic_mp_record(ctx: Ctx, cs: dict, ccls) -> CalcRecord:
     ms = {1: f"{n(As)} × {n(fy)} × ({n(dc)} + 0.5 × {n(ds)} − {n(lam, 2)} × {n(xu)}/2) / {n(gm, 2)}",
           2: f"{n(fy)} × [{n(As)} × {{{n(dc)} + 0.5 × {n(ds)} × (1 − {n(lam, 2)})}} − {n(bf)} × ({n(xu)} − {n(ds)}) × {{{n(xu)} + (1 − {n(lam, 2)}) × {n(ds)}}}] / {n(gm, 2)}",
           3: f"{n(fy)} × [{n(As)} × {{{n(dc)} + 0.5 × {n(ds)} × (1 − {n(lam, 2)})}} − 2 × {n(Af)} × {{0.5 × {n(tf)} + (1 − {n(lam, 2)}/2) × {n(ds)}}} − {n(tw)} × ({n(xu)} − {n(ds)} − {n(tf)}) × {{{n(xu)} + (1 − {n(lam, 2)}) × {n(ds)} + {n(tf)}}}] / {n(gm, 2)}"}[case]
+    f4 = cs.get("fig4a")
     steps += [Step("xu", xf, xs, xu, "mm", desc="from the top of the slab"),
-              Step("Mp", mf, ms + " × 10⁻⁶", cs["Mp"] / 1e6, "kNm")]
+              Step("Mp" if not f4 else "Mp,I.1", mf, ms + " × 10⁻⁶", (f4["Mp_closed"] if f4 else cs["Mp"]) / 1e6, "kNm")]
+    if f4:
+        steps += [Step("", text=("The plastic neutral axis lies in a web that is not Plastic or Compact, so per IRC:22 cl. "
+                                 "603.1.3(3) and Fig. 4a the web in compression is taken as 20 ε tw next to the top flange "
+                                 "and 20 ε tw next to the plastic neutral axis (effective Class 2 section), on the gross steel section.")),
+                  Step("20 ε tw", "20 ε tw", f"20 × {n(f4['w'] / 20 / tw, 3)} × {n(tw)}", f4["w"], "mm"),
+                  Step("xu,4a", "plastic NA of the effective section (force balance)", "", f4["xu"], "mm", desc="from the top of the slab"),
+                  Step("", text=f"Web in compression left out: {n(f4['removed'])} mm."),
+                  Step("Mp", "Mp = Σ F × lever about the plastic NA (Fig. 4a section)", "", cs["Mp"] / 1e6, "kNm")]
     ok = lambda c: "Applicable" if c == case else "Not applicable"
     table = [["Case", "Position of neutral axis", "Condition", "Values", "Status"],
              ["1", "Within slab", "beff ds > a As", f"{n(bds)} {'>' if bds > aAs else '<'} {n(aAs)}", ok(1)],
@@ -245,10 +268,12 @@ def plastic_mp_record(ctx: Ctx, cs: dict, ccls) -> CalcRecord:
             "tf": (tf, "mm"), "tw": (tw, "mm"), "αcc": (acc, ""), "γc": (gc, ""), "γm": (gm, ""), "fck": (fck, "MPa"),
             "η": (eta, ""), "λ": (lam, ""), "fy": (fy, "MPa")}
     return CalcRecord(
-        key="plastic_mp", title="Plastic moment of resistance, composite section", clause=cite("plastic_moment", "semi_compact_mp", "partial_factors"),
+        key="plastic_mp", title="Plastic moment of resistance, composite section",
+        clause=cite("plastic_moment", "semi_compact_mp", *(("web_fig4a",) if f4 else ()), "partial_factors"),
         formula=mf, values=vals, result=cs["Mp"] / 1e6, unit="kNm", verdict=Verdict.INFO, result_sym="Mp",
         note=f"Plastic neutral axis {where}, xu = {n(xu)} mm from the top of the slab. Composite class {ccls.label}. "
-             + ("As is the revised area with the ineffective web removed (IRC:22 Annex I.2)." if ctx.hole else ""),
+             + (f"Web limited per IRC:22 Fig. 4a: Mp = {n(cs['Mp'] / 1e6)} kNm on the effective Class 2 section. " if f4 else "")
+             + ("As is the revised area with the ineffective web removed (IRC:22 Annex I.2)." if ctx.hole and not f4 else ""),
         basis="Sagging strength with full shear connection, IRC:22 Annex I.1.1 Table I.1 (IRC:SP:120 worked "
               "example 7.2(C)). The top flange is restrained by the deck through connectors spaced to cl. 606.9, "
               "so it is Class 1 (cl. 603.1.3(1)). For a Semi-Compact steel section, Annex I.2 uses the same "

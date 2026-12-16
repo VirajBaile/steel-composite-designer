@@ -56,6 +56,7 @@ REFS: dict[str, Ref] = {
     "vertical_shear": Ref("IRC:22-2015", "cl. 603.3.3.2", "Design against vertical shear", "IRC:SP:120 C.3.3.3.2, p.21"),
     "shear_bending": Ref("IRC:22-2015", "cl. 603.3.3.3", "Reduction of bending strength under high shear", "IRC:SP:120 C.3.3.3.3, p.22"),
     "lateral_buckling": Ref("IRC:22-2015", "cl. 603.3.3.1", "Lateral buckling in the construction stage", "IRC:SP:120 C.3.3.3.1, p.21"),
+    "web_fig4a": Ref("IRC:22-2015", "cl. 603.1.3(3), Fig. 4a", "Class 3 web with Class 1/2 flanges as an effective Class 2 section", "Amendment No. 1, 2017"),
     "plastic_moment": Ref("IRC:22-2015", "Annex I.1.1, Table I.1", "Plastic moment of resistance, full shear connection",
                           "IRC:SP:120 C.I.1.1, p.47; worked example 7.2(C)"),
     "semi_compact_mp": Ref("IRC:22-2015", "Annex I.2", "Composite section with semi-compact steel section",

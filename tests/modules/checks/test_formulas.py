@@ -100,3 +100,42 @@ def test_fatigue_strengths():
 def test_plastic_modulus_rectangle():
     from scd.modules.section_properties.properties import Rect
     assert F.plastic_modulus([Rect("r", 10, 100, 50)]) == pytest.approx(10 * 100 ** 2 / 4)
+
+
+def _mp_inputs(name):
+    from scd.project.model import Project
+    from scd.modules.section_properties.stages import steel_rects
+    p = Project.default()
+    g = p.sections[name]
+    return g, steel_rects(g), p
+
+
+def test_rect_plastic_moment_reproduces_the_sp120_closed_form():
+    from scd.modules.checks import formulas as F
+    from scd.materials.is2062 import fy as fy_of
+    for name in ("End", "Mid"):
+        g, rects, p = _mp_inputs(name)
+        from scd.modules.section_properties.stages import steel_props
+        sp = steel_props(g)
+        As, Af = sp.A, sum(x.b * x.t for x in g.top)
+        fy = min(fy_of(g.grade, t) for t in (g.t_top, g.t_bottom, g.web_t))
+        dc = sp.ytop_girder + 200 / 2
+        ref = F.composite_mp(As=As, Af=Af, beff=2250, ds=200, bf=g.top[0].b, tf=g.t_top, tw=g.web_t, dc=dc,
+                             fy=fy, fck=45, gamma_m=1.1, gamma_c=1.5, alpha_cc=0.67)
+        r = F.composite_mp_rects(rects, g.depth, beff=2250, ds=200, haunch=0, fy=fy, fck=45, gamma_m=1.1,
+                                 gamma_c=1.5, alpha_cc=0.67)
+        assert r["Mp"] == pytest.approx(ref["Mp"], rel=1e-6) and r["xu"] == pytest.approx(ref["xu"], rel=1e-6)
+
+
+def test_fig4a_effective_class2_web_reduces_mid_mp():
+    """IRC:22 cl. 603.1.3(3), Fig. 4a: compression web replaced by 20 e tw next to the flange and 20 e tw next to
+    the plastic NA (Viraj 2026-12-16). Independent QA estimate for Mid: about 32,256 kNm against 35,973 without."""
+    from scd.modules.checks import formulas as F
+    from scd.materials.is2062 import fy as fy_of, epsilon
+    g, rects, p = _mp_inputs("Mid")
+    fy = min(fy_of(g.grade, t) for t in (g.t_top, g.t_bottom, g.web_t))
+    kw = dict(beff=2250, ds=200, haunch=0, fy=fy, fck=45, gamma_m=1.1, gamma_c=1.5, alpha_cc=0.67)
+    full = F.composite_mp_rects(rects, g.depth, **kw)
+    red = F.composite_mp_rects(rects, g.depth, fig4a=(20 * epsilon(fy_of(g.grade, g.web_t)) * g.web_t, g.t_bottom, g.web_d), **kw)
+    assert red["Mp"] < full["Mp"] and red["Mp"] / 1e6 == pytest.approx(32256, rel=0.03)
+    assert red["removed"] > 0

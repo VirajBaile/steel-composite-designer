@@ -105,6 +105,55 @@ def composite_mp(As: float, Af: float, beff: float, ds: float, bf: float, tf: fl
     return {"case": case, "a": a, "eta": eta, "lam": lam, "xu": xu, "Mp": Mp}
 
 
+def composite_mp_rects(rects, depth_steel: float, beff: float, ds: float, haunch: float, fy: float, fck: float,
+                       gamma_m: float, gamma_c: float, alpha_cc: float, fig4a=None) -> dict:
+    """Plastic moment of a composite section from rectangles (sagging), the same stress blocks as composite_mp
+    (concrete alpha_cc eta lam fck / gamma_c over the compressed slab depth, acting at lam x / 2; steel fy/gamma_m).
+
+    fig4a = (w, web_y0, web_d): IRC:22 cl. 603.1.3(3), Fig. 4a - of the web in compression only w = 20 e tw next to the
+    compression flange and w next to the plastic NA count; the rest of the compressed web is ignored. rects: steel,
+    y from the bottom of steel. Returns Mp (Nmm), xu (from top of slab) and the web length removed (mm).
+    """
+    eta = 1.0 if fck < 60 else 1 - (fck - 60) / 250
+    lam = 0.8 if fck < 60 else 0.8 - (fck - 60) / 500
+    ss = fy / gamma_m
+    fcs = alpha_cc / gamma_c * eta * lam * fck
+    top_steel = ds + haunch
+    pieces = []                                       # (b, z0, z1, is_web) depth z from top of slab
+    for r in rects:
+        y0, y1 = r.yc - r.h / 2, r.yc + r.h / 2
+        is_web = fig4a is not None and abs(y0 - fig4a[1]) < 1e-6 and abs(r.h - fig4a[2]) < 1e-6
+        pieces.append((r.b, top_steel + depth_steel - y1, top_steel + depth_steel - y0, is_web))
+
+    def blocks(x):
+        out, removed = [], 0.0                        # (force +comp/-tens, z of force)
+        xc = min(x, ds)
+        if xc > 0:
+            out.append((beff * xc * fcs, lam * xc / 2))
+        for b, z0, z1, web in pieces:
+            zc = min(max(x, z0), z1)                  # split point
+            if zc > z0:                               # compression part z0..zc
+                if web and zc - z0 > 2 * fig4a[0]:
+                    w = fig4a[0]
+                    out += [(b * w * ss, z0 + w / 2), (b * w * ss, zc - w / 2)]
+                    removed = zc - z0 - 2 * w
+                else:
+                    out.append((b * (zc - z0) * ss, (z0 + zc) / 2))
+            if z1 > zc:
+                out.append((-b * (z1 - zc) * ss, (zc + z1) / 2))
+        return out, removed
+
+    lo, hi = 0.0, top_steel + depth_steel
+    for _ in range(200):
+        x = (lo + hi) / 2
+        net = sum(f for f, _ in blocks(x)[0])
+        lo, hi = (x, hi) if net < 0 else (lo, x)
+    x = (lo + hi) / 2
+    bl, removed = blocks(x)
+    Mp = sum(f * (x - z) for f, z in bl if f > 0) + sum(-f * (z - x) for f, z in bl if f < 0)
+    return {"Mp": Mp, "xu": x, "removed": removed, "lam": lam, "eta": eta}
+
+
 def plastic_modulus(rects) -> float:
     """Zp of a steel section made of rectangles (b, h, yc): first moment about the equal-area axis."""
     A = sum(r.b * r.h for r in rects)
