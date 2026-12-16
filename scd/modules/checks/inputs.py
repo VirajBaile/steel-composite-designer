@@ -13,7 +13,7 @@ class CheckInputs:
     alpha_cc: float = 0.67
     # Web panels and lateral restraint
     stiffener_spacing: float = 3000.0       # c, mm; 0 = stiffeners at supports only
-    shear_revised_web: int = 1              # 1 = shear area on the revised web (design note); 0 = full web (IRC:24 509.4.1.1)
+    shear_revised_web: int = 0              # 0 = full web (IRC:24 509.4.1.1, SP:120 ex., EN 1993-1-5 cl. 5) default from 2026-12-16; 1 = revised web (design note)
     L_LT: float = 6124.8                    # LTB length, construction: 1.2 x largest cross-frame bay 5 104 (Viraj 2026-12-16)
     ltb_load_top: int = 1                   # 1 = wet concrete on the top flange (IRC:24 Annex C); 0 = at the centroid (IRC:SP:120)
     K_LT: float = 1.0

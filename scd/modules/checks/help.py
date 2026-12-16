@@ -14,8 +14,10 @@ HELP: dict[str, str] = {
     # web panels and LTB
     "stiffener_spacing": "Distance c between intermediate transverse web stiffeners; 0 if the web has none. Enters the shear "
                          "buckling coefficient Kv (IRC:24 cl. 509.4.2.2). Typical: 1.0 to 1.5 times the web depth.",
-    "shear_revised_web": "1 = shear area d·tw on the revised web (ineffective part of a slender web removed), as the design "
-                         "note; 0 = full web, as the IRC:SP:120 worked example. Code basis: IRC:24 cl. 509.4.1.",
+    "shear_revised_web": "0 = full web depth d (default): IRC:24 cl. 509.4.1, the IRC:SP:120 worked example and EN 1993-1-5 "
+                         "cl. 5 all take the whole web for shear and shear buckling; the effective (revised) web of cl. 603.1.3(4) / "
+                         "EN 1993-1-5 cl. 4 is for direct (bending) stresses only. 1 = revised web, as the Excel design note; with "
+                         "the Amendment 1 web this gives a stockier web and so a higher, unconservative Vd.",
     "L_LT": "Unbraced length of the compression flange during construction (bare steel). IRC:24 cl. 509.3.2: the distance "
             "between effective lateral restraints (cross frames); 1.2 × that distance for a destabilising load. 'Use the layout values' sets 1.2 × the largest cross-frame bay.",
     "ltb_load_top": "Where the wet concrete load acts for lateral-torsional buckling: 1 = on the top flange, yg = distance from the "

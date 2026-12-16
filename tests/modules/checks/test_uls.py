@@ -2,6 +2,7 @@
 import pytest
 
 from scd.core.records import Verdict
+from scd.modules.checks.inputs import CheckInputs
 from scd.modules.checks import formulas as F, uls
 from scd.modules.section_properties.stages import steel_rects
 
@@ -20,7 +21,9 @@ def test_shear_formulas_match_excel_with_excel_depth(end):
     assert pc["Vcr"] / 1.1 / 1e3 == pytest.approx(4488.15, rel=1e-5)
 
 
-def test_shear_area_revised_web_by_default_matches_excel(end):
+def test_shear_area_revised_web_option_matches_excel(end):
+    assert CheckInputs().shear_revised_web == 0        # full web by default from 2026-12-16 (EN 1993-1-5 cl. 5)
+    end.inp.shear_revised_web = 1                       # Excel design note: shear on the revised web
     s = uls.shear_strength(end)
     assert s["d"] == pytest.approx(2193.378, rel=1e-5)
     assert s["Vd"] / 1e3 == pytest.approx(4488.15, rel=1e-5)
