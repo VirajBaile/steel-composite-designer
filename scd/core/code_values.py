@@ -2,12 +2,12 @@
 
 Each entry: the values the code tables give, a short label, and the clause they come
 from. ``strict`` inputs only take a listed value (the code gives no others); the rest
-keep an "Other (type a value)" choice so a project-specific value can still be entered.
+keep an "Other (type a value)" choice (the only route for a value outside the table) so a project-specific value can still be entered.
 """
 
 IRC22, IRC24, IS800 = "IRC:22-2015", "IRC:24-2010", "IS 800:2007"
 WELDS = [(s, f"{s:g} mm") for s in (5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0)]
-DETAILS = [(float(c), f"{c}") for c in (118, 103, 92, 83, 74, 66, 59, 52, 46, 41, 37, 33, 29, 26)]
+DETAILS = [(float(c), f"{c}") for c in (118, 103, 92, 83, 67, 66, 59, 52, 46, 41, 37, 33, 27)]
 BARS = [(float(d), f"{d} mm") for d in (10, 12, 16, 20, 25, 32)]
 YES_NO = [(1.0, "Yes"), (0.0, "No")]
 
@@ -18,17 +18,17 @@ def _p(source, options, strict=False):
 
 PICKS: dict[str, dict] = {
     # ---- Design data: studs, rebar and welds
-    "stud_fu": _p(f"{IRC22} Table 7", [(495.0, "495 MPa (Table 7 studs)"), (450.0, "450 MPa")]),
-    "stud_fy": _p(f"{IRC22} Table 7", [(385.0, "385 MPa (Table 7 studs)"), (350.0, "350 MPa")]),
-    "stud_elongation": _p(f"{IRC22} Table 7", [(18.0, "18 % minimum (Table 7)"), (15.0, "15 %")]),
+    "stud_fu": _p(f"{IRC22} Table 7", [(495.0, "495 MPa (Table 7 studs)")]),
+    "stud_fy": _p(f"{IRC22} Table 7", [(385.0, "385 MPa (Table 7 studs)")]),
+    "stud_elongation": _p(f"{IRC22} Table 7", [(18.0, "18 % minimum (Table 7)")]),
     "rebar_fy": _p("IS 1786 / IRC:112 cl. 6.2", [(415.0, "Fe 415"), (500.0, "Fe 500 / 500D"), (550.0, "Fe 550 / 550D"), (600.0, "Fe 600")]),
     "weld_fu": _p(f"{IS800} cl. 10.5.7 / IS 814", [(410.0, "410 MPa (E41 electrode)"), (440.0, "440 MPa"), (510.0, "510 MPa")]),
     "gamma_mw": _p(f"{IRC24} Table 1", [(1.25, "1.25 shop welds"), (1.5, "1.50 field welds")]),
     # ---- Partial safety factors
-    "gamma_m0": _p(f"{IRC24} Table 1", [(1.10, "1.10 yielding and buckling"), (1.0, "1.00")]),
-    "gamma_m1": _p(f"{IRC24} Table 1", [(1.25, "1.25 ultimate stress"), (1.10, "1.10")]),
-    "gamma_mb": _p(f"{IRC24} Table 1", [(1.25, "1.25 bearing-type bolts"), (1.10, "1.10")]),
-    "gamma_mf_sls": _p(f"{IS800} cl. 10.4.3 / {IRC24} Table 1", [(1.10, "1.10 slip at service"), (1.25, "1.25 slip at ultimate")]),
+    "gamma_m0": _p(f"{IRC24} Table 1", [(1.10, "1.10 yielding and buckling")]),
+    "gamma_m1": _p(f"{IRC24} Table 1", [(1.25, "1.25 ultimate stress")]),
+    "gamma_mb": _p(f"{IRC24} Table 1", [(1.25, "1.25 bearing-type bolts")]),
+    "gamma_mf_sls": _p(f"{IS800} Table 5 / cl. 10.4.3 (IRC:24 Table 1 gives 1.25)", [(1.10, "1.10 slip at service (IS 800)"), (1.25, "1.25 (IRC:24 Table 1, IS 800 ultimate)")]),
     "gamma_m_conn": _p(f"{IRC22} cl. 606.4.1.1", [(1.25, "1.25"), (1.10, "1.10")]),
     "gamma_c": _p("IRC:112 Table 6.3", [(1.50, "1.50 basic and seismic"), (1.20, "1.20 accidental")]),
     "alpha_cc": _p("IRC:112 cl. 6.4.2.8", [(0.67, "0.67"), (0.85, "0.85")]),
@@ -51,8 +51,7 @@ PICKS: dict[str, dict] = {
     "gamma_fft": _p(f"{IRC24} cl. 511.4", [(1.0, "1.00"), (1.10, "1.10")]),
     # ---- Shear connectors
     "stud_dia": _p(f"{IRC22} Table 7", [(12.0, "12 mm"), (16.0, "16 mm"), (20.0, "20 mm"), (22.0, "22 mm"), (25.0, "25 mm")], strict=True),
-    "stud_height": _p(f"{IRC22} Table 7", [(65.0, "65 mm (12 dia)"), (75.0, "75 mm (16, 20 dia)"), (100.0, "100 mm (20, 22, 25 dia)"),
-                                          (125.0, "125 mm"), (150.0, "150 mm")]),
+    "stud_height": _p(f"{IRC22} Table 7", [(65.0, "65 mm (12 dia)"), (75.0, "75 mm (16, 20 dia)"), (100.0, "100 mm (20, 22, 25 dia)")]),
     "connector_dl_all_stages": _p(f"{IRC22} cl. 606.4", YES_NO, strict=True),
     "trans_bar_top": _p("IS 1786", BARS), "trans_bar_bot": _p("IS 1786", BARS),
     # ---- Welds

@@ -159,7 +159,7 @@ function ribbon() {
       + grp('Edit', tb('addSection', 'add', 'Add', 'Add a design section') + tb('dupSection', 'duplicate', 'Duplicate', 'Copy the current section') + tb('renameSection', 'rename', 'Rename', 'Rename the current section') + tb('deleteSection', 'delete', 'Delete', 'Delete the current section', false, names.length < 2))
       + grp('Check', tb('run', 'run', 'Run', 'Section properties and classification (F5)'));
   } else if (S.tab === 'forces') {
-    const locs = (S.fd || st.project.forces).locations, li = fLocIdx();
+    const locs = (S.fd || st.project.forces).locations, li = S.page.startsWith('forces:') ? fLocIdx() : -1;   /* nothing highlighted on Axes & signs (v0.16.1) */
     p = grp('Convention', tb('go:forces', 'axes', 'Axes & signs', 'Sign convention, software names and load factors', S.page === 'forces'))
       + grp('Locations', locs.map((l, i) => tb('go:forces:' + i, 'location', l.name, 'Forces at ' + l.name, li === i)).join(''))
       + grp('Edit', tb('addLoc', 'add', 'Add', 'Add a location') + tb('renameLoc', 'rename', 'Rename', 'Rename the open location', false, li < 0) + tb('deleteLoc', 'delete', 'Delete', 'Delete the open location', false, li < 0 || locs.length < 2))
@@ -1007,7 +1007,7 @@ function pForcesHome() {
   const map = `<table class="tbl ftmap"><thead><tr><th>Ours</th><th>What it is</th><th>Midas Civil</th><th>SOFiSTiK</th><th>LUSAS</th><th>Unit</th></tr></thead><tbody>`
     + FMAP.map(([k, m, a, b, c]) => `<tr><td><b>${k}</b></td><td class="wrap">${m}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${FUNIT[k]}</td></tr>`).join('') + '</tbody></table>';
   const fac = `<table class="tbl"><thead><tr><th>Combination type</th><th>γ on steel stage row</th><th>γ on long-term row</th></tr></thead><tbody>`
-    + FTYPES.map((t) => `<tr><td>${t} <span class="mut">· ${FTYPE_NOTE[t]}</span></td>${[0, 1].map((j) => `<td><div class="inp" style="display:inline-flex"><input type="number" step="any" min="0" data-ff="${t}.${j}" value="${f.factors[t][j]}"></div></td>`).join('')}</tr>`).join('') + '</tbody></table>';
+    + FTYPES.map((t) => `<tr><td style="white-space:normal">${t} <span class="mut">· ${FTYPE_NOTE[t]}</span></td>${[0, 1].map((j) => `<td><div class="inp" style="display:inline-flex"><input type="number" step="any" min="0" data-ff="${t}.${j}" value="${f.factors[t][j]}"></div></td>`).join('')}</tr>`).join('') + '</tbody></table>';
   return head('forces', 'Axes and signs', 'Module 3 · The sign convention, your software\'s names for each force, and the load factors on the permanent rows')
     + `<div id="fBanner">${(S.errors.forces || []).length ? banner(S.errors.forces) : ''}</div>`
     + `<div class="card"><h2>${icon('axes', 18)} Our sign convention <span class="hint">read this once, then map your software's output to it</span></h2>
@@ -1017,7 +1017,7 @@ function pForcesHome() {
       <b>Check one case before you paste.</b> Programs and element local axes differ in sign. Self weight at mid span must give a <b>positive My</b> (sagging). If your output shows it negative, switch on <b>Flip sign of My</b> for that location.<br><br>
       <b>Units.</b> kN and kNm, per girder (grillage member forces).</div></div></div>`
     + `<div class="card"><h2>${icon('props', 18)} Load factors on the permanent rows <span class="hint">used to split My by construction stage</span></h2>
-      <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:start">${fac}<div class="note">Each location has two unfactored rows: <b>steel girder + wet concrete</b> (acts on the steel section) and <b>SIDL + wearing coat</b> (acts on the long-term composite section, m = ${S.st.project.design.m_long}). For every combination:<br><br>
+      <div class="grid2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start">${fac}<div class="note">Each location has two unfactored rows: <b>steel girder + wet concrete</b> (acts on the steel section) and <b>SIDL + wearing coat</b> (acts on the long-term composite section, m = ${S.st.project.design.m_long}). For every combination:<br><br>
       My<sub>short-term</sub> = My<sub>comb</sub> − γ<sub>1</sub>·My<sub>steel</sub> − γ<sub>2</sub>·My<sub>long</sub><br><br>acts on the short-term composite section (m = ${S.st.project.design.m_short}), so Semi-Compact sections can be checked by summing elastic stresses stage by stage (IRC:22-2015 cl. 603.1). Default γ = 1.35 at ULS and seismic (IRC:6 Annex B), 1.0 at SLS, 0 for fatigue. Change them to match your combinations.</div></div></div>`;
 }
 const fWarn = (w) => `<div id="fBanner">${(S.errors.forces || []).length ? banner(S.errors.forces) : ''}${w.length ? `<div class="banner">${icon('warn', 18)}<div><b>Check the sign of My</b>${w.map(esc).join('<br>')}</div></div>` : ''}</div>`;
@@ -1170,8 +1170,12 @@ Object.assign(CMD, {
     const l = FD().locations[i];
     if (!(await modal({title: `Delete location "${l.name}"?`, text: 'Its forces are removed from the project.', ok: 'Delete', danger: true}))) return;
     const open = fLocIdx();
-    FD().locations.splice(i, 1); await pushForces(true);
-    if (S.page.startsWith('forces:')) go('forces:' + Math.max(0, Math.min(open > i ? open - 1 : open, FD().locations.length - 1)), 'forces'); else go(S.page);
+    FD().locations.splice(i, 1);
+    /* move off a deleted page BEFORE the save redraws the chrome (v0.16.1: deleting the open last location errored) */
+    const target = S.page.startsWith('forces:') ? 'forces:' + Math.max(0, Math.min(open > i ? open - 1 : open, FD().locations.length - 1)) : S.page;
+    S.page = target;
+    await pushForces(true);
+    go(target, target.startsWith('forces') ? 'forces' : undefined);
   },
   async fTemplate() {
     const path = await pickPath('xlsx', (S.st.project.info.structure || 'Design') + ' forces.xlsx'); if (!path) return;

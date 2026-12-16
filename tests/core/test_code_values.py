@@ -14,7 +14,7 @@ def test_every_pick_names_a_real_numeric_input():
 def test_every_pick_cites_a_code_and_has_options():
     for name, p in PICKS.items():
         assert p["source"].strip(), name
-        assert len(p["options"]) >= 2, name
+        assert len(p["options"]) >= 1, name
 
 
 def test_stud_diameter_is_strict_and_matches_irc22_table7():
@@ -36,3 +36,12 @@ def test_ui_payload_is_plain_json():
     ui = picks_for_ui()
     assert ui["gamma_mw"]["options"][1] == [1.5, "1.50 field welds"]
     assert isinstance(ui["stud_dia"]["options"][0], list)
+
+
+def test_only_table_values_where_the_code_gives_one():
+    """Device QA 2026-12-16: list only what the cited table holds; 'Other' covers the rest."""
+    assert [v for v, _ in PICKS["gamma_m0"]["options"]] == [1.10]
+    assert [v for v, _ in PICKS["stud_fu"]["options"]] == [495.0]
+    assert max(v for v, _ in PICKS["stud_height"]["options"]) == 100.0
+    cats = [v for v, _ in PICKS["detail_flange"]["options"]]
+    assert 67.0 in cats and 27.0 in cats and 74.0 not in cats
