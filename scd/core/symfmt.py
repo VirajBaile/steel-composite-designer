@@ -72,6 +72,8 @@ def num(v: float | None, unit: str = "") -> str:
     import math
     if isinstance(v, float) and (math.isinf(v) or math.isnan(v)):
         return "∞" if math.isinf(v) else "-"
+    if abs(v) < 1e-9:          # round-off such as -1e-15 printed as "-0." (device QA v0.17.5)
+        return "0"
     a = abs(v)
     if unit in ("mm3", "mm4", "mm6") or a >= 1e7:
         if a == 0:

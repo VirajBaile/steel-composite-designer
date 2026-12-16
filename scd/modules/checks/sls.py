@@ -129,7 +129,8 @@ def _with_temperature(s: dict, sh: dict, ex: dict, temps: list, s_ll: dict | Non
             cands.append((s[k] + sh[k] + ex[k] + psi_t * t[k], f"live load + {psi_t:g} x {nm} ({t[k]:.3f} MPa)"))
             cands.append((s_ll[k] + sh[k] + ex[k] + t[k], f"{nm} ({t[k]:.3f} MPa) + {psi_ll:g} x live load"))
         tot, lab = max(cands, key=lambda c: c[0]) if k == "deck_top" else max(cands, key=lambda c: abs(c[0]))
-        out[k] = tot - s[k] - sh[k]
+        d = tot - s[k] - sh[k]
+        out[k] = 0.0 if abs(d) < 1e-9 else d
         case[k] = lab
     out["_case"] = case
     return out

@@ -5,6 +5,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<'
 const f0 = (v) => v == null ? '–' : Math.round(v).toLocaleString('en-US');
 function fnum(v, unit) {
   if (v == null) return '–';
+  if (Math.abs(v) < 1e-9) return '0';          /* round-off shown as -0 (v0.17.6) */
   if (unit === 'mm4' || unit === 'mm3' || Math.abs(v) >= 1e7) { const e = Math.floor(Math.log10(Math.abs(v))); return `${(v / 10 ** e).toFixed(3)} × 10<sup>${e}</sup>`; }
   if (Math.abs(v) >= 100) return f0(v);
   return Number(v.toFixed(Math.abs(v) < 1 ? 4 : 2)).toLocaleString('en-US', {maximumFractionDigits: 4});
