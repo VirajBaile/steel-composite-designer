@@ -10989,6 +10989,10 @@
     "splice",
     "uls_flexure",
     "uls_shear"
+   ],
+   "help_keys": [
+    "gamma_m0",
+    "gamma_mb"
    ]
   },
   {
@@ -15269,7 +15273,10 @@
    "parent": "IRC24:510",
    "excerpt": "510.3 Combined Axial Force and Bending Moment Under combined axial force and bending moment section strength as governed by material failure and member strength as governed by buckling failure shall to be checked in acco…",
    "verified": "text",
-   "source": "IRC:24-2010 p.112"
+   "source": "IRC:24-2010 p.112",
+   "ref_keys": [
+    "axial_bending"
+   ]
   },
   {
    "id": "IRC24:510.3.1",
@@ -15702,15 +15709,7 @@
    "parent": "IRC24:512",
    "excerpt": "512.2 Basis of Design",
    "verified": "text",
-   "source": "IRC:24-2010 p.130",
-   "help_keys": [
-    "s1_top_p",
-    "s1_bot_p",
-    "s1_web_p",
-    "s2_top_p",
-    "s2_bot_p",
-    "s2_web_p"
-   ]
+   "source": "IRC:24-2010 p.130"
   },
   {
    "id": "IRC24:512.2.1",
@@ -15738,16 +15737,7 @@
    "parent": "IRC24:512.2",
    "excerpt": "512.2.2 The fatigue consideration should be in accordance with the recommendations of Clause 511 of this Code",
    "verified": "text",
-   "source": "IRC:24-2010 p.130",
-   "help_keys": [
-    "splice_p_long",
-    "s1_top_pt",
-    "s1_bot_pt",
-    "s1_web_pt",
-    "s2_top_pt",
-    "s2_bot_pt",
-    "s2_web_pt"
-   ]
+   "source": "IRC:24-2010 p.130"
   },
   {
    "id": "IRC24:512.2.3",
@@ -15775,10 +15765,7 @@
    "parent": "IRC24:512.2",
    "excerpt": "512.2.4 Where members are connected to the surface of a web or flange of a section, the ability of the web or flange to transfer the applied forces locally should be checked and local stiffening provided where necessary",
    "verified": "text",
-   "source": "IRC:24-2010 p.131",
-   "help_keys": [
-    "splice_e"
-   ]
+   "source": "IRC:24-2010 p.131"
   },
   {
    "id": "IRC24:512.2.5",
@@ -16421,6 +16408,22 @@
    ],
    "modules": [
     "splice"
+   ],
+   "help_keys": [
+    "splice_e",
+    "splice_p_long",
+    "s1_top_pt",
+    "s1_top_p",
+    "s1_bot_pt",
+    "s1_bot_p",
+    "s1_web_pt",
+    "s1_web_p",
+    "s2_top_pt",
+    "s2_top_p",
+    "s2_bot_pt",
+    "s2_bot_p",
+    "s2_web_pt",
+    "s2_web_p"
    ]
   },
   {
@@ -18700,6 +18703,10 @@
    ],
    "modules": [
     "splice"
+   ],
+   "help_keys": [
+    "gamma_m0",
+    "gamma_mb"
    ]
   },
   {
@@ -18778,11 +18785,7 @@
    "parent": "IRC24:507.1.2.2",
    "excerpt": "(Clause 507.1.2.2) 49 IRC:24-2010",
    "verified": "text",
-   "source": "IRC:24-2010 p.49",
-   "help_keys": [
-    "gamma_m0",
-    "gamma_mb"
-   ]
+   "source": "IRC:24-2010 p.49"
   },
   {
    "id": "IRC24:Table 7",
