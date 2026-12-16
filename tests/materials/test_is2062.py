@@ -29,3 +29,11 @@ def test_unknown_grade():
 def test_nonpositive_thickness():
     with pytest.raises(ValueError):
         fy("E350", 0)
+
+
+def test_flange_fy_follows_each_plate_as_entered():
+    """QA 2026-12-16: a flange entered as two 25 mm plates gets fy 330 (each plate is 25 mm thick); one 50 mm plate 320."""
+    from scd.materials.is2062 import flange_fy
+    from scd.modules.section_properties.geometry import Plate
+    assert flange_fy("E350", [Plate(800, 25), Plate(750, 25)]) == 330
+    assert flange_fy("E350", [Plate(800, 50)]) == 320

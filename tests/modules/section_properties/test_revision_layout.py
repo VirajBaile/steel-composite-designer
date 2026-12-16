@@ -20,9 +20,10 @@ def test_table_top_flange_limits_fy330():
     assert _row(t, "Top flange", "Welded section").limits == pytest.approx((7.31, 8.18, 11.84), abs=0.01)
 
 
-def test_table_mid_bottom_flange_uses_its_own_fy():  # 50 mm plate -> fy 320, e 0.8839
+def test_table_mid_bottom_flange_uses_its_own_fy():
+    # Entered as two 25 mm plates -> fy 330 per plate (QA 2026-12-16); Excel took the 50 mm stack at 320 (8.31/9.28/13.88)
     t = classification_table(MID)
-    assert _row(t, "Bottom flange", "Rolled section").limits == pytest.approx((8.31, 9.28, 13.88), abs=0.01)
+    assert _row(t, "Bottom flange", "Rolled section").limits == pytest.approx((8.18, 9.14, 13.67), abs=0.01)
 
 
 def test_table_web_and_internal_rows():
@@ -40,7 +41,7 @@ def test_table_summary_mid():
     assert (s["Top flange"].steel, s["Top flange"].composite) == ("Semi-Compact", "Plastic")
     assert s["Web"].ratio == pytest.approx(113.75)
     assert (s["Web"].steel, s["Web"].composite) == ("Slender", "Slender")
-    assert s["Bottom flange"].fy == 320 and s["Bottom flange"].steel == "-"
+    assert s["Bottom flange"].fy == 330 and s["Bottom flange"].steel == "-"     # two 25 mm plates (Excel: 320)
     assert classification_table(MID).overall == ("Slender", "Slender")
 
 

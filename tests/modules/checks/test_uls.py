@@ -146,13 +146,33 @@ def test_unused_force_components_are_flagged(end):
 
 
 def test_mid_composite_mp_uses_fig4a_by_default():
-    """Viraj 2026-12-16: Mid composite Mp with the Fig. 4a web limit (independent QA: about 32,256 kNm)."""
+    """Viraj 2026-12-16: Mid composite Mp with the Fig. 4a web limit. Independent QA got 32,256 kNm with fy 320; with
+    the bottom flange as two 25 mm plates (fy 330) it is 32,803 kNm."""
     from scd.project.model import Project
     from scd.modules.checks.context import build_ctx
     p = Project.default()
     loc = next(l for l in p.forces.locations if l.name == "Mid span")
     ctx = build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks)
     cs = uls.composite_strength(ctx)
-    assert "fig4a" in cs and cs["Mp"] / 1e6 == pytest.approx(32256, rel=0.002)
+    assert "fig4a" in cs and cs["Mp"] / 1e6 == pytest.approx(32803, rel=0.002)
     r = rec(uls.run_flexure(ctx), "plastic_mp")
     assert "Fig. 4a" in r.clause and r.result == pytest.approx(cs["Mp"] / 1e6)
+
+
+def test_ltb_load_on_top_flange_by_default():
+    """Viraj 2026-12-16: wet concrete acts on the top flange (IRC:24 Annex C, yg = load point to shear centre);
+    ltb_load_top = 0 keeps the IRC:SP:120 load at the centroid."""
+    from scd.project.model import Project
+    from scd.modules.checks.context import build_ctx
+    from scd.modules.checks import formulas as F
+    p = Project.default()
+    loc = next(l for l in p.forces.locations if l.name == "Mid span")
+    g = p.sections[loc.section]
+    ctx = build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
+    sb = uls.steel_bending(ctx)
+    q = F.i_girder_ltb_props(g.top[0].b, g.t_top, g.bottom[0].b, g.t_bottom, g.web_d, g.web_t, ctx.steel.ytop_girder)
+    assert sb["ltb"]["yg"] == pytest.approx(q["alpha"] * q["dprime"] + g.t_top / 2)
+    p.checks.ltb_load_top = 0
+    ctx0 = build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
+    sb0 = uls.steel_bending(ctx0)
+    assert sb0["ltb"]["yg"] == pytest.approx(q["yg"]) and sb0["Mcr"] > sb["Mcr"]

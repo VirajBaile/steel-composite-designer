@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from scd.core.records import CalcRecord, Verdict
-from scd.materials.is2062 import fy as fy_of
+from scd.materials.is2062 import flange_fy, fy as fy_of
 
 from . import MODULES
 from .connectors import is_end_zone, run_connectors
@@ -100,7 +100,7 @@ def run_checks(project) -> ChecksResult:
     try:
         g = project.sections[dfl.section]
         res.results["bracing"][BRACING] = run_bracing(inp, project.design, sum(p.b * p.t for p in g.top),
-                                                      fy_of(g.grade, g.t_top))
+                                                      flange_fy(g.grade, g.top))
     except (ValueError, ZeroDivisionError) as e:
         res.errors.append(f"{BRACING}: {e}")
     try:

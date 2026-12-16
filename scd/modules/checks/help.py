@@ -17,7 +17,10 @@ HELP: dict[str, str] = {
     "shear_revised_web": "1 = shear area d·tw on the revised web (ineffective part of a slender web removed), as the design "
                          "note; 0 = full web, as the IRC:SP:120 worked example. Code basis: IRC:24 cl. 509.4.1.",
     "L_LT": "Unbraced length of the compression flange during construction (bare steel). IRC:24 cl. 509.3.2: the distance "
-            "between effective lateral restraints (cross frames); 1.2 × that distance for a destabilising load.",
+            "between effective lateral restraints (cross frames); 1.2 × that distance for a destabilising load. 'Use the layout values' sets 1.2 × the largest cross-frame bay.",
+    "ltb_load_top": "Where the wet concrete load acts for lateral-torsional buckling: 1 = on the top flange, yg = distance from the "
+                    "load point to the shear centre (IRC:24 Annex C; destabilising, Viraj's choice); 0 = at the centroid, as the "
+                    "IRC:SP:120 worked example and the Excel note.",
     "K_LT": "Effective length factor K in Mcr (IRC:24 Annex C, cl. C1.2): 1.0 when the ends are free to rotate about the weak "
             "axis (usual), 0.7 one end fixed, 0.5 both ends fixed against weak-axis rotation.",
     "Kw_LT": "Warping restraint factor Kw (IRC:24 Annex C, cl. C1.2): take 1.0 unless special warping restraint is provided "

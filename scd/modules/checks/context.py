@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from scd.materials import concrete as _concrete
-from scd.materials.is2062 import fu as fu_of, fy as fy_of
+from scd.materials.is2062 import flange_fy, fu as fu_of, fy as fy_of
 from scd.modules.forces.model import COMBO_TYPES, ForceRow, Forces, Location, stage_split
 from scd.modules.section_properties.effective_web import effective_web_hole
 from scd.modules.section_properties.geometry import Deck, IGirder
@@ -94,7 +94,7 @@ def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp
         steel=steel_props(g, hole), short=composite_props(g, deck, design.m_short, hole),
         long=composite_props(g, deck, design.m_long, hole), steel_gross=gross,
         m_short=design.m_short, m_long=design.m_long,
-        fy_top=fy_of(g.grade, g.t_top), fy_web=fy_of(g.grade, g.web_t), fy_bot=fy_of(g.grade, g.t_bottom),
+        fy_top=flange_fy(g.grade, g.top), fy_web=fy_of(g.grade, g.web_t), fy_bot=flange_fy(g.grade, g.bottom),
         fu=fu_of(g.grade), fck=conc.fck, Ecm=design.Ecm, Es=design.Es, G=design.G, nu=design.nu,
         span=design.span_eff, rebar_fy=design.rebar_fy, weld_fu=design.weld_fu, gamma_mw=design.gamma_mw,
         inp=inp)

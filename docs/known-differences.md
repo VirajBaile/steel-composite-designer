@@ -134,3 +134,14 @@ transverse shear limits 1165.89 and 1710.12 kN/m; stiffener outstand and minimum
     The minimum transverse steel is "in the bottom of the slab": the app now counts the bottom bars only (it had
     counted top + bottom).
 43. Splice II top flange inner plates: the design note uses wi = 260 mm, but its own bolt layout (6 bolts across, 3 per inner plate at 100 mm pitch, e = 40) needs (3 - 1) x 100 + 2 x 40 = 280 mm. From v0.12 the plate widths follow the bolt layout (wi = (nt/2 - 1) pt + 2e, wo = 2 wi + tw + 2c, c = 10 mm), which reproduces the other three flange splices of the note exactly (600/280, 600/280, 710/335). A typed width still overrides.
+44. **Slender web (2026-12-16, Viraj).** The app follows IRC:22 Amendment No. 1 (2017) cl. 603.1.3(4), Fig. 4b:
+    dc(eff) = 120 e tw / [(1 + (fcw - ftw)/fyw)(1 + ftw/fcw)] with fcw = fyw on the gross section. Ineffective web End
+    216.2 mm, Mid 484.4 mm (Excel / SP:120 Annexure 2: 81.6 mm both). The SP:120 working remains a Design data option.
+45. **Composite Mp, Fig. 4a (2026-12-16, Viraj).** With the plastic NA in a web that is not Plastic/Compact, the web in
+    compression counts 20 e tw next to the top flange and 20 e tw next to the plastic NA (cl. 603.1.3(3)). Mid Mp
+    32,803 kNm (fy 330) against 35,988 kNm in the Excel closed form.
+46. **LTB, construction (2026-12-16, Viraj).** Wet concrete acts on the top flange: yg = load point to shear centre
+    (IRC:24 Annex C); Excel/SP:120 took the centroid (option ltb_load_top = 0). LLT = 1.2 x largest cross-frame bay
+    = 1.2 x 5 104 = 6 125 mm (IRC:24 cl. 509.3.2); Excel 6 000 mm.
+47. **Flange fy by plate (2026-12-16).** A flange entered as stacked plates takes fy for each plate's own thickness:
+    Mid bottom flange 2 x 25 mm -> 330 MPa (Excel 320 for the 50 mm stack). Enter one 50 mm plate for 320 MPa.

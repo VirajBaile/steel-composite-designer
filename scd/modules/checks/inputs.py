@@ -14,7 +14,8 @@ class CheckInputs:
     # Web panels and lateral restraint
     stiffener_spacing: float = 3000.0       # c, mm; 0 = stiffeners at supports only
     shear_revised_web: int = 1              # 1 = shear area on the revised web (design note); 0 = full web (IRC:24 509.4.1.1)
-    L_LT: float = 6000.0                    # effective length for LTB in construction stage, mm
+    L_LT: float = 6124.8                    # LTB length, construction: 1.2 x largest cross-frame bay 5 104 (Viraj 2026-12-16)
+    ltb_load_top: int = 1                   # 1 = wet concrete on the top flange (IRC:24 Annex C); 0 = at the centroid (IRC:SP:120)
     K_LT: float = 1.0
     Kw_LT: float = 1.0
     c1: float = 1.132                       # IRC:24 Table C.1, simply supported + UDL, K = 1
@@ -220,6 +221,8 @@ class CheckInputs:
                       "st_l_tf", "st_l_L", "st_t_d", "st_t_tw", "st_t_b", "st_t_tf", "st_t_L", "st_weld"):
                 if getattr(self, n) <= 0:
                     e.append(f"{LABEL.get(n, n)} must be greater than 0.")
+            if self.ltb_load_top not in (0, 1):
+                e.append("LTB load level must be 1 (top flange) or 0 (centroid).")
             if self.br_type not in (1, 2, 3):
                 e.append("Frame type must be 1 (X, bolted gussets), 2 (X, welded gussets) or 3 (K frame).")
             if self.stud_dia not in STUD_DIAS:
@@ -238,6 +241,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("stiffener_spacing", "Intermediate stiffener spacing c (0 = none)", "mm", 1, 0),
         ("shear_revised_web", "Shear area on the revised web (1 = yes, 0 = full web)", "", 1, 0),
         ("L_LT", "Effective length for LTB, construction stage", "mm", 1, 0),
+        ("ltb_load_top", "LTB load on the top flange (1) or at the centroid (0)", "", 1, 0),
         ("K_LT", "Effective length factor K", "", 1, 2), ("Kw_LT", "Warping restraint factor Kw", "", 1, 2),
         ("c1", "c1 (IRC:24 Table C.1)", "", 1, 3), ("c2", "c2", "", 1, 3), ("c3", "c3", "", 1, 3)]),
     ("Serviceability", [

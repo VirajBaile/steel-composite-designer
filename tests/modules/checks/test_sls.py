@@ -37,7 +37,7 @@ def test_sls_checks_mid(mid):
     sh = sls.shrinkage_stresses(mid)
     assert top.result == pytest.approx(229.714 + sh["girder_top"], rel=2e-4)
     assert top.limit == 330.0 and top.verdict is Verdict.OK
-    assert rec(recs, "sls_girder_bot").limit == 320.0
+    assert rec(recs, "sls_girder_bot").limit == 330.0       # two 25 mm plates as entered (Excel: 320)
     assert rec(recs, "sls_concrete").limit == pytest.approx(21.6)
     assert rec(recs, "defl_ll").limit == pytest.approx(58174 / 800)
     assert rec(recs, "defl_total").verdict in (Verdict.WARN, Verdict.OK)

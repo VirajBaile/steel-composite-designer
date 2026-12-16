@@ -149,6 +149,8 @@ def steel_bending(ctx: Ctx) -> dict:
     top, bot = ctx.g.top[0], ctx.g.bottom[0]
     p = F.i_girder_ltb_props(top.b, ctx.g.t_top, bot.b, ctx.g.t_bottom, ctx.g.web_d,
                              ctx.g.web_t, ctx.steel.ytop_girder)
+    if getattr(i, "ltb_load_top", 1):                 # wet concrete on the top flange: load point to shear centre
+        p["yg_centroid"], p["yg"] = p["yg"], p["alpha"] * p["dprime"] + ctx.g.t_top / 2
     Mcr = F.mcr_general(ctx.Es, ctx.G, p["Iy"], p["Iw"], p["It"], i.L_LT, i.K_LT, i.Kw_LT, i.c1, i.c2, i.c3,
                         p["yg"], p["yj"])
     lt = F.ltb_strength(beta, Zp, fy, Mcr, ctx.g.flange_type == "welded", i.gamma_m0)
@@ -320,7 +322,8 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                      basis="General expression for a mono-symmetric I-section, IRC:24 Annex C cl. C1.2. c1, c2, c3 from "
                            "Table C.1 for the loading and K (defaults: UDL, K = 1.0: 1.132, 0.459, 0.525). LLT is the "
                            "distance between the cross frames that restrain the compression flange (IRC:24 cl. 509.3.1). "
-                           "yg is the load level (wet concrete on the top flange) to the shear centre; yj as IRC:24 Annex C."))
+                           "yg is the distance from the load point to the shear centre: wet concrete on the top flange (IRC:24 Annex C, "
+                           "default) or at the centroid (IRC:SP:120, ltb_load_top = 0); yj as IRC:24 Annex C."))
     recs.append(info("ltb_md", "Bending strength with lateral torsional buckling", ("ltb_strength", "lateral_buckling"),
                      "λLT = √(βb Zp fy / Mcr); φLT = 0.5[1 + αLT(λLT − 0.2) + λLT²]; χLT = 1/[φLT + √(φLT² − λLT²)] ≤ 1; "
                      "Md = βb Zp χLT fy / γm0",

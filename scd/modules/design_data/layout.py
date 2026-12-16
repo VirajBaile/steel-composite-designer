@@ -272,6 +272,7 @@ def sync_to_checks(lay: Layout, design, checks):
     gaps = [b - a for a, b in zip(pts, pts[1:]) if b > a]
     if lay.bracing_x and gaps:
         c.br_spacing = max(gaps)
+        c.L_LT = round(1.2 * max(gaps), 1)            # IRC:24 cl. 509.3.2, destabilising load (Viraj 2026-12-16)
     c.brg_stiff_pairs = lay.bstiff_pairs
     c.br_girder_spacing = design.spacing
     return c
@@ -281,6 +282,7 @@ def differences(lay: Layout, design, checks) -> list[dict]:
     """Check inputs that disagree with the layout."""
     want = sync_to_checks(lay, design, checks)
     labels = {"stiffener_spacing": "Intermediate stiffener spacing", "br_spacing": "Cross frame spacing (largest bay)",
-              "brg_stiff_pairs": "Bearing stiffener pairs", "br_girder_spacing": "Girder spacing for the cross frames"}
+              "brg_stiff_pairs": "Bearing stiffener pairs", "br_girder_spacing": "Girder spacing for the cross frames",
+              "L_LT": "LTB length, construction (1.2 × largest bay)"}
     return [{"name": k, "label": lab, "checks": getattr(checks, k), "layout": getattr(want, k)}
             for k, lab in labels.items() if abs(getattr(checks, k) - getattr(want, k)) > 1e-6]

@@ -121,3 +121,11 @@ def test_stoppers_are_steel_plate_boxes_per_drawing_02_details_1_and_5():
         {"L": 900, "flat": 450, "d": 350, "te": 25, "tw": 20, "tp": 20, "nst": 1, "tst": 16, "gap": 25}
     assert {k: s["t"][k] for k in ("L", "flat", "d", "te", "tw", "tp", "nst", "tst", "gap")} == \
         {"L": 480, "flat": 240, "d": 450, "te": 25, "tw": 20, "tp": 20, "nst": 2, "tst": 12, "gap": 25}
+
+
+def test_ltb_length_is_1_2_times_the_largest_cross_frame_bay():
+    """Viraj 2026-12-16: LLT = 1.2 x largest bay between cross frames / supports (IRC:24 cl. 509.3.2): 1.2 x 5104."""
+    from scd.modules.design_data.layout import sync_to_checks
+    p = Project.default()
+    c = sync_to_checks(p.layout, p.design, p.checks)
+    assert c.L_LT == pytest.approx(1.2 * 5104) and p.checks.L_LT == pytest.approx(c.L_LT)

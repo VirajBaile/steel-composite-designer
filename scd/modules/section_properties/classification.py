@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from scd.core.records import CalcRecord, Verdict
-from scd.materials.is2062 import epsilon, fy as fy_of
+from scd.materials.is2062 import epsilon, flange_fy, fy as fy_of
 
 from .geometry import IGirder
 
@@ -74,7 +74,7 @@ def classify_web(d: float, tw: float, fy: float) -> tuple[SectionClass, CalcReco
 def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[CalcRecord]]:
     """Worst class of compression top flange and web; bottom flange (tension) shown for info."""
     tf_plate, bf_plate = g.top[0], g.bottom[0]
-    fy_tf, fy_bf, fy_w = fy_of(g.grade, g.t_top), fy_of(g.grade, g.t_bottom), fy_of(g.grade, g.web_t)
+    fy_tf, fy_bf, fy_w = flange_fy(g.grade, g.top), flange_fy(g.grade, g.bottom), fy_of(g.grade, g.web_t)
 
     c_tf, r_tf = classify_outstand((tf_plate.b - g.web_t) / 2, g.t_top, fy_tf, g.flange_type,
                                    "class_top_flange", "Top flange outstand (compression)")
@@ -145,7 +145,7 @@ def _flange_rows(element: str, eps: float, flange_type: str) -> list[ClassRow]:
 
 def classification_table(g: IGirder) -> ClassTable:
     """Limits of every compression element, plus the per-element summary (sagging: top flange in compression)."""
-    fy_tf, fy_bf, fy_w = fy_of(g.grade, g.t_top), fy_of(g.grade, g.t_bottom), fy_of(g.grade, g.web_t)
+    fy_tf, fy_bf, fy_w = flange_fy(g.grade, g.top), flange_fy(g.grade, g.bottom), fy_of(g.grade, g.web_t)
     e_tf, e_bf, e_w = epsilon(fy_tf), epsilon(fy_bf), epsilon(fy_w)
     rows = _flange_rows("Top flange", e_tf, g.flange_type) + _flange_rows("Bottom flange", e_bf, g.flange_type)
     rows.append(ClassRow("Web", "Web", "Neutral axis at mid-depth", "d/tw",

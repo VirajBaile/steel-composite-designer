@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 
 from scd.core.records import CalcRecord
-from scd.materials.is2062 import fy as fy_of
+from scd.materials.is2062 import flange_fy, fy as fy_of
 from scd.modules.section_properties.classification import SectionClass, classify_section
 from scd.modules.section_properties.geometry import IGirder, Plate
 from scd.modules.section_properties.stages import steel_props, steel_rects
@@ -64,7 +64,7 @@ def run_cross_girder(inp, design, grade: str) -> list[CalcRecord]:
                                "603.1.3(4)); the design note restricts the top flange width in the same way."))
     E, G, nu, gm0 = design.Es, design.G, design.nu, inp.gamma_m0
     fyw = fy_of(grade, g.web_t)
-    fy = min(fy_of(grade, g.t_top), fyw, fy_of(grade, g.t_bottom))
+    fy = min(flange_fy(grade, g.top), fyw, flange_fy(grade, g.bottom))
     d, tw = g.web_d, g.web_t
     cls, _ = classify_section(g, composite=False)
     sp = steel_props(g)

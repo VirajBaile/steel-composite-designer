@@ -44,3 +44,11 @@ def fu(grade: str) -> float:
 def epsilon(fy_: float) -> float:
     """IRC:24 Table 2 note 2: epsilon = (250/fy)^0.5."""
     return sqrt(250.0 / fy_)
+
+
+def flange_fy(grade: str, plates) -> float:
+    """fy of a flange made of plates as entered: each plate takes fy for its own thickness, the flange the lowest.
+
+    Two 25 mm plates give 330 MPa for E350; one 50 mm plate 320 MPa (IS 2062 Table 2, QA 2026-12-16).
+    """
+    return min(fy(grade, p.t) for p in plates)
