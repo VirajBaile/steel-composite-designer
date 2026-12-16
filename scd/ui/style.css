@@ -462,3 +462,31 @@ select[data-f="aggregate"],select[data-f="construction"]{max-width:100%}
 .inp.pk select.pick{width:auto;min-width:150px;max-width:100%;flex:1}
 .inp.pk input{width:80px;border-left:1px solid var(--line)}
 .inp select[data-floc="kind"]{width:auto;min-width:200px}
+/* v0.17 the girder section stays pinned at the top of the design panel */
+.dpanel .rpin{position:sticky;top:0;z-index:6;background:var(--panel);padding:0 0 6px;margin:0 -2px 6px;border-bottom:1px solid var(--line2);box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
+.dpanel .rpin .dvhead{margin-top:0;padding-top:4px}
+.dpanel .rpin ~ .dstat{position:static}
+.fix .wh{display:flex;align-items:center;justify-content:space-between;gap:8px}.fix .wh .tbtn{text-transform:none;letter-spacing:0;font-size:11.5px}
+/* v0.17 design-note flow: stage headings and Excel columns */
+.stage-h{display:flex;justify-content:space-between;gap:16px;margin:18px 0 4px;padding:6px 10px;border-radius:8px;background:var(--accH)}
+.stage-h:first-child{margin-top:6px}
+.stage-t{font-weight:700;font-size:15px;color:var(--accT)}
+.stage-h .crit-ref{border:0;color:var(--accT);opacity:.8}
+.stage-i{font-size:13px;color:var(--fg2);margin:4px 2px 6px;line-height:1.5}
+table.wk.xl{width:100%}
+table.wk.xl td{padding:2px 8px 2px 0;vertical-align:middle}
+table.wk.xl td.ds{min-width:0;width:34%;font-style:normal}
+table.wk.xl td.sy{min-width:0;width:9%}
+table.wk.xl td.fx{width:37%;color:var(--fg2)}
+table.wk.xl td.vl{width:12%;text-align:right}
+table.wk.xl td.un{width:8%;padding-left:6px}
+table.wk.xl .box{display:inline-block;min-width:64px;padding:1px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);font-weight:600;text-align:right}
+table.wk.xl tr:hover td{background:rgba(0,113,227,.04)}
+table.wk.xl{border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
+table.wk.xl td.sy{font-style:italic}
+table.wk.xl td.eq{width:2%;color:var(--cap);text-align:center}
+table.wk.xl td.vl{white-space:nowrap}
+table.wk.xl td.tx{font-style:italic;padding:4px 0}
+table.wk.xl .box{background:rgba(120,120,128,.10)}
+table.wk.xl .box.in{background:rgba(0,113,227,.08);border-color:rgba(0,113,227,.25);font-weight:500}
+.dark table.wk.xl .box{background:rgba(255,255,255,.06)}

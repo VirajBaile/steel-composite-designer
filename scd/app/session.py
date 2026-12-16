@@ -353,6 +353,14 @@ class Session:
         self._changed()
         return {"errors": []}
 
+    def apply_all_options(self, module: str, location: str) -> dict:
+        """Every 'what would make it pass' change at once (Viraj v0.17)."""
+        done = whatif.apply_all(self.project, module, location)
+        if not done:
+            return {"errors": ["Nothing to apply; press Run."]}
+        self._changed()
+        return {"errors": [], "applied": done}
+
     @staticmethod
     def _report(r: SectionReport) -> dict:
         def stages(lst):

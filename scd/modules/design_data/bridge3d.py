@@ -61,4 +61,6 @@ def bridge_spec(p) -> dict:
                      "t": {"e": c.st_t_e, "d": c.st_t_d, "b": c.st_t_b, "tw": c.st_t_tw, "tf": c.st_t_tf,
                            "L": c.st_t_L, "flat": c.st_t_L / 2, "te": 25, "tp": 20, "nst": 2, "tst": 12, "gap": 25}},
         "bolt_d": c.bolt_d,
+        "studs": {"d": c.stud_dia, "h": c.stud_height, "n": c.studs_per_row, "pt": c.stud_pitch_trans,
+                  "s_end": c.stud_spacing_end, "s_mid": c.stud_spacing_mid},
     }

@@ -149,7 +149,8 @@ def test_design_checks_pages(page):
     assert "Construction stage moment" in txt
     full = pg.text_content(".page")
     assert "Basis of this check" in txt and "IRC:24 cl. 509.2.1.3" in full     # every check keeps its justification (folded)
-    assert "Plastic section modulus =" in txt                                   # symbol = description = value on one line (v0.16)
+    assert "Plastic section modulus" in txt and pg.locator("table.wk.xl td.vl .box").count() > 5   # Excel columns (v0.17)
+    assert "4.1 Construction stage: bare steel girder" in txt and "4.2 Service stage: composite section" in txt
     assert "S. No." not in txt                                                  # one location shown: no repeated table
 
 

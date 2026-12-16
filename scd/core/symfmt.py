@@ -111,17 +111,25 @@ def _rhs(sym: str, f: str) -> str:
 
 
 def sample(rec, module: str = "") -> list[dict]:
-    """Rows of the worked sample: {"sym", "desc", "parts"} (sym = description = part = part = value, one line per
+    """Rows of the worked sample: {"sym", "desc", "parts", and for the Excel-style columns (v0.17) "fx" (formula and
+    substitution), "val", "unit"} (sym = description = part = part = value, one line per
     variable, Viraj 2026-12-16) or {"text"}; markup with <sub>/<sup>."""
     from scd.core.symbols import describe
     rs, ls = rec.syms()
     syms = symbols_of(rec) | {t for t in (rs + " " + ls).split() if t not in WORDS}
     rows = []
     stepsyms = {s.sym for s in rec.steps}
+    # a value whose formula is one of the record's formula lines ("Kv = ...") carries it on its own row (v0.17)
+    flines = {}
+    for x in str(rec.formula or "").split(";"):
+        x = x.strip()
+        if " = " in x:
+            flines.setdefault(x.split(" = ", 1)[0].strip(), x.split(" = ", 1)[1].strip())
     for k, (v, u) in rec.values.items():
         if k not in stepsyms:
+            fx = [fml(flines[k], syms)] if k in flines and k != rs else []
             rows.append({"sym": sub(esc(k), syms | _own(k)), "desc": esc(describe(k, module)),
-                         "parts": [f"{num(v, u)} {unit(u)}".strip()]})
+                         "parts": [f"{num(v, u)} {unit(u)}".strip()], "fx": fx, "val": num(v, u), "unit": unit(u)})
     for st in rec.steps:
         if st.text:
             t = st.text
@@ -132,8 +140,10 @@ def sample(rec, module: str = "") -> list[dict]:
             parts.append(fml(st.subst, syms))
         if st.value is not None:
             parts.append(f"<b>{num(st.value, st.unit)}</b> {unit(st.unit)}".strip())
+        fx = [p for p in parts[:-1 if st.value is not None else None] if p]
         rows.append({"sym": sub(esc(st.sym), syms | _own(st.sym)), "desc": esc(st.desc or describe(st.sym, module)),
-                     "parts": [p for p in parts if p]})
+                     "parts": [p for p in parts if p], "fx": fx,
+                     "val": num(st.value, st.unit) if st.value is not None else "", "unit": unit(st.unit) if st.value is not None else ""})
     if not rec.steps and rs not in rec.values and not (rec.limit is None and rs in WORDS | {"Result"}):
         first = str(rec.formula or "").split(";")[0].strip()
         for line in str(rec.formula or "").split(";"):
@@ -143,7 +153,8 @@ def sample(rec, module: str = "") -> list[dict]:
         first = re.split(r",\s+[^\s,=]+ =", first.split("≤")[0].split("≥")[0])[0].strip()
         parts = [fml(_rhs(rs, first), syms)] if first.startswith(rs + " =") else []
         rows.append({"sym": sub(esc(rs), syms | {rs}), "desc": esc(describe(rs, module)),
-                     "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})
+                     "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()], "fx": parts,
+                     "val": num(rec.result), "unit": unit(rec.unit)})
     if rec.limit is not None:
         ok = rec.result <= rec.limit
         verdict = rec.verdict.value

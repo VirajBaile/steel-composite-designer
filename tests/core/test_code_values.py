@@ -45,3 +45,13 @@ def test_only_table_values_where_the_code_gives_one():
     assert max(v for v, _ in PICKS["stud_height"]["options"]) == 100.0
     cats = [v for v, _ in PICKS["detail_flange"]["options"]]
     assert 67.0 in cats and 27.0 in cats and 74.0 not in cats
+
+
+def test_worked_rows_carry_their_own_formula_value_and_unit():
+    """v0.17 Excel columns: description | symbol | = | formula | value | unit."""
+    from scd.core import symfmt
+    from scd.modules.checks.runner import run_checks
+    from scd.project.model import Project
+    rec = next(r for r in run_checks(Project.default()).results["uls_shear"]["End span"] if r.key == "shear_buckling")
+    kv = next(r for r in symfmt.sample(rec, "uls_shear") if r.get("sym") == "K<sub>v</sub>")
+    assert kv["fx"] and kv["fx"][0].startswith("5.35") and kv["val"] and kv["unit"] == ""

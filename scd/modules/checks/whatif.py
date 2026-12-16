@@ -179,3 +179,15 @@ def apply(project, module: str, location: str, option_id: str) -> bool:
             mut(project)
             return True
     return False
+
+
+def apply_all(project, module: str, location: str) -> list[str]:
+    """Apply every listed change at once (Viraj v0.17). Options on the same input (ids that
+    share the part before '+', e.g. bot_t+5 / bot_t+10) are alternatives: only the larger,
+    listed last, is applied. Returns the option ids applied."""
+    chosen: dict[str, tuple[str, Callable]] = {}
+    for oid, _, mut in candidates(project, module, location):
+        chosen[oid.split("+")[0]] = (oid, mut)        # later (larger) step replaces the earlier one
+    for _, mut in chosen.values():
+        mut(project)
+    return [oid for oid, _ in chosen.values()]

@@ -908,7 +908,7 @@ function pCheckModule(mk) {
   }).join('')}</div>`;
   const one = [S.chkLoc];      // one location at a time (Viraj, v0.11)
   const groups = critGroups(by, one);
-  const body = groups.map((g, k) => critHtml(`${m.number}.${k + 1}`, g, one)).join('') || '<div class="mut">No checks.</div>';
+  const body = stagedBody(mk, m.number, groups, one) || '<div class="mut">No checks.</div>';
   return head(MODULE_ICON[mk] || 'check', title, CHK_SUB[mk] || '', chips) + v3dCard(mk)
     + `<div class="card sp"><div class="locbar">Design of <b>${esc(S.chkLoc)}</b>${locs.length > 1 ? ' <span class="mut">· pick another location above</span>' : ''}${LOC_APPLIES[mk] ? ` <span class="mut">· this check runs at ${LOC_APPLIES[mk]} (set the location type on the Forces page)</span>` : ''}</div>${body}</div>`;
 }
@@ -925,21 +925,55 @@ function critGroups(by, locs) {
   });
   return order.map((k) => map[k]);
 }
+/* Design-note flow (Viraj's Excel sheet 6A, v0.17): the construction stage on the bare steel girder first, then the
+   service stage on the composite section, each a numbered heading with its clauses on the right. */
+const STAGES = {
+  uls_flexure: [
+    ['Construction stage: bare steel girder', 'IRC:24-2010 cl. 509.2, 509.3; IRC:22-2015 cl. 603.3.3.1',
+      'The steel girder alone carries its self weight, the wet concrete and the construction load. The compression flange is held only at the cross frames, so lateral torsional buckling governs.',
+      ['steel_md', 'ltb_mcr', 'ltb_md', 'flex_construction']],
+    ['Service stage: composite section', 'IRC:22-2015 cl. 603.3.3.3, Annex I',
+      'Once the slab has hardened the composite section carries the full ULS moment, with the plastic moment of Annex I.',
+      ['plastic_mp', 'hybrid_rh', 'shear_connection', 'flex_uls', 'flex_seismic']]],
+  uls_shear: [
+    ['Design shear strength of the web, V<sub>d</sub>', 'IRC:24-2010 cl. 509.4; IRC:22-2015 cl. 603.3.3.2',
+      'V<sub>d</sub> = V<sub>n</sub> / γ<sub>m0</sub>, where the nominal strength V<sub>n</sub> is governed by either 1) plastic shear resistance or 2) shear buckling resistance. The steel web carries all the shear in both stages.',
+      ['shear_plastic', 'shear_buckling', 'shear_tension_field', 'shear_vd', 'shear_end_panel']],
+    ['Construction stage: bare steel girder', 'IRC:24-2010 cl. 509.4', '', ['shear_construction']],
+    ['Service stage: composite section', 'IRC:22-2015 cl. 603.3.3.2', '', ['shear_uls', 'shear_seismic']]],
+};
+function stagedBody(mk, num, groups, one) {
+  const keyOf = (g) => { const r = Object.values(g)[0]; return r && r.key; };
+  const st = STAGES[mk];
+  if (!st) return groups.map((g, k) => critHtml(`${num}.${k + 1}`, g, one)).join('');
+  const used = new Set(), out = [];
+  const stages = st.map(([t, c, intro, keys]) => [t, c, intro, groups.filter((g) => keys.includes(keyOf(g)) && !used.has(g) && used.add(g))]);
+  const rest = groups.filter((g) => !used.has(g));
+  if (rest.length) stages.push(['Other checks', '', '', rest]);
+  let n = 0;
+  stages.forEach(([t, c, intro, gs]) => {
+    if (!gs.length) return;
+    n++;
+    out.push(`<div class="stage-h"><div class="stage-t">${num}.${n} ${t}</div><div class="crit-ref">${esc(c).split('; ').join('<br>')}</div></div>${intro ? `<div class="stage-i">${intro}</div>` : ''}`);
+    gs.forEach((g, k) => out.push(critHtml(`${num}.${n}.${k + 1}`, g, one)));
+  });
+  return out.join('');
+}
 function critHtml(num, g, allLocs) {
   const locs = allLocs.filter((l) => g[l]);
   const sl = g[S.chkLoc] ? S.chkLoc : locs[locs.length - 1];
   const rec = g[sl], d = rec.desc || {}, sh = (k) => (rec.symh && rec.symh[k]) || esc(k);
   const head = `<div class="crit-h"><div><div class="crit-t">${num} ${(rec.titleh || esc(rec.title)).replace(/ \([^()]*\)$/, '')}</div>`
-    + (rec.steps && rec.steps.length ? '' : `<div class="crit-f">${(rec.flines || []).join('<br>')}</div>`)
+    + (rec.steps && rec.steps.length || (rec.sample || []).some((r) => r.fx && r.fx.length) ? '' : `<div class="crit-f">${(rec.flines || []).join('<br>')}</div>`)
     + (!(rec.sample || []).length && Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${sh(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
     + `</div><div class="crit-ref">${esc(rec.clause).split('; ').join('<br>')}</div></div>`;
+  /* one row per variable, the Excel design-note columns (Viraj v0.17): description | symbol | = | formula | value | unit */
   const rows = (rec.sample || []).map((r) => {
-    if (r.text) return `<tr><td colspan="3" class="tx">${r.text}</td></tr>`;
-    const ds = r.desc ? `<span class="dsc">${r.desc}</span>` : '', one = r.parts.join(' = ');     /* one line per variable (Viraj 2026-12-16) */
-    if ((r.desc || '').length + one.replace(/<[^>]+>/g, '').length < 130) return `<tr><td class="sy">${r.sym}</td><td class="eq">=</td><td>${ds}${ds && one ? ' = ' : ''}${one}</td></tr>`;
-    return [ds, ...r.parts].filter((p) => p).map((p, k) => `<tr><td class="sy">${k ? '' : r.sym}</td><td class="eq">=</td><td>${p}</td></tr>`).join('');
+    if (r.text) return `<tr><td colspan="6" class="tx">${r.text}</td></tr>`;
+    const fx = r.fx || r.parts.slice(0, -1), val = r.val != null ? r.val : (r.parts[r.parts.length - 1] || '');
+    return `<tr><td class="ds">${r.desc || ''}</td><td class="sy">${r.sym}</td><td class="eq">=</td><td class="fx">${fx.join(' = ')}${fx.length && val !== '' ? ' =' : ''}</td><td class="vl">${val !== '' ? `<span class="box${fx.length ? '' : ' in'}">${String(val).replace(/<\/?b>/g, '')}</span>` : ''}</td><td class="un">${r.unit || ''}</td></tr>`;
   }).join('');
-  const sample = rows ? `${locs.length > 1 ? `<div class="mut" style="margin:8px 0 2px">At ${esc(sl)}; the other locations are tabulated below.</div>` : ''}<table class="wk steps"><tbody>${rows}</tbody></table>` : '';
+  const sample = rows ? `${locs.length > 1 ? `<div class="mut" style="margin:8px 0 2px">At ${esc(sl)}; the other locations are tabulated below.</div>` : ''}<table class="wk steps xl"><tbody>${rows}</tbody></table>` : '';
   let t1 = '';
   if (rec.key === 'plastic_mp' && rec.table && rec.table.length) {
     const applies = {};
@@ -1058,7 +1092,7 @@ function fEditor(i) {
         <div class="field" style="margin:0"><label>Location type <span class="mut">decides which checks run here</span></label><div class="inp"><select data-floc="kind">${[['', 'From the name (' + LOC_ROLE[locRole(l)] + ')'], ['end', 'End / support'], ['mid', 'Mid span'], ['splice', 'Splice'], ['other', 'Other']].map(([k, t]) => `<option value="${k}"${k === (l.kind || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
         <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
         <span class="grow"></span><button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template</button><button class="tbtn" data-cmd="fImport">${icon('import', 16)} Import from Excel</button><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
-      <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · used to split My between steel, long-term and short-term sections</span></h2>${perm}</div>
+      <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · needed for the SLS stresses (IRC:22 cl. 604.3) and Semi-Compact ULS: splits My between the steel, long-term and short-term sections</span></h2>${perm}</div>
       <div class="card"><h2>${icon('forces', 18)} Load combinations <span class="hint">paste straight from Excel or your software's table: click the first cell, Ctrl+V</span></h2>
         <table class="tbl ftbl"><thead>${hdr}</thead>${blocks}</table></div>`;
 }
@@ -1399,7 +1433,19 @@ function designPanel(mk) {
   const ck = S.st.results && S.st.results.checks;
   if (!S.chkLoc) { const f = S.st.project.forces; S.chkLoc = f && f.locations[0] ? f.locations[0].name : ''; }
   const loc = S.chkLoc;
-  let h = `<div class="ptitle">Design · ${esc(loc || '')}</div><div class="insp dpanel">`;
+  let pin = '', h = `<div class="ptitle">Design · ${esc(loc || '')}</div><div class="insp dpanel">`;
+  // the girder section used here, editable; pinned at the top while the rest scrolls (Viraj v0.17)
+  const sn = locSection(loc);
+  if (GIRDER_MODS.includes(mk) && sn && S.st.project.sections[sn]) {
+    const g = S.st.project.sections[sn];
+    const usedAt = (S.st.project.forces.locations || []).filter((l) => l.section === sn).map((l) => l.name);
+    const pl = (side) => g[side].map((p, i) => `<div class="rrow"><span>${side === 'top' ? 'Top' : 'Bottom'} flange${g[side].length > 1 ? ' ' + (i + 1) : ''}</span><input type="number" step="any" data-rpl="${side}.${i}.b" value="${p.b}"><span>×</span><input type="number" step="any" data-rpl="${side}.${i}.t" value="${p.t}"></div>`).join('');
+    pin = `<div class="rpin"><div class="dvhead">Girder section “${esc(sn)}” <span class="mut">(also used at ${usedAt.filter((x) => x !== loc).map(esc).join(', ') || 'no other location'})</span></div>
+      <div id="rsecSk" class="rsk">${SK.girder(g, {deck: S.st.deck, width: 340, height: 200})}</div>
+      <div class="redit"><div class="rhd"><span></span><span>width b</span><span></span><span>thick t</span></div>${pl('top')}
+      <div class="rrow"><span>Web</span><input type="number" step="any" data-rweb="web_d" value="${g.web_d}"><span>×</span><input type="number" step="any" data-rweb="web_t" value="${g.web_t}"></div>${pl('bottom')}</div>
+      <div id="rsecMsg" class="cap2"></div></div>`;
+  }
   // status of this module at this location
   const rows = ck ? (ck.results[mk] || {})[loc] || [] : [];
   const judged = rows.filter((r) => r.limit != null || r.verdict === 'NOT OK' || r.verdict === 'WARNING');
@@ -1412,7 +1458,7 @@ function designPanel(mk) {
       h += `<div class="why"><div class="wh">Why it fails</div>` + bad.map((r) => `<p><b>${r.titleh || esc(r.title)}.</b> ${esc(r.why || '')}</p>`).join('') + '</div>';
       const opts = ((ck.whatif || {})[mk] || {})[loc] || [];
       const anyPass = opts.some((o) => o.passes);
-      h += `<div class="fix"><div class="wh">${opts.length && !anyPass ? 'Single changes tried: none passes on its own' : 'What would make it pass'}</div>`
+      h += `<div class="fix"><div class="wh">${opts.length && !anyPass ? 'Single changes tried: none passes on its own' : 'What would make it pass'}${opts.length > 1 ? '<button class="tbtn" data-applyall title="Apply every change below at once (the larger step where two change the same input), then run again">Apply all</button>' : ''}</div>`
         + (opts.length && !anyPass ? '<div class="mut">Each change below helps but is not enough alone; combine them (for example a wider and thicker top flange with closer bracing) or prop the girder during the pour.</div>' : '')
         + (opts.length ? opts.map((o) => `<div class="fo">
         <span class="t">${esc(o.label)}<span class="c">${o.check_ratio != null ? `this check ${o.check_ratio.toFixed(2)}, ` : ''}module worst ${o.ratio.toFixed(2)}${o.other_change > 0 ? ` · <b class="bad">${o.other_change} new failure${o.other_change > 1 ? 's' : ''} elsewhere</b>` : o.other_change < 0 ? ` · also fixes ${-o.other_change} failure${o.other_change < -1 ? 's' : ''} elsewhere` : ''}</span></span>
@@ -1427,20 +1473,9 @@ function designPanel(mk) {
       h += `<div class="elsewhere"><b>Elsewhere ${other.length} check${other.length > 1 ? 's fail' : ' fails'}:</b> ` + other.map((x) => `<a data-go="chk:${x.module}" data-loc="${esc(x.location)}">${esc(nm(x.module))} at ${esc(x.location)} (${(x.utilisation || 0).toFixed(2)})</a>`).join(', ') + '</div>';
     }
   } else h += '<div class="mut" style="padding:6px 2px">Press Run to see the ratios.</div>';
-  // the girder section used here, editable
-  const sn = locSection(loc);
-  if (GIRDER_MODS.includes(mk) && sn && S.st.project.sections[sn]) {
-    const g = S.st.project.sections[sn];
-    const usedAt = (S.st.project.forces.locations || []).filter((l) => l.section === sn).map((l) => l.name);
-    const pl = (side) => g[side].map((p, i) => `<div class="rrow"><span>${side === 'top' ? 'Top' : 'Bottom'} flange${g[side].length > 1 ? ' ' + (i + 1) : ''}</span><input type="number" step="any" data-rpl="${side}.${i}.b" value="${p.b}"><span>×</span><input type="number" step="any" data-rpl="${side}.${i}.t" value="${p.t}"></div>`).join('');
-    h += `<div class="dvhead">Girder section “${esc(sn)}” <span class="mut">(also used at ${usedAt.filter((x) => x !== loc).map(esc).join(', ') || 'no other location'})</span></div>
-      <div id="rsecSk" class="rsk">${SK.girder(g, {deck: S.st.deck, width: 380, height: 300})}</div>
-      <div class="redit"><div class="rhd"><span></span><span>width b</span><span></span><span>thick t</span></div>${pl('top')}
-      <div class="rrow"><span>Web</span><input type="number" step="any" data-rweb="web_d" value="${g.web_d}"><span>×</span><input type="number" step="any" data-rweb="web_t" value="${g.web_t}"></div>${pl('bottom')}</div>
-      <div id="rsecMsg" class="cap2"></div>`;
-  }
   // the component inputs (levers) with sketch
   h += compInputs(mk);
+  if (pin) h = h.replace('<div class="insp dpanel">', '<div class="insp dpanel">' + pin);
   h += `<button class="tbtn run wide" data-cmd="run">▶&nbsp; Run and recheck</button></div>`;
   return h;
 }
@@ -1455,7 +1490,7 @@ async function pushRightSection() {
   const r = await api('set_section', {name: sn, girder: g});
   if (r.errors.length) { $('#rsecMsg').innerHTML = `<span class="bad">${esc(r.errors[0])}</span>`; return; }
   S.st.project.sections[sn] = g;
-  $('#rsecSk').innerHTML = SK.girder(g, {deck: S.st.deck, width: 380, height: 300});
+  $('#rsecSk').innerHTML = SK.girder(g, {deck: S.st.deck, width: 340, height: 200});
   markStale();
   $('#rsecMsg').innerHTML = `Section “${esc(sn)}” changed: ${r.preview && r.preview.class ? 'class ' + esc(r.preview.class) + ', ' : ''}press Run to recheck.`;
   renderChrome();
@@ -1465,6 +1500,12 @@ function bindRight() {
   c.querySelectorAll('[data-apply]').forEach((el) => el.onclick = async () => {
     const mk = S.page.slice(4), r = await api('apply_option', {module: mk, location: S.chkLoc, option: el.dataset.apply});
     if (r.errors && r.errors.length) { toast(esc(r.errors[0]), 'bad'); return; }
+    await refresh(); page(); await CMD.run();
+  });
+  c.querySelectorAll('[data-applyall]').forEach((el) => el.onclick = async () => {
+    const r = await api('apply_all_options', {module: S.page.slice(4), location: S.chkLoc});
+    if (r.errors && r.errors.length) { toast(esc(r.errors[0]), 'bad'); return; }
+    toast(`${r.applied.length} changes applied. Running again…`);
     await refresh(); page(); await CMD.run();
   });
   c.querySelectorAll('[data-loc]').forEach((el) => el.addEventListener('click', () => { S.chkLoc = el.dataset.loc; }, true));
