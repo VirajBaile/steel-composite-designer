@@ -1,0 +1,1964 @@
+{
+ "about": "Curated layer of the IRC code knowledge graph: summaries, formulas, values, rules and module links checked against the code text. Merged on top of data/extracted/*.json by scd/knowledge/graph.py.",
+ "verification_levels": {
+  "text": "Checked against the code text in the book bank",
+  "via IRC:SP:120": "IRC:22 clause confirmed through IRC:SP:120, which quotes it (IRC:22-2015 text not in the book bank)",
+  "unverified": "Not in the book bank copy: confirm against the code before relying on it"
+ },
+ "codes": [
+  {
+   "id": "code:IRC22",
+   "code": "IRC:22-2015",
+   "kind": "code",
+   "title": "Standard Specifications and Code of Practice for Road Bridges, Section VI: Composite Construction (Limit States Design), Third Revision",
+   "role": "Primary code for steel-concrete composite girders (I-girders). Excludes box girders, which go to IRC:SP:143.",
+   "in_book_bank": "Amendments only (scanned, no text)",
+   "verified": "via IRC:SP:120"
+  },
+  {
+   "id": "code:SP120",
+   "code": "IRC:SP:120-2018",
+   "kind": "code",
+   "title": "Explanatory Handbook to IRC:22-2015",
+   "role": "Clause-by-clause commentary on IRC:22 (C.x.y explains IRC:22 cl. 60x.y) and the worked example of Appendix IV the app is validated against.",
+   "in_book_bank": "Yes (text)",
+   "verified": "text"
+  },
+  {
+   "id": "code:IRC24",
+   "code": "IRC:24-2010",
+   "kind": "code",
+   "title": "Standard Specifications and Code of Practice for Road Bridges, Steel Road Bridges (Limit State Method), Third Revision",
+   "role": "Steel design: classification, bending, shear, LTB, stiffeners, welds, bolts, fatigue. Called up by IRC:22 and IRC:SP:143.",
+   "in_book_bank": "Yes (text)",
+   "verified": "text"
+  },
+  {
+   "id": "code:IRC112",
+   "code": "IRC:112-2020",
+   "kind": "code",
+   "title": "Code of Practice for Concrete Road Bridges",
+   "role": "Concrete material properties and stress limits used by IRC:22 (rectangular stress block, Table 6.5, cl. 12.2.1).",
+   "in_book_bank": "On Viraj's PC only (not in the shared copy)",
+   "verified": "unverified"
+  },
+  {
+   "id": "code:SP143",
+   "code": "IRC:SP:143-2024",
+   "kind": "code",
+   "title": "Guidelines on Steel Concrete Composite Box Girder Superstructure for Road Bridges",
+   "role": "Governs steel tub and box girders; delegates most checks to IRC:22, IRC:24, IRC:112 and IRC:6.",
+   "in_book_bank": "Yes (OCR text, some noise)",
+   "verified": "text"
+  },
+  {
+   "id": "code:IRC6",
+   "code": "IRC:6-2017",
+   "kind": "code",
+   "title": "Standard Specifications and Code of Practice for Road Bridges, Section II: Loads and Load Combinations",
+   "role": "Loads, load factors, combinations, wind and seismic. External: not in the book bank.",
+   "in_book_bank": "No",
+   "verified": "unverified",
+   "external": true
+  },
+  {
+   "id": "code:IS2062",
+   "code": "IS 2062:2011",
+   "kind": "code",
+   "title": "Hot Rolled Medium and High Tensile Structural Steel",
+   "role": "Steel grades, fy by thickness, fu.",
+   "in_book_bank": "Yes",
+   "verified": "text",
+   "external": true
+  },
+  {
+   "id": "code:IS800",
+   "code": "IS 800:2007",
+   "kind": "code",
+   "title": "General Construction in Steel",
+   "role": "HSFG slip resistance used by the splice module. External: not in the book bank.",
+   "in_book_bank": "No",
+   "verified": "unverified",
+   "external": true
+  }
+ ],
+ "modules": [
+  {
+   "id": "mod:design_data",
+   "kind": "module",
+   "key": "design_data",
+   "number": 1,
+   "title": "Design Data",
+   "package": "scd.modules.design_data",
+   "focus": true
+  },
+  {
+   "id": "mod:section_properties",
+   "kind": "module",
+   "key": "section_properties",
+   "number": 2,
+   "title": "Section Properties and Classification",
+   "package": "scd.modules.section_properties",
+   "focus": true
+  },
+  {
+   "id": "mod:forces",
+   "kind": "module",
+   "key": "forces",
+   "number": 3,
+   "title": "Design Forces",
+   "package": "scd.modules.forces",
+   "focus": true
+  },
+  {
+   "id": "mod:uls_flexure",
+   "kind": "module",
+   "key": "uls_flexure",
+   "number": 4,
+   "title": "ULS Flexure",
+   "package": "scd.modules.checks.uls",
+   "focus": true
+  },
+  {
+   "id": "mod:uls_shear",
+   "kind": "module",
+   "key": "uls_shear",
+   "number": 5,
+   "title": "ULS Shear",
+   "package": "scd.modules.checks.uls",
+   "focus": true
+  },
+  {
+   "id": "mod:sls",
+   "kind": "module",
+   "key": "sls",
+   "number": 6,
+   "title": "SLS Stresses and Deflection",
+   "package": "scd.modules.checks.sls",
+   "focus": false
+  },
+  {
+   "id": "mod:fatigue",
+   "kind": "module",
+   "key": "fatigue",
+   "number": 7,
+   "title": "Fatigue",
+   "package": "scd.modules.checks.fatigue",
+   "focus": false
+  },
+  {
+   "id": "mod:shear_studs",
+   "kind": "module",
+   "key": "shear_studs",
+   "number": 8,
+   "title": "Shear Connectors",
+   "package": "scd.modules.checks.connectors",
+   "focus": false
+  },
+  {
+   "id": "mod:stiffeners",
+   "kind": "module",
+   "key": "stiffeners",
+   "number": 9,
+   "title": "Web Stiffeners",
+   "package": "scd.modules.checks.stiffeners",
+   "focus": false
+  },
+  {
+   "id": "mod:welds",
+   "kind": "module",
+   "key": "welds",
+   "number": 10,
+   "title": "Web-Flange Welds",
+   "package": "scd.modules.checks.welds",
+   "focus": false
+  },
+  {
+   "id": "mod:splice",
+   "kind": "module",
+   "key": "splice",
+   "number": 11,
+   "title": "Splices",
+   "package": "scd.modules.checks.splice",
+   "focus": false
+  },
+  {
+   "id": "mod:tension_flange",
+   "kind": "module",
+   "key": "tension_flange",
+   "number": 12,
+   "title": "Tension Flange at Splice",
+   "package": "scd.modules.checks.tension_flange",
+   "focus": false
+  },
+  {
+   "id": "mod:cross_girder",
+   "kind": "module",
+   "key": "cross_girder",
+   "number": 13,
+   "title": "End Cross Girder",
+   "package": "scd.modules.checks.cross_girder",
+   "focus": false
+  },
+  {
+   "id": "mod:bracing",
+   "kind": "module",
+   "key": "bracing",
+   "number": 14,
+   "title": "Cross Frame Bracing",
+   "package": "scd.modules.checks.bracing",
+   "focus": false
+  },
+  {
+   "id": "mod:seismic_stopper",
+   "kind": "module",
+   "key": "seismic_stopper",
+   "number": 15,
+   "title": "Seismic Stoppers",
+   "package": "scd.modules.checks.stopper",
+   "focus": false
+  }
+ ],
+ "nodes": [
+  {
+   "summary": "Partial safety factors for materials (Table 1): γm0 = 1.10 yield, γm1 = 1.25 ultimate, γs = 1.15 rebar, γv = 1.25 connectors, γmb = 1.25 bolts, γmw = 1.25 shop / 1.50 site welds, γc = 1.50 basic and seismic, 1.20 accidental.",
+   "values": {
+    "gamma_m0": 1.1,
+    "gamma_m1": 1.25,
+    "gamma_s": 1.15,
+    "gamma_v": 1.25,
+    "gamma_mb": 1.25,
+    "gamma_mw_shop": 1.25,
+    "gamma_mw_site": 1.5,
+    "gamma_c_basic": 1.5,
+    "gamma_c_accidental": 1.2
+   },
+   "modules": [
+    "design_data",
+    "uls_flexure",
+    "uls_shear"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 C.2.3.4, Table 2.2 (= IRC:22 Table 1), p.14",
+   "id": "IRC22:601.4"
+  },
+  {
+   "kind": "table",
+   "title": "Partial safety factors for materials",
+   "parent": "IRC22:601.4",
+   "modules": [
+    "design_data"
+   ],
+   "verified": "via IRC:SP:120",
+   "summary": "Material factors γm for ULS. Reproduced in IRC:SP:120 as Table 2.2.",
+   "id": "IRC22:Table 1"
+  },
+  {
+   "same_as": "IRC22:Table 1",
+   "id": "SP120:Table 2.2"
+  },
+  {
+   "summary": "Design strength = characteristic strength / γm. Table 1 gives γm0 = 1.10 (yielding, buckling), γm1 = 1.25 (ultimate), γmb, γmw, γmf.",
+   "modules": [
+    "design_data",
+    "uls_flexure",
+    "uls_shear",
+    "splice"
+   ],
+   "verified": "text",
+   "id": "IRC24:503.4"
+  },
+  {
+   "summary": "Effective width of the slab, simply supported girder. Inner girder: beff = L0/4 ≤ (B1 + B2)/2 (= B for equal spacing). Outer girder: beff = L0/8 + X ≤ B1/2 + X, with X = min(B0, L0/8).",
+   "formulas": [
+    {
+     "id": "f:beff_inner",
+     "expr": "beff = min(L0/4, (B1 + B2)/2)",
+     "symbols": [
+      "L0",
+      "B1",
+      "B2",
+      "beff"
+     ],
+     "name": "Effective width, inner girder (Eqn 3.2/3.3)"
+    },
+    {
+     "id": "f:beff_outer",
+     "expr": "beff = min(L0/8, B1/2) + min(B0, L0/8)",
+     "symbols": [
+      "L0",
+      "B1",
+      "B0",
+      "beff"
+     ],
+     "name": "Effective width, outer girder"
+    }
+   ],
+   "modules": [
+    "design_data",
+    "section_properties"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 C.3.2.1, p.19",
+   "id": "IRC22:603.2.1"
+  },
+  {
+   "summary": "Continuous girders: same rule as 603.2.1 with L0 taken per Fig. 3.4 (end span, interior span, over supports).",
+   "modules": [
+    "design_data"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.2.2"
+  },
+  {
+   "summary": "Stresses and deflections worked out stage by stage (steel alone, long-term composite, short-term composite) with the relevant modular ratio m, then added. Long-term m allows for creep and shrinkage.",
+   "formulas": [
+    {
+     "id": "f:m_short",
+     "expr": "m = Es/Ec' ≥ 7.5 (short term)",
+     "symbols": [
+      "m",
+      "Es",
+      "Ec"
+     ],
+     "name": "Short-term modular ratio"
+    },
+    {
+     "id": "f:m_long",
+     "expr": "m_long = m/kc, kc = 0.5",
+     "symbols": [
+      "m",
+      "kc"
+     ],
+     "name": "Long-term modular ratio"
+    }
+   ],
+   "modules": [
+    "design_data",
+    "section_properties",
+    "forces",
+    "sls"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 C.4.3, p.24",
+   "id": "IRC22:604.3"
+  },
+  {
+   "kind": "table",
+   "code": "IS 2062:2011",
+   "number": "Table 2",
+   "title": "Mechanical properties of structural steel",
+   "summary": "fy by grade and plate thickness band (<20, 20-40, >40 mm) and fu. Each plate uses its own fy.",
+   "modules": [
+    "design_data",
+    "section_properties"
+   ],
+   "verified": "text",
+   "id": "IS2062:Table 2"
+  },
+  {
+   "summary": "Physical properties of all steel grades: E = 2.0 × 10⁵ MPa, G = 0.769 × 10⁵ MPa, μ = 0.3, α = 12 × 10⁻⁶ /°C, unit mass 7850 kg/m³.",
+   "values": {
+    "E": 200000,
+    "G": 76900,
+    "mu": 0.3,
+    "alpha": 1.2e-05,
+    "density": 7850
+   },
+   "modules": [
+    "design_data"
+   ],
+   "verified": "text",
+   "id": "IRC24:502.2.2.1"
+  },
+  {
+   "summary": "Design strength of a shop fillet weld fwd = fu/(√3 γmw).",
+   "formulas": [
+    {
+     "id": "f:fwd",
+     "expr": "fwd = fu / (√3 · γmw)",
+     "symbols": [
+      "fwd",
+      "fu",
+      "γmw"
+     ]
+    }
+   ],
+   "modules": [
+    "design_data",
+    "welds"
+   ],
+   "verified": "text",
+   "id": "IRC24:512.4.5.1.1"
+  },
+  {
+   "kind": "table",
+   "code": "IRC:112-2020",
+   "number": "Table 6.5",
+   "title": "Strength and deformation characteristics of concrete",
+   "summary": "fck, fctm, Ecm by grade (M15 to M90). The app reads fck, fctm and Ecm from it.",
+   "modules": [
+    "design_data"
+   ],
+   "verified": "unverified",
+   "todo": "Confirm values against the IRC:112 copy on Viraj's PC.",
+   "id": "IRC112:Table 6.5"
+  },
+  {
+   "kind": "clause",
+   "code": "IRC:112-2020",
+   "number": "6.4.2.8",
+   "title": "Rectangular stress block (stress-strain relation for section design)",
+   "summary": "Rectangular block of depth λ·xu and intensity η·αcc·fck/γc; λ = 0.8, η = 1.0 for fck ≤ 60 MPa. IRC:22 Annex I adopts it for Mp.",
+   "values": {
+    "lambda": 0.8,
+    "eta": 1.0,
+    "alpha_cc": 0.67,
+    "eps_cu3": 0.0035
+   },
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "unverified",
+   "todo": "Clause number and values recalled from IRC:112; confirm against the code.",
+   "id": "IRC112:6.4.2.8"
+  },
+  {
+   "kind": "clause",
+   "code": "IRC:112-2020",
+   "number": "12.2.1",
+   "title": "Stress limitation: compressive stress in concrete",
+   "summary": "Compressive stress ≤ 0.48 fck under the rare combination and ≤ 0.36 fck under quasi-permanent loads.",
+   "values": {
+    "rare": 0.48,
+    "quasi_permanent": 0.36
+   },
+   "modules": [
+    "sls"
+   ],
+   "verified": "unverified",
+   "todo": "Clause cited in the app as checked on the device copy (p.100); confirm.",
+   "id": "IRC112:12.2.1"
+  },
+  {
+   "summary": "General conditions of design for ULS: composite section for positive moment = steel + transformed effective slab; sections classified per 603.1.1 to 603.1.4.",
+   "modules": [
+    "section_properties",
+    "forces"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.1"
+  },
+  {
+   "summary": "Section classes 1 Plastic, 2 Compact, 3 Semi-compact, 4 Slender, from moment-rotation behaviour (Fig. 3.1 of SP:120).",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.1.1"
+  },
+  {
+   "summary": "(1) A steel compression flange restrained by the slab through connectors spaced to 606.9 may be taken as Class 1. (2) Other flanges and webs in compression: width-to-thickness ratios per Fig. 5 and Table 2. (3) Class 3 web + Class 1/2 flanges may be treated as an effective Class 2 section (Fig. 4a). (4) Slender webs: effective section per Fig. 4b.",
+   "rules": [
+    {
+     "id": "r:flange_class1",
+     "if": "compression flange connected to the slab with connector spacing per 606.9",
+     "then": "flange is Class 1"
+    },
+    {
+     "id": "r:web_class3_eff",
+     "if": "web Class 3 and flanges Class 1 or 2",
+     "then": "treat as effective Class 2 section, Fig. 4a"
+    },
+    {
+     "id": "r:web_slender",
+     "if": "web Class 4",
+     "then": "remove the ineffective web width per Fig. 4b; section is then Semi-compact"
+    }
+   ],
+   "modules": [
+    "section_properties",
+    "shear_studs"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 C.3.1.3, pp.17-18",
+   "id": "IRC22:603.1.3"
+  },
+  {
+   "summary": "Types of elements: internal, outstand, tapered; dimensions per Fig. 5 and limits per Table 2.",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.1.4"
+  },
+  {
+   "kind": "table",
+   "title": "Limiting width-to-thickness ratios (composite sections)",
+   "parent": "IRC22:603.1.3",
+   "summary": "Class limits for flange outstands and webs of composite girders, with element dimensions per Fig. 5. Values not reproduced here: IRC:22 is not in the book bank; the app uses IRC:24 Table 2 for the steel stage.",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "via IRC:SP:120",
+   "todo": "Add the limit values once the IRC:22-2015 text is available.",
+   "id": "IRC22:Table 2"
+  },
+  {
+   "kind": "figure",
+   "title": "Effective width of slender web",
+   "parent": "IRC22:603.1.3",
+   "summary": "Compression zone of a slender web keeps 0.4·dc next to the compression flange and 0.6·dc next to the neutral axis; the rest is removed.",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 Annexure 2, p.94",
+   "id": "IRC22:Fig. 4b"
+  },
+  {
+   "kind": "figure",
+   "title": "Dimensions of elements for classification",
+   "parent": "IRC22:603.1.4",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:Fig. 5"
+  },
+  {
+   "title": "Calculation of effective width of web",
+   "summary": "Worked example: ineffective web = d − web limit at Class 3; dc = yt − ineffective − tf; ineffective zone starts 0.4·dc below the top of the web.",
+   "formulas": [
+    {
+     "id": "f:web_ineff",
+     "expr": "ineffective width = d_c,gross − 126 ε tw/(1+r1) limit (Class 3)",
+     "symbols": [
+      "d",
+      "tw",
+      "ε"
+     ],
+     "name": "Ineffective part of a slender web"
+    },
+    {
+     "id": "f:web_dc",
+     "expr": "dc = yt − ineffective − tf ; start = 0.4 dc from top of web",
+     "symbols": [
+      "dc",
+      "yt",
+      "tf"
+     ],
+     "name": "Position of the removed zone"
+    }
+   ],
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "text",
+   "id": "SP120:Annex 2"
+  },
+  {
+   "summary": "Classification of cross-sections: Class 1 Plastic, 2 Compact, 3 Semi-compact, 4 Slender; section takes the class of its least favourable element. Class 4: deduct the width in excess of the Class 3 limit.",
+   "modules": [
+    "section_properties",
+    "cross_girder"
+   ],
+   "verified": "text",
+   "id": "IRC24:503.7"
+  },
+  {
+   "summary": "Limiting width-to-thickness ratios, ε = √(250/fy). Welded outstand of compression flange b/tf: 8.4ε / 9.4ε / 13.6ε (rolled 9.4ε / 10.5ε / 15.7ε). Internal flange element in bending 29.3ε / 33.5ε / 42ε. Web, NA at mid-depth d/tw: 84ε / 105ε / 126ε; generally 84ε/(1+r1), 105ε/(1+1.5r1) (r1 > 0), 126ε/(1+2r2), each ≥ 42ε.",
+   "values": {
+    "outstand_welded": [
+     8.4,
+     9.4,
+     13.6
+    ],
+    "outstand_rolled": [
+     9.4,
+     10.5,
+     15.7
+    ],
+    "internal_flange_bending": [
+     29.3,
+     33.5,
+     42.0
+    ],
+    "web_na_mid": [
+     84,
+     105,
+     126
+    ],
+    "web_axial_class3": 42,
+    "shear_buckling_check": 67
+   },
+   "formulas": [
+    {
+     "id": "f:eps",
+     "expr": "ε = √(250/fy)",
+     "symbols": [
+      "ε",
+      "fy"
+     ],
+     "name": "Yield stress ratio"
+    },
+    {
+     "id": "f:web_c1",
+     "expr": "d/tw ≤ 84ε/(1 + r1) ≥ 42ε",
+     "symbols": [
+      "d",
+      "tw",
+      "ε",
+      "r1"
+     ],
+     "name": "Web, Class 1 limit"
+    },
+    {
+     "id": "f:web_c2",
+     "expr": "d/tw ≤ 105ε/(1 + 1.5 r1) ≥ 42ε  (r1 > 0); 105ε/(1 + r1) (r1 < 0)",
+     "symbols": [
+      "d",
+      "tw",
+      "ε",
+      "r1"
+     ],
+     "name": "Web, Class 2 limit"
+    },
+    {
+     "id": "f:web_c3",
+     "expr": "d/tw ≤ 126ε/(1 + 2 r2) ≥ 42ε",
+     "symbols": [
+      "d",
+      "tw",
+      "ε",
+      "r2"
+     ],
+     "name": "Web, Class 3 limit"
+    }
+   ],
+   "modules": [
+    "section_properties",
+    "cross_girder"
+   ],
+   "verified": "text",
+   "id": "IRC24:Table 2"
+  },
+  {
+   "summary": "Geometrical properties of gross and effective cross-sections.",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "text",
+   "id": "IRC24:503.6"
+  },
+  {
+   "summary": "Shear lag in steel flanges may be ignored when outstand b0 ≤ L0/20 and internal bi ≤ L0/10.",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.2.1.5"
+  },
+  {
+   "summary": "Analysis of structures: elastic global analysis (603.3.1) with section properties per stage; plastic analysis only where permitted (603.3.2).",
+   "modules": [
+    "forces"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.3"
+  },
+  {
+   "summary": "Elastic analysis: cracked / uncracked stiffness and effective width per 603.2; load history by stage.",
+   "modules": [
+    "forces"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.3.1"
+  },
+  {
+   "summary": "Design loads and combinations per IRC:6 (ULS basic, seismic, construction; SLS rare, frequent, quasi-permanent; fatigue).",
+   "modules": [
+    "forces"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:601.3"
+  },
+  {
+   "kind": "clause",
+   "code": "IRC:6-2017",
+   "number": "Annex B",
+   "title": "Load combinations and partial safety factors",
+   "summary": "Tables B.1 to B.4: partial factors for ULS (equilibrium, structural strength), SLS combinations and their factors. Forces are combined in the analysis model and imported per location.",
+   "modules": [
+    "forces",
+    "cross_girder",
+    "bracing",
+    "seismic_stopper"
+   ],
+   "verified": "unverified",
+   "id": "IRC6:Annex B"
+  },
+  {
+   "summary": "Grillage analysis of box girder decks: each box as a longitudinal member with torsional stiffness of the closed section; transverse members for slab and diaphragms.",
+   "modules": [
+    "forces"
+   ],
+   "verified": "text",
+   "id": "SP143:5.2"
+  },
+  {
+   "summary": "Longitudinal bending checked for construction stage (bare steel, deck wet) and service stage (composite); staged concreting needs separate analyses.",
+   "modules": [
+    "forces",
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "SP143:6.1"
+  },
+  {
+   "summary": "Design of structure: each load acts on the section existing when applied; effects added stage by stage.",
+   "modules": [
+    "uls_flexure",
+    "forces"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.3.3"
+  },
+  {
+   "summary": "Construction stage: compression flange unrestrained until the slab hardens, so check lateral torsional buckling of the bare steel girder (IRC:24 509.2.2). Continuous girders: bottom flange near supports as a cantilever to the point of inflection.",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:603.3.3.1"
+  },
+  {
+   "kind": "clause",
+   "number": "Annex I.1.1",
+   "title": "Plastic moment of resistance, full shear connection",
+   "summary": "Rectangular block in the slab: Fcc = (αcc/γc)·η·fck·beff·λ·xu at λ·xu/2 (≤ ds). Steel at fy/γm0. Three cases of the plastic neutral axis (Table I.1): in the slab, in the top flange, in the web.",
+   "formulas": [
+    {
+     "id": "f:Fcc",
+     "expr": "Fcc = (αcc/γc) · η · fck · beff · λ · xu",
+     "symbols": [
+      "Fcc",
+      "αcc",
+      "γc",
+      "η",
+      "fck",
+      "beff",
+      "λ",
+      "xu"
+     ],
+     "name": "Compressive force in the slab"
+    },
+    {
+     "id": "f:a_ratio",
+     "expr": "a = (fy/γm0) / ((αcc/γc) · η · fck)",
+     "symbols": [
+      "a",
+      "fy",
+      "γm0",
+      "αcc",
+      "γc",
+      "η",
+      "fck"
+     ],
+     "name": "Ratio of design strengths"
+    }
+   ],
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 C.I.1.1, p.47; worked example 7.2(C)",
+   "id": "IRC22:I.1.1"
+  },
+  {
+   "kind": "table",
+   "title": "Positive design bending strength of composite beams (PNA cases I, II, III)",
+   "parent": "IRC22:I.1.1",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "via IRC:SP:120",
+   "source": "IRC:SP:120 C.I.1.1 and worked example 7.2(C); expressions as transcribed in scd/modules/checks/uls.py",
+   "formulas": [
+    {
+     "id": "f:Mp_case1",
+     "expr": "xu = a As / beff ; Mp = As fy (dc + 0.5 ds − λ xu/2) / γm",
+     "symbols": [
+      "xu",
+      "a",
+      "As",
+      "beff",
+      "Mp",
+      "fy",
+      "dc",
+      "ds",
+      "λ",
+      "γm0"
+     ],
+     "name": "Case I: PNA in the slab",
+     "conditions": "a As ≤ beff ds"
+    },
+    {
+     "id": "f:Mp_case2",
+     "expr": "xu = ds + (a As − beff ds) / (2 bf a) ; Mp = fy [As {dc + 0.5 ds (1 − λ)} − bf (xu − ds) {xu + (1 − λ) ds}] / γm",
+     "symbols": [
+      "xu",
+      "ds",
+      "a",
+      "As",
+      "beff",
+      "bf",
+      "Mp",
+      "fy",
+      "dc",
+      "λ",
+      "γm0"
+     ],
+     "name": "Case II: PNA in the top flange",
+     "conditions": "beff ds < a As ≤ beff ds + 2 a Af"
+    },
+    {
+     "id": "f:Mp_case3",
+     "expr": "xu = ds + tf + {a (As − 2 Af) − beff ds} / (2 a tw) ; Mp = fy [As {dc + 0.5 ds (1 − λ)} − 2 Af {0.5 tf + (1 − λ/2) ds} − tw (xu − ds − tf) {xu + (1 − λ) ds + tf}] / γm",
+     "symbols": [
+      "xu",
+      "ds",
+      "tf",
+      "a",
+      "As",
+      "Af",
+      "beff",
+      "tw",
+      "Mp",
+      "fy",
+      "dc",
+      "λ",
+      "γm0"
+     ],
+     "name": "Case III: PNA in the web",
+     "conditions": "a As > beff ds + 2 a Af"
+    }
+   ],
+   "id": "IRC22:Table I.1"
+  },
+  {
+   "kind": "clause",
+   "number": "Annex I.1.2",
+   "title": "Bending with partial shear connection",
+   "summary": "Sc = np/nf = Fcp/Fcf = (M − Mps)/(Mp − Mps); straight-line interaction AC.",
+   "formulas": [
+    {
+     "id": "f:partial",
+     "expr": "M = Mps + Sc (Mp − Mps)",
+     "symbols": [
+      "M",
+      "Mps",
+      "Sc",
+      "Mp"
+     ]
+    }
+   ],
+   "modules": [
+    "uls_flexure",
+    "shear_studs"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:I.1.2"
+  },
+  {
+   "kind": "clause",
+   "number": "Annex I.2",
+   "title": "Composite section with semi-compact or slender steel section",
+   "summary": "Compression flange width limited to the compact limit; resistance as for compact sections on the effective section (elastic for semi-compact).",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:I.2"
+  },
+  {
+   "kind": "clause",
+   "number": "Annex I.3",
+   "title": "Moment of resistance under negative (hogging) moment",
+   "summary": "Slab in tension ignored; longitudinal reinforcement in beff counted with the steel section.",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "via IRC:SP:120",
+   "id": "IRC22:I.3"
+  },
+  {
+   "title": "Design bending strength, low shear (V ≤ 0.6 Vd)",
+   "formulas": [
+    {
+     "id": "f:Md",
+     "expr": "Md = βb · Zp · fy / γm0 ≤ 1.2 Ze fy/γm0 (simply supported)",
+     "symbols": [
+      "Md",
+      "βb",
+      "Zp",
+      "fy",
+      "γm0",
+      "Ze"
+     ],
+     "name": "Bending strength, laterally supported"
+    },
+    {
+     "id": "f:beta_b",
+     "expr": "βb = 1.0 (plastic, compact); Ze/Zp (semi-compact)",
+     "symbols": [
+      "βb",
+      "Ze",
+      "Zp"
+     ]
+    }
+   ],
+   "modules": [
+    "uls_flexure",
+    "cross_girder",
+    "seismic_stopper"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.2.1.2"
+  },
+  {
+   "title": "Design bending strength, high shear (V > 0.6 Vd)",
+   "summary": "Md = Mdv per 510.2.",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.2.1.3"
+  },
+  {
+   "summary": "Combined shear and bending. Plastic/compact: Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0, β = (2V/Vd − 1)². Semi-compact: Mdv = Ze fy/γm0.",
+   "formulas": [
+    {
+     "id": "f:Mdv",
+     "expr": "Mdv = Md − β (Md − Mfd) ≤ 1.2 Ze fy/γm0",
+     "symbols": [
+      "Mdv",
+      "Md",
+      "β",
+      "Mfd",
+      "Ze",
+      "fy",
+      "γm0"
+     ],
+     "name": "High-shear bending strength (plastic, compact)"
+    },
+    {
+     "id": "f:beta_shear",
+     "expr": "β = (2V/Vd − 1)²",
+     "symbols": [
+      "β",
+      "V",
+      "Vd"
+     ]
+    },
+    {
+     "id": "f:Mdv_sc",
+     "expr": "Mdv = Ze · fy / γm0",
+     "symbols": [
+      "Mdv",
+      "Ze",
+      "fy",
+      "γm0"
+     ],
+     "name": "Semi-compact"
+    }
+   ],
+   "modules": [
+    "uls_flexure",
+    "uls_shear"
+   ],
+   "verified": "text",
+   "id": "IRC24:510.2"
+  },
+  {
+   "summary": "Reduction of bending strength under high shear: same as IRC:24 510.2 (Mdv with β = (2V/Vd − 1)²; semi-compact Mdv = Ze fy/γm0).",
+   "modules": [
+    "uls_flexure",
+    "uls_shear"
+   ],
+   "verified": "via IRC:SP:120",
+   "same_as": "IRC24:510.2",
+   "id": "IRC22:603.3.3.3"
+  },
+  {
+   "title": "Laterally unsupported beams",
+   "summary": "No LTB check if λLT < 0.4. Otherwise Md = βb Zp fbd with fbd = χLT fy/γm0; αLT = 0.21 rolled, 0.49 welded.",
+   "formulas": [
+    {
+     "id": "f:Md_LT",
+     "expr": "Md = βb · Zp · fbd ; fbd = χLT · fy/γm0",
+     "symbols": [
+      "Md",
+      "βb",
+      "Zp",
+      "fbd",
+      "χLT",
+      "fy",
+      "γm0"
+     ],
+     "name": "LTB bending strength"
+    },
+    {
+     "id": "f:chi_LT",
+     "expr": "χLT = 1 / (φLT + √(φLT² − λLT²)) ≤ 1.0",
+     "symbols": [
+      "χLT",
+      "φLT",
+      "λLT"
+     ]
+    },
+    {
+     "id": "f:phi_LT",
+     "expr": "φLT = 0.5 [1 + αLT (λLT − 0.2) + λLT²]",
+     "symbols": [
+      "φLT",
+      "αLT",
+      "λLT"
+     ]
+    },
+    {
+     "id": "f:lambda_LT",
+     "expr": "λLT = √(βb Zp fy / Mcr) ≤ √(1.2 Ze fy / Mcr)",
+     "symbols": [
+      "λLT",
+      "βb",
+      "Zp",
+      "fy",
+      "Mcr",
+      "Ze"
+     ]
+    }
+   ],
+   "values": {
+    "alpha_LT_rolled": 0.21,
+    "alpha_LT_welded": 0.49,
+    "lambda_LT_no_check": 0.4
+   },
+   "modules": [
+    "uls_flexure",
+    "cross_girder",
+    "tension_flange"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.2.2"
+  },
+  {
+   "summary": "Elastic lateral torsional buckling moment Mcr (Annex C for general cases).",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.2.2.1"
+  },
+  {
+   "summary": "Effective length LLT for simply supported beams (Table 12): 1.0 L to 1.2 L by torsional and warping restraint at the supports; ×1.2 for destabilising load.",
+   "modules": [
+    "uls_flexure",
+    "stiffeners"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.3.1"
+  },
+  {
+   "summary": "With intermediate lateral restraints (cross frames), LLT = distance between restraints (×1.2 for destabilising load).",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.3.2"
+  },
+  {
+   "title": "Elastic lateral torsional buckling moment",
+   "formulas": [
+    {
+     "id": "f:Mcr",
+     "expr": "Mcr = c1 (π² E Iy/(K L)²) { [(K/Kw)² Iw/Iy + G It (K L)²/(π² E Iy) + (c2 yg − c3 yj)²]^0.5 − (c2 yg − c3 yj) }",
+     "symbols": [
+      "Mcr",
+      "c1",
+      "c2",
+      "c3",
+      "E",
+      "Iy",
+      "Iw",
+      "It",
+      "G",
+      "K",
+      "Kw",
+      "L",
+      "yg",
+      "yj"
+     ],
+     "name": "Elastic critical moment, cl. C1.2"
+    }
+   ],
+   "modules": [
+    "uls_flexure",
+    "cross_girder"
+   ],
+   "verified": "text",
+   "id": "IRC24:Annex C"
+  },
+  {
+   "summary": "Constants c1, c2, c3 by loading and end restraint (uniform load K = 1.0: 1.132, 0.459, 0.525).",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC24:Table C.1"
+  },
+  {
+   "summary": "Lateral torsional buckling of rectangular or trapezoidal box sections during construction: slenderness parameter from the box geometry; plan bracing at top-flange level for open boxes if needed.",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "id": "SP143:6.6"
+  },
+  {
+   "summary": "ULS: laterally supported boxes during construction per IRC:24 509.2 and 509.2.1; composite moment of resistance per IRC:22 Annex I, allowing for shear lag and plate buckling.",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "id": "SP143:6.7"
+  },
+  {
+   "summary": "Effective cross section for longitudinal stresses: combine shear lag (effective width of tension and compression flanges) and plate buckling (effective area of compression elements); centroid shift eN gives an additional moment.",
+   "modules": [
+    "section_properties",
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "id": "SP143:6.3"
+  },
+  {
+   "summary": "Global analysis: shear lag via IRC:22 603.2 effective width; plate buckling via IRC:24 503.6/503.7; buckling may be ignored if Aeff > 0.5 Agross.",
+   "modules": [
+    "forces",
+    "section_properties"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "id": "SP143:6.2"
+  },
+  {
+   "summary": "Compression flange buckling requirement: refer IRC:24 509.6.1.2.",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "id": "SP143:6.5"
+  },
+  {
+   "title": "Shear",
+   "summary": "V ≤ Vd = Vn/γm0; Vn from plastic shear resistance (509.4.1) or shear buckling (509.4.2).",
+   "formulas": [
+    {
+     "id": "f:Vd",
+     "expr": "Vd = Vn / γm0 ; V ≤ Vd",
+     "symbols": [
+      "Vd",
+      "Vn",
+      "γm0",
+      "V"
+     ]
+    }
+   ],
+   "modules": [
+    "uls_shear",
+    "cross_girder",
+    "seismic_stopper"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.4"
+  },
+  {
+   "title": "Plastic shear resistance",
+   "formulas": [
+    {
+     "id": "f:Vp",
+     "expr": "Vp = Av · fyw / √3",
+     "symbols": [
+      "Vp",
+      "Av",
+      "fyw"
+     ],
+     "name": "Nominal plastic shear resistance"
+    }
+   ],
+   "modules": [
+    "uls_shear"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.4.1"
+  },
+  {
+   "title": "Shear area",
+   "summary": "I-sections, major axis: rolled h·tw, welded d·tw (d = clear web depth). Fastener holes ignored if Avn ≥ (fy/fu)(γm1/γm0)Av/0.9.",
+   "formulas": [
+    {
+     "id": "f:Av",
+     "expr": "Av = d · tw (welded I-section)",
+     "symbols": [
+      "Av",
+      "d",
+      "tw"
+     ]
+    }
+   ],
+   "modules": [
+    "uls_shear",
+    "cross_girder"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.4.1.1"
+  },
+  {
+   "title": "When to check shear buckling",
+   "summary": "Check shear buckling if d/tw > 67ε (unstiffened) or > 67ε·√(Kv/5.35) (stiffened).",
+   "formulas": [
+    {
+     "id": "f:sb_trigger",
+     "expr": "d/tw > 67 ε √(Kv/5.35)",
+     "symbols": [
+      "d",
+      "tw",
+      "ε",
+      "Kv"
+     ]
+    }
+   ],
+   "modules": [
+    "uls_shear",
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.4.2.1"
+  },
+  {
+   "title": "Shear buckling design methods",
+   "summary": "(a) Simple post-critical: Vn = Vcr = Av τb. (b) Tension field (intermediate stiffeners, c/d ≥ 1.0): Vtf = Av τb + 0.9 wtf tw fv sin φ ≤ Vp.",
+   "formulas": [
+    {
+     "id": "f:Kv",
+     "expr": "Kv = 5.35 (end stiffeners only); 4.0 + 5.35/(c/d)² (c/d < 1); 5.35 + 4.0/(c/d)² (c/d ≥ 1)",
+     "symbols": [
+      "Kv",
+      "c",
+      "d"
+     ],
+     "name": "Shear buckling coefficient"
+    },
+    {
+     "id": "f:tau_cre",
+     "expr": "τcr,e = Kv π² E / [12 (1 − μ²) (d/tw)²]",
+     "symbols": [
+      "τcr,e",
+      "Kv",
+      "E",
+      "μ",
+      "d",
+      "tw"
+     ],
+     "name": "Elastic critical shear stress"
+    },
+    {
+     "id": "f:lambda_w",
+     "expr": "λw = √(fyw / (√3 τcr,e))",
+     "symbols": [
+      "λw",
+      "fyw",
+      "τcr,e"
+     ]
+    },
+    {
+     "id": "f:tau_b",
+     "expr": "τb = fyw/√3 (λw ≤ 0.8); [1 − 0.8(λw − 0.8)] fyw/√3 (0.8 < λw < 1.2); fyw/(√3 λw²) (λw ≥ 1.2)",
+     "symbols": [
+      "τb",
+      "fyw",
+      "λw"
+     ],
+     "name": "Shear buckling strength"
+    },
+    {
+     "id": "f:Vcr",
+     "expr": "Vn = Vcr = Av · τb",
+     "symbols": [
+      "Vcr",
+      "Av",
+      "τb"
+     ],
+     "name": "Simple post-critical method"
+    },
+    {
+     "id": "f:Vtf",
+     "expr": "Vtf = Av τb + 0.9 wtf tw fv sin φ ≤ Vp",
+     "symbols": [
+      "Vtf",
+      "Av",
+      "τb",
+      "wtf",
+      "tw",
+      "fv",
+      "φ",
+      "Vp"
+     ],
+     "name": "Tension field method",
+     "conditions": "c/d ≥ 1.0"
+    }
+   ],
+   "modules": [
+    "uls_shear"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.4.2.2"
+  },
+  {
+   "summary": "End panels and anchor forces where interior panels use tension field action; end panel designed by the simple post-critical method.",
+   "modules": [
+    "uls_shear",
+    "stiffeners"
+   ],
+   "verified": "text",
+   "id": "IRC24:509.5"
+  },
+  {
+   "summary": "Design against vertical shear: V ≤ Vd = Vn/γm0 with Vn by plastic shear or shear buckling (simple post-critical or tension field) exactly as IRC:24 509.4. SP:120 advises against tension field for c/d > 3.0.",
+   "modules": [
+    "uls_shear"
+   ],
+   "verified": "via IRC:SP:120",
+   "same_as": "IRC24:509.4",
+   "id": "IRC22:603.3.3.2"
+  },
+  {
+   "summary": "Shear in box girders: refer IRC:24 509.4 (per web, inclined webs on their own plane).",
+   "modules": [
+    "uls_shear"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "id": "SP143:7"
+  },
+  {
+   "kind": "clause",
+   "code": "IRC:SP:143-2024",
+   "number": "8",
+   "title": "Members Subjected to Combined Forces",
+   "summary": "Refer IRC:24 510.",
+   "modules": [
+    "uls_flexure",
+    "uls_shear"
+   ],
+   "verified": "text",
+   "scope": "tub",
+   "parent": null,
+   "id": "SP143:8"
+  }
+ ],
+ "symbols": [
+  {
+   "id": "sym:L0",
+   "symbol": "L0",
+   "description": "Effective span (distance between points of zero moment)"
+  },
+  {
+   "id": "sym:B1",
+   "symbol": "B1",
+   "description": "Spacing to the adjacent girder, side 1"
+  },
+  {
+   "id": "sym:B2",
+   "symbol": "B2",
+   "description": "Spacing to the adjacent girder, side 2"
+  },
+  {
+   "id": "sym:B0",
+   "symbol": "B0",
+   "description": "Slab cantilever beyond the outer girder"
+  },
+  {
+   "id": "sym:beff",
+   "symbol": "beff",
+   "description": "Effective width of concrete slab"
+  },
+  {
+   "id": "sym:m",
+   "symbol": "m",
+   "description": "Modular ratio Es/Ec"
+  },
+  {
+   "id": "sym:Es",
+   "symbol": "Es",
+   "description": "Modulus of elasticity of steel"
+  },
+  {
+   "id": "sym:Ec",
+   "symbol": "Ec",
+   "description": "Modulus of elasticity of concrete"
+  },
+  {
+   "id": "sym:kc",
+   "symbol": "kc",
+   "description": "Creep factor for the long-term modular ratio"
+  },
+  {
+   "id": "sym:fy",
+   "symbol": "fy",
+   "description": "Yield stress of steel"
+  },
+  {
+   "id": "sym:fu",
+   "symbol": "fu",
+   "description": "Ultimate tensile stress"
+  },
+  {
+   "id": "sym:fwd",
+   "symbol": "fwd",
+   "description": "Design strength of fillet weld"
+  },
+  {
+   "id": "sym:γmw",
+   "symbol": "γmw",
+   "description": "Partial safety factor for welds"
+  },
+  {
+   "id": "sym:d",
+   "symbol": "d",
+   "description": "Depth of web"
+  },
+  {
+   "id": "sym:tw",
+   "symbol": "tw",
+   "description": "Thickness of web"
+  },
+  {
+   "id": "sym:tf",
+   "symbol": "tf",
+   "description": "Thickness of flange"
+  },
+  {
+   "id": "sym:ε",
+   "symbol": "ε",
+   "description": "Yield stress ratio √(250/fy)"
+  },
+  {
+   "id": "sym:r1",
+   "symbol": "r1",
+   "description": "Stress ratio, web alone (Table 2 note 5)"
+  },
+  {
+   "id": "sym:r2",
+   "symbol": "r2",
+   "description": "Stress ratio, overall section (Table 2 note 5)"
+  },
+  {
+   "id": "sym:dc",
+   "symbol": "dc",
+   "description": "Depth of web in compression"
+  },
+  {
+   "id": "sym:yt",
+   "symbol": "yt",
+   "description": "Depth of the elastic neutral axis below the top"
+  },
+  {
+   "id": "sym:Fcc",
+   "symbol": "Fcc",
+   "description": "Compressive force in the concrete slab"
+  },
+  {
+   "id": "sym:αcc",
+   "symbol": "αcc",
+   "description": "Coefficient for long-term effects on concrete"
+  },
+  {
+   "id": "sym:γc",
+   "symbol": "γc",
+   "description": "Material factor of safety for concrete"
+  },
+  {
+   "id": "sym:η",
+   "symbol": "η",
+   "description": "Factor for effective strength of concrete"
+  },
+  {
+   "id": "sym:fck",
+   "symbol": "fck",
+   "description": "Characteristic cube strength of concrete"
+  },
+  {
+   "id": "sym:λ",
+   "symbol": "λ",
+   "description": "Factor for depth of compressive stress block"
+  },
+  {
+   "id": "sym:xu",
+   "symbol": "xu",
+   "description": "Depth of plastic neutral axis from top of slab"
+  },
+  {
+   "id": "sym:a",
+   "symbol": "a",
+   "description": "Ratio of design strengths of steel and concrete"
+  },
+  {
+   "id": "sym:γm0",
+   "symbol": "γm0",
+   "description": "Partial safety factor against yielding"
+  },
+  {
+   "id": "sym:As",
+   "symbol": "As",
+   "description": "Cross-sectional area of steel beam"
+  },
+  {
+   "id": "sym:Mp",
+   "symbol": "Mp",
+   "description": "Plastic moment of resistance"
+  },
+  {
+   "id": "sym:ds",
+   "symbol": "ds",
+   "description": "Overall depth of concrete slab"
+  },
+  {
+   "id": "sym:M",
+   "symbol": "M",
+   "description": "Design bending moment"
+  },
+  {
+   "id": "sym:Mps",
+   "symbol": "Mps",
+   "description": "Plastic moment of the steel section alone"
+  },
+  {
+   "id": "sym:Sc",
+   "symbol": "Sc",
+   "description": "Degree of shear connection"
+  },
+  {
+   "id": "sym:Md",
+   "symbol": "Md",
+   "description": "Design bending strength"
+  },
+  {
+   "id": "sym:βb",
+   "symbol": "βb",
+   "description": "Section class factor for bending"
+  },
+  {
+   "id": "sym:Zp",
+   "symbol": "Zp",
+   "description": "Plastic section modulus"
+  },
+  {
+   "id": "sym:Ze",
+   "symbol": "Ze",
+   "description": "Elastic section modulus"
+  },
+  {
+   "id": "sym:Mdv",
+   "symbol": "Mdv",
+   "description": "Design bending strength under high shear"
+  },
+  {
+   "id": "sym:β",
+   "symbol": "β",
+   "description": "High-shear reduction factor"
+  },
+  {
+   "id": "sym:Mfd",
+   "symbol": "Mfd",
+   "description": "Plastic moment of the flanges alone"
+  },
+  {
+   "id": "sym:V",
+   "symbol": "V",
+   "description": "Design shear force"
+  },
+  {
+   "id": "sym:Vd",
+   "symbol": "Vd",
+   "description": "Design shear strength"
+  },
+  {
+   "id": "sym:Vn",
+   "symbol": "Vn",
+   "description": "Nominal shear strength"
+  },
+  {
+   "id": "sym:Vp",
+   "symbol": "Vp",
+   "description": "Plastic shear resistance"
+  },
+  {
+   "id": "sym:Av",
+   "symbol": "Av",
+   "description": "Shear area"
+  },
+  {
+   "id": "sym:fyw",
+   "symbol": "fyw",
+   "description": "Yield stress of web"
+  },
+  {
+   "id": "sym:Kv",
+   "symbol": "Kv",
+   "description": "Shear buckling coefficient"
+  },
+  {
+   "id": "sym:c",
+   "symbol": "c",
+   "description": "Spacing of transverse stiffeners"
+  },
+  {
+   "id": "sym:τcr,e",
+   "symbol": "τcr,e",
+   "description": "Elastic critical shear stress of the web"
+  },
+  {
+   "id": "sym:E",
+   "symbol": "E",
+   "description": "Modulus of elasticity"
+  },
+  {
+   "id": "sym:μ",
+   "symbol": "μ",
+   "description": "Poisson's ratio"
+  },
+  {
+   "id": "sym:λw",
+   "symbol": "λw",
+   "description": "Non-dimensional web slenderness for shear"
+  },
+  {
+   "id": "sym:τb",
+   "symbol": "τb",
+   "description": "Shear buckling strength of the web"
+  },
+  {
+   "id": "sym:Vcr",
+   "symbol": "Vcr",
+   "description": "Shear buckling resistance"
+  },
+  {
+   "id": "sym:Vtf",
+   "symbol": "Vtf",
+   "description": "Shear resistance with tension field action"
+  },
+  {
+   "id": "sym:wtf",
+   "symbol": "wtf",
+   "description": "Width of the tension field"
+  },
+  {
+   "id": "sym:fv",
+   "symbol": "fv",
+   "description": "Yield strength of the tension field"
+  },
+  {
+   "id": "sym:φ",
+   "symbol": "φ",
+   "description": "Inclination of the tension field"
+  },
+  {
+   "id": "sym:fbd",
+   "symbol": "fbd",
+   "description": "Design bending compressive stress"
+  },
+  {
+   "id": "sym:χLT",
+   "symbol": "χLT",
+   "description": "Bending stress reduction factor for LTB"
+  },
+  {
+   "id": "sym:φLT",
+   "symbol": "φLT",
+   "description": "LTB intermediate factor"
+  },
+  {
+   "id": "sym:λLT",
+   "symbol": "λLT",
+   "description": "Non-dimensional LTB slenderness"
+  },
+  {
+   "id": "sym:αLT",
+   "symbol": "αLT",
+   "description": "Imperfection factor for LTB"
+  },
+  {
+   "id": "sym:Mcr",
+   "symbol": "Mcr",
+   "description": "Elastic critical moment"
+  },
+  {
+   "id": "sym:c1",
+   "symbol": "c1",
+   "description": "Moment-gradient factor (Table C.1)"
+  },
+  {
+   "id": "sym:c2",
+   "symbol": "c2",
+   "description": "Load-height factor (Table C.1)"
+  },
+  {
+   "id": "sym:c3",
+   "symbol": "c3",
+   "description": "Mono-symmetry factor (Table C.1)"
+  },
+  {
+   "id": "sym:Iy",
+   "symbol": "Iy",
+   "description": "Second moment of area about the minor axis"
+  },
+  {
+   "id": "sym:Iw",
+   "symbol": "Iw",
+   "description": "Warping constant"
+  },
+  {
+   "id": "sym:It",
+   "symbol": "It",
+   "description": "St Venant torsion constant"
+  },
+  {
+   "id": "sym:G",
+   "symbol": "G",
+   "description": "Shear modulus"
+  },
+  {
+   "id": "sym:K",
+   "symbol": "K",
+   "description": "Effective length factor for LTB"
+  },
+  {
+   "id": "sym:Kw",
+   "symbol": "Kw",
+   "description": "Warping restraint factor"
+  },
+  {
+   "id": "sym:L",
+   "symbol": "L",
+   "description": "Unbraced length"
+  },
+  {
+   "id": "sym:yg",
+   "symbol": "yg",
+   "description": "Load height relative to the shear centre"
+  },
+  {
+   "id": "sym:yj",
+   "symbol": "yj",
+   "description": "Mono-symmetry parameter"
+  },
+  {
+   "id": "sym:bf",
+   "symbol": "bf",
+   "description": "Width of top steel flange"
+  },
+  {
+   "id": "sym:Af",
+   "symbol": "Af",
+   "description": "Area of top steel flange"
+  }
+ ],
+ "edges": [
+  {
+   "source": "code:SP120",
+   "target": "code:IRC22",
+   "type": "explains"
+  },
+  {
+   "source": "code:SP143",
+   "target": "code:IRC22",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:SP143",
+   "target": "code:IRC24",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:SP143",
+   "target": "code:IRC112",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:SP143",
+   "target": "code:IRC6",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:IRC22",
+   "target": "code:IRC24",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:IRC22",
+   "target": "code:IRC112",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:IRC22",
+   "target": "code:IRC6",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:IRC24",
+   "target": "code:IRC6",
+   "type": "calls_up"
+  },
+  {
+   "source": "code:IRC24",
+   "target": "code:IS2062",
+   "type": "calls_up"
+  },
+  {
+   "source": "IRC22:603.1.3",
+   "target": "IRC22:606.9",
+   "type": "requires"
+  },
+  {
+   "source": "IRC22:603.1.3",
+   "target": "IRC24:Table 2",
+   "type": "steel_stage_equivalent"
+  },
+  {
+   "source": "IRC22:603.3.3.1",
+   "target": "IRC24:509.2.2",
+   "type": "delegates_to"
+  },
+  {
+   "source": "IRC22:603.3.3.2",
+   "target": "IRC24:509.4",
+   "type": "delegates_to"
+  },
+  {
+   "source": "IRC22:603.3.3.3",
+   "target": "IRC24:510.2",
+   "type": "delegates_to"
+  },
+  {
+   "source": "IRC24:509.2.1.3",
+   "target": "IRC24:510.2",
+   "type": "delegates_to"
+  },
+  {
+   "source": "IRC24:509.2.2",
+   "target": "IRC24:Annex C",
+   "type": "uses"
+  },
+  {
+   "source": "IRC24:509.4",
+   "target": "IRC24:509.4.1",
+   "type": "uses"
+  },
+  {
+   "source": "IRC24:509.4",
+   "target": "IRC24:509.4.2",
+   "type": "uses"
+  },
+  {
+   "source": "IRC22:I.1.1",
+   "target": "IRC112:6.4.2.8",
+   "type": "uses"
+  },
+  {
+   "source": "IRC22:I.1.1",
+   "target": "IRC22:Table 1",
+   "type": "uses"
+  },
+  {
+   "source": "IRC22:604.3.1",
+   "target": "IRC112:12.2.1",
+   "type": "uses"
+  },
+  {
+   "source": "IRC22:603.2.1",
+   "target": "IRC22:603.2.2",
+   "type": "related"
+  },
+  {
+   "source": "SP143:6.7",
+   "target": "IRC22:I.1.1",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:6.7",
+   "target": "IRC24:509.2.1",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:7",
+   "target": "IRC24:509.4",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:8",
+   "target": "IRC24:510",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:6.2",
+   "target": "IRC22:603.2",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:6.2",
+   "target": "IRC24:503.7",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:6.5",
+   "target": "IRC24:509.6.1.2",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:6.8",
+   "target": "IRC22:604",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:6.9",
+   "target": "IRC22:605",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:13",
+   "target": "IRC24:509.7",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP143:10",
+   "target": "IRC22:606",
+   "type": "delegates_to"
+  },
+  {
+   "source": "SP120:Annex 2",
+   "target": "IRC22:Fig. 4b",
+   "type": "explains"
+  },
+  {
+   "source": "IRC22:601.4",
+   "target": "IRC24:503.4",
+   "type": "related"
+  }
+ ]
+}
