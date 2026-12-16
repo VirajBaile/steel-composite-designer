@@ -275,6 +275,7 @@ function fieldHtml(fl, d) {
   if (fl.factor == null) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
       ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      : fl.name === 'web_r1' ? [['axial', 'Axial force only (IRC:24 Note 5)'], ['bending', 'Average web bending stress']]
       : fl.name === 'construction' ? [['unpropped', 'Un-propped (steel carries wet concrete)'], ['propped', 'Propped']]
       : fl.name === 'aggregate' ? [['quartzite', 'Quartzite / granite (1.0)'], ['limestone', 'Limestone (0.9)'], ['sandstone', 'Sandstone (0.7)'], ['basalt', 'Basalt (1.2)']]
       : S.meta.steel_grades;

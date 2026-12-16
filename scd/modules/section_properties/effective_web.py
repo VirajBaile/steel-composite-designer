@@ -33,13 +33,14 @@ def _amd1(d: float, tw: float, fy: float, ytop_steel: float, t_top: float) -> di
 
 
 def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
-                      t_top: float, method: str = "amd1") -> tuple[float, float] | None:
+                      t_top: float, method: str = "amd1", r1: float = 0.0) -> tuple[float, float] | None:
     """(start below top of web, length) of the ineffective strip, or None if not slender."""
     from .classification import SectionClass, classify_web
-    if classify_web(d, tw, fy)[0] is not SectionClass.SLENDER:
+    if classify_web(d, tw, fy, r1)[0] is not SectionClass.SLENDER:
         return None
     if method == "sp120":
-        excess = d - 126.0 * epsilon(fy) * tw
+        from .classification import web_limits
+        excess = d - web_limits(r1, r1)[2] * epsilon(fy) * tw
         dc = ytop_steel - excess - t_top
         if dc <= 0:
             raise ValueError("Compression depth of web is not positive; check the section.")
@@ -50,13 +51,15 @@ def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
     return 0.4 * a["dc_eff"], a["excess"]
 
 
-def effective_web_hole(g: IGirder, ytop_steel: float, method: str = "amd1") -> tuple[float, float] | None:
+def effective_web_hole(g: IGirder, ytop_steel: float, method: str = "amd1",
+                       r1_mode: str = "axial") -> tuple[float, float] | None:
     """ytop_steel: steel-only distance from the neutral axis to top of steel (gross section).
 
     Amendment 1: dc(eff) from the gross-section stresses; 0.4 dc(eff) below the compression flange and 0.6 dc(eff)
     above the neutral axis of the EFFECTIVE section (Fig. 4b), found by iteration as the hole moves the axis down.
     """
-    first = ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method)
+    from .classification import web_r1
+    first = ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method, web_r1(g, r1_mode))
     if first is None or method == "sp120":
         return first
     from .stages import steel_props
@@ -101,8 +104,8 @@ class WebRevision:
     yt_eff: float = 0.0    # NA to top of steel, effective section
 
 
-def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1") -> WebRevision | None:
-    hole = effective_web_hole(g, ytop_steel, method)
+def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1", r1_mode: str = "axial") -> WebRevision | None:
+    hole = effective_web_hole(g, ytop_steel, method, r1_mode)
     if hole is None:
         return None
     s, L = hole
@@ -118,7 +121,9 @@ def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1") -> WebRevi
         yt_eff = steel_props(g, hole).ytop_girder
         extra = {"psi": a["psi"], "k1": a["k1"], "k2": a["k2"], "dc_gross": a["Dc"], "yt_eff": yt_eff}
         comp = yt_eff - g.t_top                       # compression web of the effective section
-    return WebRevision(eps=eps, tw=g.web_t, d=g.web_d, limit_ratio=126 * eps, limit_depth=126 * eps * g.web_t,
+    from .classification import web_limits, web_r1
+    k3 = web_limits(web_r1(g, r1_mode), web_r1(g, r1_mode))[2]
+    return WebRevision(eps=eps, tw=g.web_t, d=g.web_d, limit_ratio=k3 * eps, limit_depth=k3 * eps * g.web_t,
                        excess=L, yt=ytop_steel, tf=g.t_top, dc=dc, start=s, end=s + L, comp_web=comp,
                        lower_eff=0.6 * dc, below_na=g.web_d - comp, d_revised=g.web_d - L, depth_steel=g.depth,
                        method=method, **extra)

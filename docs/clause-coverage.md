@@ -35,7 +35,7 @@ Status: **Checked** = computed with a verdict; **Stated** = shown as a record wi
 | IRC:22 603.1.3(3), Fig. 4a | Class 3 web, Class 1/2 flanges: 20εtw + 20εtw | Checked | `plastic_mp` |
 | IRC:22 603.1.3(4), Fig. 4b (Amd 1) | Slender web effective depth dc(eff) | Checked | `effective_web` |
 | IRC:22 Table 2 | Outstand and web limits | Checked | `class_*` |
-| IRC:22 Table 2, IRC:24 Note 5 | Web "generally": r1, r2 from the average axial stress | Partial | N = 0 assumed; any N entered is warned |
+| IRC:22 Table 2, IRC:24 Note 5 | Web "generally": r1, r2 | Checked (v0.15.1) | Design data switch: axial force (default, r1 = 0 with N = 0, N warned) or average web bending stress r1 = r2 = (1 − ftw/fcw)/2 on the gross steel section |
 | IRC:22 603.4, Annex I.4 | Hybrid sections, Rh | Stated (new) | `hybrid_rh` (one grade, Rh = 1.0) |
 
 ## Module 4: ULS flexure
@@ -62,9 +62,6 @@ Status: **Checked** = computed with a verdict; **Stated** = shown as a record wi
 | IRC:24 509.5 | End panel anchorage | Stated | Not needed: Vd does not use tension field |
 | IRC:22 603.3.3.2 | ULS, seismic and construction shear | Checked | `shear_uls`, `shear_seismic`, `shear_construction` |
 
-## Open question for Viraj
+## Decided
 
-Table 2 web "generally": IRC:24 Note 5 defines r1 as the average **axial** stress over the design compressive
-stress of the web. The program reads this literally (r1 = 0 when N = 0). Another reading takes the average of
-the bending stress over the web, which for a composite section with a high neutral axis gives a negative r1 and a
-less strict web limit. Viraj to confirm which one to use.
+Table 2 web r1 (Viraj, 2026-12-16): offer both readings, axial force as the default.

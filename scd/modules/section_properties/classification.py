@@ -59,19 +59,61 @@ def classify_outstand(b: float, t: float, fy: float, flange_type: str,
     return cls, rec
 
 
-def classify_web(d: float, tw: float, fy: float) -> tuple[SectionClass, CalcRecord]:
+R1_MODES = ("axial", "bending")
+
+
+def web_limits(r1: float = 0.0, r2: float = 0.0) -> tuple[float, float, float]:
+    """IRC:22 / IRC:24 Table 2, web of an I-section "generally" (multipliers of e). r1 = r2 = 0 gives the
+    neutral-axis-at-mid-depth limits 84 / 105 / 126."""
+    if abs(r1) < 1e-12 and abs(r2) < 1e-12:
+        return WEB_LIMITS
+    c1 = 84.0 / (1 + r1)
+    c2 = 105.0 / (1 + r1) if r1 < 0 else 105.0 / (1 + 1.5 * r1)
+    c3 = 126.0 / (1 + 2 * r2) if 1 + 2 * r2 > 1e-9 else float("inf")
+    if r1 > 0:
+        c1, c2 = max(c1, 42.0), max(c2, 42.0)
+    return c1, c2, max(c3, 42.0)
+
+
+def web_r1(g: IGirder, mode: str = "axial") -> float:
+    """Stress ratio r1 (= r2) of Table 2 note e / IRC:24 Note 5 for a girder in pure bending.
+
+    "axial" (default, Viraj 2026-12-16): the literal reading, average AXIAL stress / design compressive stress of
+    the web; with no axial force r1 = 0. "bending": the average elastic bending stress over the web of the gross
+    steel section with the compression edge at fyw, r1 = (1 - ftw/fcw)/2 (ftw/fcw = web depth in tension / in
+    compression); 0 with the neutral axis at mid-depth, positive when more of the web is in compression."""
+    if mode != "bending":
+        return 0.0
+    from .stages import steel_props
+    Dc = steel_props(g).ytop_girder - g.t_top
+    if Dc <= 0:
+        return -0.5
+    return (1 - (g.web_d - Dc) / Dc) / 2
+
+
+def classify_web(d: float, tw: float, fy: float, r1: float = 0.0) -> tuple[SectionClass, CalcRecord]:
     eps = epsilon(fy)
-    limits = tuple(x * eps for x in WEB_LIMITS)
+    k = web_limits(r1, r1)
+    limits = tuple(x * eps for x in k)
     ratio = d / tw
     cls = _classify(ratio, limits)
-    rec = _record("class_web", "Web (neutral axis at mid-depth)",
-                  "d/tw <= 84ε / 105ε / 126ε, ε = √(250/fy)",
-                  {"d": (d, "mm"), "tw": (tw, "mm"), "fy": (fy, "MPa"), "e": (eps, "")},
-                  ratio, limits, cls)
+    if r1 == 0:
+        rec = _record("class_web", "Web (neutral axis at mid-depth)",
+                      "d/tw <= 84ε / 105ε / 126ε, ε = √(250/fy)",
+                      {"d": (d, "mm"), "tw": (tw, "mm"), "fy": (fy, "MPa"), "e": (eps, "")},
+                      ratio, limits, cls)
+        rec.note += " r1 = r2 = 0 (no axial force; IRC:24 Table 2 Note 5)."
+    else:
+        rec = _record("class_web", "Web, generally (stress ratio r1 from bending)",
+                      "d/tw <= 84ε/(1+r1) / 105ε/(1+r1) or 105ε/(1+1.5r1) / 126ε/(1+2r2), each ≥ 42ε when positive r1; r2 = r1",
+                      {"d": (d, "mm"), "tw": (tw, "mm"), "fy": (fy, "MPa"), "e": (eps, ""), "r1": (r1, "")},
+                      ratio, limits, cls)
+        rec.note += (" r1 = r2 = average elastic bending stress over the web / fyw, from the gross steel section "
+                     "(Design data option; the code's Note 5 speaks of axial stress).")
     return cls, rec
 
 
-def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[CalcRecord]]:
+def classify_section(g: IGirder, composite: bool, r1_mode: str = "axial") -> tuple[SectionClass, list[CalcRecord]]:
     """Worst class of compression top flange and web; bottom flange (tension) shown for info."""
     tf_plate, bf_plate = g.top[0], g.bottom[0]
     fy_tf, fy_bf, fy_w = flange_fy(g.grade, g.top), flange_fy(g.grade, g.bottom), fy_of(g.grade, g.web_t)
@@ -90,7 +132,7 @@ def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[Ca
                      f"{OUTSTAND_LIMITS[g.flange_type][2]}ε tf is deducted and the steel section is designed as "
                      "Semi-Compact (construction stage). " + r_tf.note)
 
-    c_w, r_w = classify_web(g.web_d, g.web_t, fy_w)
+    c_w, r_w = classify_web(g.web_d, g.web_t, fy_w, web_r1(g, r1_mode))
     if c_w is SectionClass.SLENDER:
         r_w.note = (f"Slender web. As per {cite('slender_web')} and {cite('web_revision')}, revise the section by "
                     "removing the non-effective area of the web (see Revised web width); the revised section is "
@@ -148,18 +190,23 @@ def _flange_rows(element: str, eps: float, flange_type: str) -> list[ClassRow]:
     return out
 
 
-def classification_table(g: IGirder) -> ClassTable:
+def classification_table(g: IGirder, r1_mode: str = "axial") -> ClassTable:
     """Limits of every compression element, plus the per-element summary (sagging: top flange in compression)."""
     fy_tf, fy_bf, fy_w = flange_fy(g.grade, g.top), flange_fy(g.grade, g.bottom), fy_of(g.grade, g.web_t)
     e_tf, e_bf, e_w = epsilon(fy_tf), epsilon(fy_bf), epsilon(fy_w)
     rows = _flange_rows("Top flange", e_tf, g.flange_type) + _flange_rows("Bottom flange", e_bf, g.flange_type)
+    r1 = web_r1(g, r1_mode)
+    wl = web_limits(r1, r1)
     rows.append(ClassRow("Web", "Web", "Neutral axis at mid-depth", "d/tw",
-                         tuple(x * e_w for x in WEB_LIMITS), True))
+                         tuple(x * e_w for x in WEB_LIMITS), r1 == 0))
+    if r1 != 0:
+        rows.append(ClassRow("Web", "Web", f"Generally, r1 = r2 = {r1:.3f} (bending)", "d/tw",
+                             tuple(x * e_w for x in wl), True))
 
     b_tf = (g.top[0].b - g.web_t) / 2
     b_bf = (g.bottom[0].b - g.web_t) / 2
     c_tf = _classify(b_tf / g.t_top, tuple(x * e_tf for x in OUTSTAND_LIMITS[g.flange_type]))
-    c_w = _classify(g.web_d / g.web_t, tuple(x * e_w for x in WEB_LIMITS))
+    c_w = _classify(g.web_d / g.web_t, tuple(x * e_w for x in wl))
     summary = [
         SummaryRow("Top flange", g.t_top, fy_tf, e_tf, b_tf, b_tf / g.t_top, c_tf.label, SectionClass.PLASTIC.label),
         SummaryRow("Web", g.web_t, fy_w, e_w, g.web_d, g.web_d / g.web_t, c_w.label, c_w.label),

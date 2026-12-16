@@ -452,4 +452,4 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 .lygo{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .v3legend.min span{display:none}
 
-select[data-f="web_method"]{min-width:240px}
+select[data-f="web_method"],select[data-f="web_r1"]{min-width:240px}

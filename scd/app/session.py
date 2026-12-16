@@ -313,7 +313,7 @@ class Session:
         if errs:
             return {"errors": errs}
         try:
-            reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method) for k, g in p.sections.items()]
+            reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method, p.design.web_r1) for k, g in p.sections.items()]
         except ValueError as e:
             return {"errors": [str(e)]}
         self.last_run = {"errors": [], "sections": [self._report(r) for r in reps], "checks": self._checks()}
@@ -420,7 +420,7 @@ class Session:
         if r["errors"]:
             return {"ok": False, "error": r["errors"][0]}
         p = self.project
-        reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method) for k, g in p.sections.items()]
+        reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method, p.design.web_r1) for k, g in p.sections.items()]
         target = Path(path)
         if target.suffix.lower() != ".pdf":
             target = target.with_suffix(".pdf")

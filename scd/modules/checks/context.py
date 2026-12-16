@@ -43,6 +43,7 @@ class Ctx:
     inp: CheckInputs
     propped: bool = False        # IRC:22 cl. 604.1.1: props carry the steel stage; permanent loads on the composite
     web_method: str = "amd1"
+    web_r1: str = "axial"        # Table 2 web "generally": r1 from axial force (default) or from bending
 
     @property
     def fy_min(self) -> float:
@@ -92,7 +93,7 @@ class Ctx:
 
 def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp: CheckInputs) -> Ctx:
     gross = steel_props(g)
-    hole = effective_web_hole(g, gross.ytop_girder, getattr(design, "web_method", "amd1"))
+    hole = effective_web_hole(g, gross.ytop_girder, getattr(design, "web_method", "amd1"), getattr(design, "web_r1", "axial"))
     conc = _concrete.concrete(design.concrete_grade)
     return Ctx(
         loc=loc, forces=forces, g=g, deck=deck, hole=hole,
@@ -103,7 +104,7 @@ def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp
         fu=fu_of(g.grade), fck=conc.fck, Ecm=design.Ecm, Es=design.Es, G=design.G, nu=design.nu,
         span=design.span_eff, rebar_fy=design.rebar_fy, weld_fu=design.weld_fu, gamma_mw=design.gamma_mw,
         inp=inp, propped=getattr(design, "construction", "unpropped") == "propped",
-        web_method=getattr(design, "web_method", "amd1"))
+        web_method=getattr(design, "web_method", "amd1"), web_r1=getattr(design, "web_r1", "axial"))
 
 
 def steel_rects_revised(ctx: Ctx):

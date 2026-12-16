@@ -143,3 +143,34 @@ def test_continuous_and_curved_are_flagged_not_designed():
     w = rec(run_design_data(DesignData(), 600, lay).records, "not_designed")
     assert w.verdict is Verdict.WARN and "curv" in w.note.lower()
     assert "not_designed" not in keys(run_design_data(DesignData(), 600, Layout()).records)
+
+
+# ---------------------------------------------------------------- Table 2 web "generally": r1 switch (Viraj 2026-12-16)
+def test_web_limits_with_r1():
+    """IRC:24 Table 2: 84e/(1+r1) [>= 42e if r1 > 0]; 105e/(1+r1) if r1 < 0 else 105e/(1+1.5 r1) >= 42e;
+    126e/(1+2 r2) >= 42e."""
+    from scd.modules.section_properties.classification import web_limits
+    assert web_limits(0.0, 0.0) == (84.0, 105.0, 126.0)
+    assert web_limits(0.2, 0.2) == pytest.approx((84 / 1.2, 105 / 1.3, 126 / 1.4))
+    assert web_limits(-0.2, -0.2) == pytest.approx((84 / 0.8, 105 / 0.8, 126 / 0.6))
+    assert web_limits(2.0, 2.0) == (42.0, 42.0, 42.0)
+
+
+def test_r1_default_is_axial_and_bending_is_an_option():
+    from scd.modules.section_properties.classification import web_r1
+    from scd.modules.section_properties.effective_web import effective_web_hole
+    from scd.modules.section_properties.geometry import Plate
+    from scd.modules.section_properties.stages import steel_props
+    from scd.project.model import Project
+    p = Project.default()
+    assert p.design.web_r1 == "axial"
+    assert DesignData(web_r1="bending").validate() == [] and DesignData(web_r1="x").validate()
+    g = p.sections["Mid"]
+    yt = steel_props(g).ytop_girder
+    r1 = web_r1(g, "bending")
+    Dc = yt - g.t_top
+    assert r1 == pytest.approx((1 - (g.web_d - Dc) / Dc) / 2) and web_r1(g, "axial") == 0.0
+    g.web_t = 21.0           # device QA: 21 mm web stops the web reduction with the mid-depth limits
+    yt = steel_props(g).ytop_girder
+    assert effective_web_hole(g, yt, "amd1", "axial") is None
+    assert effective_web_hole(g, yt, "amd1", "bending") is not None

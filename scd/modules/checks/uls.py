@@ -163,7 +163,7 @@ def steel_effective(ctx: Ctx) -> tuple:
         return g, ctx.steel, steel_rects_revised(ctx), None
     b_eff = g.web_t + 2 * lim
     g2 = dataclasses.replace(g, top=[Plate(min(p.b, b_eff), p.t) for p in g.top])
-    hole = effective_web_hole(g2, steel_props(g2).ytop_girder, ctx.web_method)
+    hole = effective_web_hole(g2, steel_props(g2).ytop_girder, ctx.web_method, ctx.web_r1)
     trim = {"b": g.top[0].b, "b_eff": b_eff, "outstand": (g.top[0].b - g.web_t) / 2, "limit": lim, "k": k3, "eps": eps,
             "tf": g.t_top}
     return g2, steel_props(g2, hole), steel_rects(g2, hole), trim
@@ -174,7 +174,7 @@ def steel_bending(ctx: Ctx) -> dict:
     g, sp, rects, trim = steel_effective(ctx)
     Zp = F.plastic_modulus(rects)
     Ze = min(sp.Ztop_girder, sp.Zbot)
-    cls, _ = classify_section(g, composite=False)
+    cls, _ = classify_section(g, composite=False, r1_mode=ctx.web_r1)
     semi = cls in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER) or trim is not None
     if trim is not None and cls < SectionClass.SEMI_COMPACT:
         cls = SectionClass.SEMI_COMPACT
@@ -206,7 +206,7 @@ def composite_strength(ctx: Ctx) -> dict:
     # IRC:22 cl. 603.1.3(3), Fig. 4a (Viraj, 2026-12-16): plastic NA in a web that is not Plastic/Compact - the web in
     # compression counts only 20 e tw next to the top flange and 20 e tw next to the plastic NA (effective Class 2),
     # worked on the gross steel section.
-    cw = classify_section(g, composite=True)[0]
+    cw = classify_section(g, composite=True, r1_mode=ctx.web_r1)[0]
     if r["case"] == 3 and cw in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER):
         from scd.materials.is2062 import epsilon, fy as fy_of
         from scd.modules.section_properties.stages import steel_rects
@@ -231,7 +231,7 @@ def composite_class(ctx: Ctx) -> SectionClass:
     A slender web is revised by removing its ineffective part and the section is then Semi-Compact
     (IRC:22 cl. 603.1.3(4)); IRC:SP:120 worked example 7.1 does the same.
     """
-    cls, _ = classify_section(ctx.g, composite=True)
+    cls, _ = classify_section(ctx.g, composite=True, r1_mode=ctx.web_r1)
     return SectionClass.SEMI_COMPACT if cls is SectionClass.SLENDER else cls
 
 

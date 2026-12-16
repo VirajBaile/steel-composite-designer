@@ -47,24 +47,24 @@ def _stages(g: IGirder, deck: Deck, m_short: float, m_long: float, hole) -> list
 
 
 def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long: float,
-                      method: str = "amd1") -> SectionReport:
+                      method: str = "amd1", r1_mode: str = "axial") -> SectionReport:
     original = _stages(g, deck, m_short, m_long, None)
-    cls0, records = classify_section(g, composite=False)
-    _, comp_recs = classify_section(g, composite=True)
+    cls0, records = classify_section(g, composite=False, r1_mode=r1_mode)
+    _, comp_recs = classify_section(g, composite=True, r1_mode=r1_mode)
     tf_comp = comp_recs[0]
     tf_comp.key = "class_top_flange_composite"
     tf_comp.title = "Top flange outstand, composite stage"
     records.append(tf_comp)
 
     ytop = original[0].props.ytop_girder
-    hole = effective_web_hole(g, ytop, method)
+    hole = effective_web_hole(g, ytop, method, r1_mode)
     cls = cls0
     if hole is not None:
         s, L = hole
         fy_w = fy_of(g.grade, g.web_t)
         eps = epsilon(fy_w)
         limit = 126 * eps * g.web_t
-        w = web_revision(g, ytop, method)
+        w = web_revision(g, ytop, method, r1_mode)
         if method == "sp120":
             dc = ytop - L - g.t_top
             records.append(CalcRecord(
@@ -98,4 +98,4 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
     revised = _stages(g, deck, m_short, m_long, hole) if hole else original
     return SectionReport(label=label, girder=g, deck=deck, cls_original=cls0, cls=cls,
                          hole=hole, original=original, revised=revised, records=records,
-                         web_rev=web_revision(g, ytop, method), class_table=classification_table(g))
+                         web_rev=web_revision(g, ytop, method, r1_mode), class_table=classification_table(g, r1_mode))
