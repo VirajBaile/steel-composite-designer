@@ -111,11 +111,14 @@ const CMD = {
     const r = await api('rename_section', {old, new: name}); if (r.ok === false) return toast(esc(r.error), 'bad');
     await refresh(); go('sec:' + name.trim(), 'sec');
   },
-  async deleteSection() {
-    const n = curSection(); if (!n) return;
+  async deleteSection(name) {
+    const n = name || curSection(); if (!n) return;
+    if (Object.keys(S.st.project.sections).length < 2) return toast('A project needs at least one section.', 'bad');
     if (!(await modal({title: `Delete section "${n}"?`, text: 'Its plates are removed from the project.', ok: 'Delete', danger: true}))) return;
     const r = await api('delete_section', {name: n}); if (r.ok === false) return toast(esc(r.error), 'bad');
-    await refresh(); go('sec:' + Object.keys(S.st.project.sections)[0], 'sec');
+    S.fd = null; await refresh();
+    if (S.page === 'sec:' + n || !name) go('sec:' + Object.keys(S.st.project.sections)[0], 'sec'); else go(S.page);
+    toast(`Section "${esc(n)}" deleted. Locations and zones that used it now use "${esc(Object.keys(S.st.project.sections)[0])}".`);
   },
 };
 const curSection = () => S.page.startsWith('sec:') ? S.page.slice(4) : Object.keys(S.st.project.sections)[0];
@@ -192,11 +195,13 @@ function nav() {
   const dd = st.derived.length ? '<span class="dot ok" title="Inputs valid"></span>' : '<span class="dot bad" title="Check the inputs"></span>';
   let h = `<div class="ptitle">Project</div><div class="nav">${row('welcome', 'home', 'Start')}${row('info', 'info', 'Project info')}</div>`;
   h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:bridge', 'geometry', 'Bridge in 3D', S.st.bridge && S.st.bridge.errors.length ? '<span class="dot bad" title="Check the layout"></span>' : '')}${row('dd:spans', 'geometry', 'Spans and supports')}${row('dd:girders', 'section', 'Girders, splices, zones')}${row('dd:bracing', 'check', 'Diaphragms, bracing, stoppers')}${row('dd:stiff', 'flange', 'Stiffeners')}${row('dd:geometry', 'geometry', 'Deck geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
-  h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n) => row('sec:' + n, 'section', esc(n), prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')).join('')
+  h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n, _, all) => row('sec:' + n, 'section', esc(n), (prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')
+      + (all.length > 1 ? `<button class="nbin" data-cmd="delsec:${esc(n)}" title="Delete section ${esc(n)}">${icon('delete', 14)}</button>` : ''))).join('')
     + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
   const fl = (S.fd || st.project.forces).locations;
   h += `<div class="ptitle">3 · Forces</div><div class="nav">${row('forces', 'axes', 'Axes and signs', (st.forces_warnings || []).length ? '<span class="dot bad" title="Check the sign of My"></span>' : '')}`
-    + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`)).join('')
+    + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`
+      + (fl.length > 1 ? `<button class="nbin" data-cmd="delloc:${i}" title="Delete location ${esc(l.name)}">${icon('delete', 14)}</button>` : ''))).join('')
     + `<div class="nrow sub" data-cmd="addLoc" style="color:var(--acc)">+ Add location</div></div>`;
   const ck = st.results && st.results.checks, vd = (mk) => {
     if (!ck || !ck.summary) return '<span class="pill grey">not run</span>';
@@ -282,8 +287,31 @@ function fieldHtml(fl, d) {
     return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><select data-f="${fl.name}">${opts.map((o) => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${val === v ? ' selected' : ''}>${esc(txt)}</option>`; }).join('')}</select></div></div>`;
   }
   const shown = Number((v / fl.factor).toFixed(fl.decimals));
-  return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><input type="number" step="any" data-f="${fl.name}" value="${shown}"><span class="u">${esc(fl.unit || '')}</span></div></div>`;
+  return `<div class="field"><label>${esc(fl.label)}${pickSrc(fl.name)}</label>${pickInp(fl.name, shown, `data-f="${fl.name}"`, fl.unit || '')}</div>`;
 }
+/* IS / IRC code values as a drop-down on a number input (v0.16). The number input keeps
+   its data-f / data-ck attribute, so saving is unchanged; "Other" shows it for typing. */
+function pickSrc(name) {
+  const p = S.meta.picks && S.meta.picks[name];
+  return p ? `<span class="fh">Code values: ${esc(p.source)}</span>` : '';
+}
+function pickInp(name, shown, attr, unit) {
+  const p = S.meta.picks && S.meta.picks[name];
+  const num = (hide) => `<input type="number" step="any" ${attr} value="${shown}"${hide ? ' style="display:none"' : ''}><span class="u"${hide ? ' style="display:none"' : ''}>${esc(u(unit))}</span>`;
+  if (!p) return `<div class="inp">${num(false)}</div>`;
+  const hit = p.options.find(([v]) => Math.abs(v - shown) < 1e-9);
+  const opts = p.options.map(([v, l]) => `<option value="${v}"${hit && hit[0] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')
+    + (p.strict && hit ? '' : `<option value="other"${hit ? '' : ' selected'}>${p.strict ? `${shown} (not a code value)` : 'Other, type a value'}</option>`);
+  return `<div class="inp pk"><select class="pick" title="${esc(p.source)}">${opts}</select>${num(!!hit || p.strict)}</div>`;
+}
+document.addEventListener('change', (e) => {
+  const sel = e.target;
+  if (!sel.classList || !sel.classList.contains('pick')) return;
+  const inp = sel.parentElement.querySelector('input'), un = sel.parentElement.querySelector('.u');
+  if (sel.value === 'other') { inp.style.display = ''; if (un) un.style.display = ''; inp.focus(); inp.select(); return; }
+  inp.style.display = 'none'; if (un) un.style.display = 'none';
+  inp.value = sel.value; inp.dispatchEvent(new Event('input', {bubbles: true}));
+});
 
 function sketchesFor(p) {
   const st = S.st, d = st.project.design, g = st.project.sections[Object.keys(st.project.sections)[0]];
@@ -548,7 +576,8 @@ function ckField(fl, d) {
       .map(([v, l]) => `<option value="${v}"${Math.round(shown) === v ? ' selected' : ''}>${l}</option>`).join('');
     return `<div class="field hf"><label>Frame type${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="br_type">${opts}</select></div></div>`;
   }
-  return `<div class="field hf"><label>${esc(fl.label)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><input type="number" step="any" data-ck="${fl.name}" value="${shown}"><span class="u">${esc(u(fl.unit))}</span></div></div>`;
+  const lab = S.meta.picks && S.meta.picks[fl.name] && S.meta.picks[fl.name].strict ? fl.label.replace(/\s*\([^)]*\b[01] = [^)]*\)/, '') : fl.label;
+  return `<div class="field hf"><label>${esc(lab)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : pickSrc(fl.name)}</label>${pickInp(fl.name, shown, `data-ck="${fl.name}"`, fl.unit)}</div>`;
 }
 function compInputs(mk) {
   let titles = COMP_GROUPS[mk];
@@ -768,7 +797,8 @@ function pCheckSummary() {
   const mods = S.meta.modules.filter((m) => CHK_KEYS.includes(m.key));
   const cell = (mk, loc) => {
     const x = ck.summary.find((y) => y.module === mk && y.location === loc);
-    return x ? `<td class="c" title="${esc(x.title)} · ${esc(x.clause)}" data-go="chk:${mk}" data-loc="${esc(loc)}" style="cursor:pointer">${vpill(x.verdict, x.utilisation)}</td>` : '<td class="c mut">–</td>';
+    return x ? `<td class="c" title="${esc(x.title)} · ${esc(x.clause)}" data-go="chk:${mk}" data-loc="${esc(loc)}" style="cursor:pointer">${vpill(x.verdict, x.utilisation)}</td>`
+      : `<td class="c mut" title="${LOC_APPLIES[mk] ? 'Checked at ' + LOC_APPLIES[mk] + ' only' : ''}">n/a</td>`;
   };
   const tbl = `<table class="tbl"><thead><tr><th>Module</th>${ck.locations.map((l) => `<th class="c">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
     + mods.map((m) => {
@@ -880,7 +910,7 @@ function pCheckModule(mk) {
   const groups = critGroups(by, one);
   const body = groups.map((g, k) => critHtml(`${m.number}.${k + 1}`, g, one)).join('') || '<div class="mut">No checks.</div>';
   return head(MODULE_ICON[mk] || 'check', title, CHK_SUB[mk] || '', chips) + v3dCard(mk)
-    + `<div class="card sp"><div class="locbar">Design of <b>${esc(S.chkLoc)}</b>${locs.length > 1 ? ' <span class="mut">· pick another location above</span>' : ''}</div>${body}</div>`;
+    + `<div class="card sp"><div class="locbar">Design of <b>${esc(S.chkLoc)}</b>${locs.length > 1 ? ' <span class="mut">· pick another location above</span>' : ''}${LOC_APPLIES[mk] ? ` <span class="mut">· this check runs at ${LOC_APPLIES[mk]} (set the location type on the Forces page)</span>` : ''}</div>${body}</div>`;
 }
 function critGroups(by, locs) {
   const order = [], map = {};
@@ -901,15 +931,15 @@ function critHtml(num, g, allLocs) {
   const rec = g[sl], d = rec.desc || {}, sh = (k) => (rec.symh && rec.symh[k]) || esc(k);
   const head = `<div class="crit-h"><div><div class="crit-t">${num} ${(rec.titleh || esc(rec.title)).replace(/ \([^()]*\)$/, '')}</div>`
     + (rec.steps && rec.steps.length ? '' : `<div class="crit-f">${(rec.flines || []).join('<br>')}</div>`)
-    + (Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${sh(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
+    + (!(rec.sample || []).length && Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${sh(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
     + `</div><div class="crit-ref">${esc(rec.clause).split('; ').join('<br>')}</div></div>`;
   const rows = (rec.sample || []).map((r) => {
     if (r.text) return `<tr><td colspan="3" class="tx">${r.text}</td></tr>`;
-    const one = r.parts.join(' = ');
-    if (one.replace(/<[^>]+>/g, '').length < 120) return `<tr><td class="sy">${r.sym}</td><td class="eq">=</td><td>${one}</td></tr>`;
-    return r.parts.map((p, k) => `<tr><td class="sy">${k ? '' : r.sym}</td><td class="eq">=</td><td>${p}</td></tr>`).join('');
+    const ds = r.desc ? `<span class="dsc">${r.desc}</span>` : '', one = r.parts.join(' = ');     /* one line per variable (Viraj 2026-12-16) */
+    if ((r.desc || '').length + one.replace(/<[^>]+>/g, '').length < 130) return `<tr><td class="sy">${r.sym}</td><td class="eq">=</td><td>${ds}${ds && one ? ' = ' : ''}${one}</td></tr>`;
+    return [ds, ...r.parts].filter((p) => p).map((p, k) => `<tr><td class="sy">${k ? '' : r.sym}</td><td class="eq">=</td><td>${p}</td></tr>`).join('');
   }).join('');
-  const sample = rows ? `<div class="mut" style="margin:8px 0 2px">A sample calculation is presented for ${esc(sl)}${locs.length > 1 ? '; the other locations are tabulated below.' : '.'}</div><table class="wk steps"><tbody>${rows}</tbody></table>` : '';
+  const sample = rows ? `${locs.length > 1 ? `<div class="mut" style="margin:8px 0 2px">At ${esc(sl)}; the other locations are tabulated below.</div>` : ''}<table class="wk steps"><tbody>${rows}</tbody></table>` : '';
   let t1 = '';
   if (rec.key === 'plastic_mp' && rec.table && rec.table.length) {
     const applies = {};
@@ -935,7 +965,7 @@ function critHtml(num, g, allLocs) {
     body.push(['Ratio', '-', ...locs.map((l) => g[l].utilisation != null ? g[l].utilisation.toFixed(2) : '-')]);
     body.push(['Status', '-', ...locs.map((l) => `<span class="st-${g[l].verdict.replace(' ', '')}">${g[l].verdict}</span>`)]);
   }
-  const tbl = !body.length ? '' : `<table class="tbl sno"><thead><tr><th>S. No.</th><th>Component</th><th>Unit</th>${locs.map((l) => `<th class="${l === sl ? 'sel' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
+  const tbl = !body.length || locs.length < 2 ? '' :     /* one location: the lines above already give every value */ `<table class="tbl sno"><thead><tr><th>S. No.</th><th>Component</th><th>Unit</th>${locs.map((l) => `<th class="${l === sl ? 'sel' : ''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>`
     + body.map((r, k) => `<tr><td>${k + 1}</td>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   const notes = {};
   locs.forEach((l) => { if (g[l].note) (notes[g[l].noteh || esc(g[l].note)] = notes[g[l].noteh || esc(g[l].note)] || []).push(l); });
@@ -964,34 +994,28 @@ const fNum = (v) => v === 0 ? '' : String(Number(v.toFixed(3)));
 const fFilledAll = () => FD().locations.reduce((a, l) => a + fFilled(l), 0);
 const fFilled = (loc) => FTYPES.reduce((a, t) => a + (loc.combos[t] || []).filter((r) => FC.some((c) => r[c] !== 0)).length, 0);
 
+const LOC_ROLE = {end: 'End', mid: 'Mid', splice: 'Splice', other: 'Other'};
+function locRole(l) {     /* as scd.modules.forces.model.Location.role */
+  if (l.kind) return l.kind;
+  const n = l.name.toLowerCase();
+  return n.includes('splice') ? 'splice' : n.includes('mid') ? 'mid' : /end|support|pier/.test(n) ? 'end' : 'other';
+}
+const LOC_APPLIES = {uls_flexure: 'End and Mid', uls_shear: 'End and Mid', sls: 'End and Mid', fatigue: 'End, Mid and splices', shear_studs: 'End, Mid and splices',
+  stiffeners: 'End and Mid', welds: 'End and Mid', splice: 'splices only', tension_flange: 'splices only'};
 function pForcesHome() {
   const f = FD(), w = S.st.forces_warnings || [];
   const map = `<table class="tbl ftmap"><thead><tr><th>Ours</th><th>What it is</th><th>Midas Civil</th><th>SOFiSTiK</th><th>LUSAS</th><th>Unit</th></tr></thead><tbody>`
     + FMAP.map(([k, m, a, b, c]) => `<tr><td><b>${k}</b></td><td class="wrap">${m}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${FUNIT[k]}</td></tr>`).join('') + '</tbody></table>';
   const fac = `<table class="tbl"><thead><tr><th>Combination type</th><th>γ on steel stage row</th><th>γ on long-term row</th></tr></thead><tbody>`
     + FTYPES.map((t) => `<tr><td>${t} <span class="mut">· ${FTYPE_NOTE[t]}</span></td>${[0, 1].map((j) => `<td><div class="inp" style="display:inline-flex"><input type="number" step="any" min="0" data-ff="${t}.${j}" value="${f.factors[t][j]}"></div></td>`).join('')}</tr>`).join('') + '</tbody></table>';
-  const tiles = f.locations.map((l, i) => `<div class="mtile" data-go="forces:${i}"><div class="top">${icon('location', 24)}<span class="nm">${esc(l.name)}</span></div>
-      <div class="mut">Section <b>${esc(l.section)}</b>${l.flip_my ? ' · My flipped' : ''}</div><div><span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)} combinations filled</span></div></div>`).join('')
-    + `<div class="mtile add" data-cmd="addLoc"><div class="top">${icon('add', 24)}<span class="nm">Add a location</span></div><div class="mut">Quarter span, pier, any other cut</div></div>`;
-  return head('forces', 'Design forces', 'Module 3 · Section forces from your global analysis, per location and load combination',
-      `<button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template…</button><button class="tbtn prim" data-cmd="fImport">${icon('import', 16)} Import from Excel…</button>`)
-    + fWarn(w)
-    + (S.st.forces_note ? `<div class="banner">${icon('warn', 18)}<div><b>Placeholder forces</b>${esc(S.st.forces_note)}</div></div>` : '')
-    + `<div class="card"><h2>${icon('forces', 18)} Enter the forces <span class="hint">three ways, use any mix</span></h2>
-      <div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
-        <div class="note"><b>1 · Type them in</b><br>Pick a location just below; each combination type, including Construction stage (bare steel), has its own table.</div>
-        <div class="note"><b>2 · Copy and paste</b><br>Copy a block of rows from Excel, Midas, SOFiSTiK or LUSAS, click the first cell of a table, Ctrl+V.</div>
-        <div class="note"><b>3 · Import a workbook</b><br><a href="#" data-cmd="fTemplate">Excel template</a>, fill one sheet per location, then <a href="#" data-cmd="fImport">Import</a>.</div></div>
-      <div class="frow" style="margin-top:12px"><b>Location:</b> <span class="seg">${f.locations.map((l, i) => `<button data-fsel="${i}" class="${i === fLocIdx() ? 'on' : ''}">${esc(l.name)} · ${fFilled(l)}</button>`).join('')}</span>
-        <span class="grow"></span><button class="tbtn" data-cmd="fPlaceholder">${icon('excel', 16)} Fill with PP83-PP84 Excel forces</button></div></div>`
-    + (f.locations.length ? fEditor(fLocIdx()) : '<div class="empty">No locations yet. Add one below.</div>')
+  return head('forces', 'Axes and signs', 'Module 3 · The sign convention, your software\'s names for each force, and the load factors on the permanent rows')
+    + `<div id="fBanner">${(S.errors.forces || []).length ? banner(S.errors.forces) : ''}</div>`
     + `<div class="card"><h2>${icon('axes', 18)} Our sign convention <span class="hint">read this once, then map your software's output to it</span></h2>
       <div class="sketch">${SK.forces3d()}</div>
       <div class="grid2" style="grid-template-columns:1.6fr 1fr;align-items:start;margin-top:10px"><div>${map}</div>
       <div class="note"><b>Axes.</b> x runs along the girder, y across the deck, z points up. Forces are those at the cut face looking towards increasing x.<br><br>
       <b>Check one case before you paste.</b> Programs and element local axes differ in sign. Self weight at mid span must give a <b>positive My</b> (sagging). If your output shows it negative, switch on <b>Flip sign of My</b> for that location.<br><br>
       <b>Units.</b> kN and kNm, per girder (grillage member forces).</div></div></div>`
-    + `<div class="card"><h2>${icon('location', 18)} Locations <span class="hint">each location is checked with the section you link to it</span></h2><div class="tiles">${tiles}</div></div>`
     + `<div class="card"><h2>${icon('props', 18)} Load factors on the permanent rows <span class="hint">used to split My by construction stage</span></h2>
       <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:start">${fac}<div class="note">Each location has two unfactored rows: <b>steel girder + wet concrete</b> (acts on the steel section) and <b>SIDL + wearing coat</b> (acts on the long-term composite section, m = ${S.st.project.design.m_long}). For every combination:<br><br>
       My<sub>short-term</sub> = My<sub>comb</sub> − γ<sub>1</sub>·My<sub>steel</sub> − γ<sub>2</sub>·My<sub>long</sub><br><br>acts on the short-term composite section (m = ${S.st.project.design.m_short}), so Semi-Compact sections can be checked by summing elastic stresses stage by stage (IRC:22-2015 cl. 603.1). Default γ = 1.35 at ULS and seismic (IRC:6 Annex B), 1.0 at SLS, 0 for fatigue. Change them to match your combinations.</div></div></div>`;
@@ -1007,7 +1031,16 @@ function pForcesLoc(i) {
   if (!l) return '<div class="empty">Location not found.</div>';
   return head('location', `Forces at ${esc(l.name)}`, 'Module 3 · One row is one combination: all six forces act together',
       `<span class="seg">${f.locations.map((x, k) => `<button data-go="forces:${k}" class="${k === i ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</span>`)
-    + fWarn(S.st.forces_warnings || []) + fEditor(i);
+    + fWarn(S.st.forces_warnings || [])
+    + (S.st.forces_note ? `<div class="banner">${icon('warn', 18)}<div><b>Placeholder forces</b>${esc(S.st.forces_note)}</div></div>` : '')
+    + fEditor(i)
+    + `<div class="card"><h2>${icon('forces', 18)} Enter the forces <span class="hint">three ways, use any mix</span></h2>
+      <div class="grid3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div class="note"><b>1 · Type them in</b><br>Pick a location just below; each combination type, including Construction stage (bare steel), has its own table.</div>
+        <div class="note"><b>2 · Copy and paste</b><br>Copy a block of rows from Excel, Midas, SOFiSTiK or LUSAS, click the first cell of a table, Ctrl+V.</div>
+        <div class="note"><b>3 · Import a workbook</b><br><a href="#" data-cmd="fTemplate">Excel template</a>, fill one sheet per location, then <a href="#" data-cmd="fImport">Import</a>.</div></div>
+      <div class="frow" style="margin-top:12px"><span class="grow"></span><button class="tbtn" data-cmd="fPlaceholder">${icon('excel', 16)} Fill with PP83-PP84 Excel forces</button></div></div>`
+;
 }
 function fEditor(i) {
   const f = FD(), l = f.locations[i];
@@ -1022,6 +1055,7 @@ function fEditor(i) {
   const perm = `<table class="tbl ftbl"><thead>${hdr}</thead><tbody>${fRowHtml('perm_steel', 0, l.perm_steel, false).replace(/data-fc="perm_steel\.0\.name"/, 'data-fc="perm_steel.0.name" readonly')}${fRowHtml('perm_long', 0, l.perm_long, false).replace(/data-fc="perm_long\.0\.name"/, 'data-fc="perm_long.0.name" readonly')}</tbody></table>`;
   return `<div class="card"><h2>${icon('location', 18)} Forces at ${esc(l.name)} <span class="hint">one row is one combination: all six forces act together</span></h2><div class="frow">
         <div class="field" style="margin:0"><label>Section at this location</label><div class="inp"><select data-floc="section">${secs.map((s) => `<option${s === l.section ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
+        <div class="field" style="margin:0"><label>Location type <span class="mut">decides which checks run here</span></label><div class="inp"><select data-floc="kind">${[['', 'From the name (' + LOC_ROLE[locRole(l)] + ')'], ['end', 'End / support'], ['mid', 'Mid span'], ['splice', 'Splice'], ['other', 'Other']].map(([k, t]) => `<option value="${k}"${k === (l.kind || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
         <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
         <span class="grow"></span><button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template</button><button class="tbtn" data-cmd="fImport">${icon('import', 16)} Import from Excel</button><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
       <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · used to split My between steel, long-term and short-term sections</span></h2>${perm}</div>
@@ -1100,7 +1134,7 @@ function bindForces() {
   }));
   c.querySelectorAll('[data-floc]').forEach((el) => el.addEventListener('change', async () => {
     const l = FD().locations[fLocIdx()];
-    if (el.dataset.floc === 'flip_my') l.flip_my = el.checked; else l.section = el.value;
+    if (el.dataset.floc === 'flip_my') l.flip_my = el.checked; else if (el.dataset.floc === 'kind') l.kind = el.value; else l.section = el.value;
     await pushForces(true); page();
   }));
   c.querySelectorAll('[data-fadd]').forEach((el) => el.onclick = async () => {
@@ -1130,11 +1164,14 @@ Object.assign(CMD, {
     const l = FD().locations[i], name = await modal({title: 'Rename location', input: l.name, ok: 'Rename'}); if (!name || !name.trim()) return;
     l.name = name.trim(); await pushForces(true); go('forces:' + i, 'forces');
   },
-  async deleteLoc() {
-    const i = fLocIdx(); if (i < 0) return toast('Open a location first.', 'bad');
+  async deleteLoc(at) {
+    const i = at != null ? at : fLocIdx(); if (i < 0) return toast('Open a location first.', 'bad');
+    if (FD().locations.length < 2) return toast('Keep at least one location.', 'bad');
     const l = FD().locations[i];
     if (!(await modal({title: `Delete location "${l.name}"?`, text: 'Its forces are removed from the project.', ok: 'Delete', danger: true}))) return;
-    FD().locations.splice(i, 1); await pushForces(true); go('forces', 'forces');
+    const open = fLocIdx();
+    FD().locations.splice(i, 1); await pushForces(true);
+    if (S.page.startsWith('forces:')) go('forces:' + Math.max(0, Math.min(open > i ? open - 1 : open, FD().locations.length - 1)), 'forces'); else go(S.page);
   },
   async fTemplate() {
     const path = await pickPath('xlsx', (S.st.project.info.structure || 'Design') + ' forces.xlsx'); if (!path) return;
@@ -1175,6 +1212,10 @@ function inspector() {
       const w = rows.reduce((a, x) => (x.verdict === 'NOT OK' && (!a || a.verdict !== 'NOT OK')) || (!a || ((x.utilisation || 0) > (a.utilisation || 0) && a.verdict !== 'NOT OK')) ? x : a, null);
       return `<div class="dvhead">${esc(l)}</div>` + (w ? `<div class="dv" data-go="chk:${w.module}" data-loc="${esc(l)}" style="cursor:pointer"><span class="t">${esc(w.title)}<span class="c">${esc(w.clause)}</span></span>${vpill(w.verdict, w.utilisation)}</div>` : '<div class="dv mut">No checks</div>');
     }).join('') : '<div class="mut">Press Run to see results.</div>') + `<div class="cap2" style="padding:8px 4px">Check inputs, forces and sections feed every module. Change any of them and press Run again.</div></div>`;
+  } else if (S.page === 'forces') {
+    h = `<div class="ptitle">Convention</div><div class="insp">${[['x', 'along the girder'], ['y', 'across the deck'], ['z', 'up'], ['N', 'tension +'], ['My', 'sagging +'], ['Units', 'kN, kNm per girder']]
+      .map(([k, v]) => `<div class="dv"><span class="t">${k}</span><span class="v">${v}</span></div>`).join('')}</div>`
+      ;
   } else if (S.page.startsWith('forces')) {
     const f = FD(), li = fLocIdx(), locs = li >= 0 ? [f.locations[li]] : f.locations;
     h = `<div class="ptitle">My by stage</div><div class="insp">` + locs.map((l) => {
@@ -1318,6 +1359,8 @@ document.addEventListener('click', async (e) => {
     if (c.startsWith('res:')) { S.resSec = c.slice(4); return go('results'); }
     if (c.startsWith('view:')) { S.resView = c.slice(5); return go('results'); }
     if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go('results'); }
+    if (c.startsWith('delsec:')) return CMD.deleteSection(c.slice(7));
+    if (c.startsWith('delloc:')) return CMD.deleteLoc(+c.slice(7));
     if (c === 'dupSection') return CMD.addSection(curSection());
     if (c === 'addSection') return CMD.addSection(null);
     if (CMD[c]) return CMD[c]();

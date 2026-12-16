@@ -36,14 +36,32 @@ class ForceRow:
     Mz: float = 0.0
 
 
+LOCATION_KINDS = {"": "From the name", "end": "End / support", "mid": "Mid span", "splice": "Splice", "other": "Other"}
+
+
 @dataclass
 class Location:
     name: str
     section: str
     flip_my: bool = False
+    kind: str = ""               # "" = from the name; "end", "mid", "splice", "other" (which checks apply, Viraj 2026-12-16)
     combos: dict[str, list[ForceRow]] = field(default_factory=lambda: {t: [] for t in COMBO_TYPES})
     perm_steel: ForceRow = field(default_factory=lambda: ForceRow("Steel girder + wet concrete"))
     perm_long: ForceRow = field(default_factory=lambda: ForceRow("SIDL + wearing coat"))
+
+    @property
+    def role(self) -> str:
+        """End / mid / splice / other: decides which design checks run here (scd.modules.checks.locations)."""
+        if self.kind in LOCATION_KINDS and self.kind:
+            return self.kind
+        n = self.name.lower()
+        if "splice" in n:
+            return "splice"
+        if "mid" in n:
+            return "mid"
+        if "end" in n or "support" in n or "pier" in n:
+            return "end"
+        return "other"
 
     def design_row(self, r: ForceRow) -> ForceRow:
         """The row as the checks use it (My sign flipped when the user's software reports sagging negative)."""
@@ -83,7 +101,7 @@ class Forces:
     def warnings(self) -> list[str]:
         out = []
         for loc in self.locations:
-            if "mid" in loc.name.lower():
+            if loc.role == "mid":
                 ms = [m for r in loc.combos.get("ULS", []) if (m := loc.design_row(r).My) != 0]
                 if ms and max(ms) < 0:
                     out.append(f"{loc.name}: every ULS moment My is negative (hogging). Sagging should be positive "
@@ -128,6 +146,9 @@ def forces_from_dict(d: dict) -> Forces:
     locs = []
     for ld in d.get("locations", []):
         loc = Location(str(ld["name"]), str(ld["section"]), bool(ld.get("flip_my", False)))
+        loc.kind = str(ld.get("kind", "") or "")
+        if loc.kind not in LOCATION_KINDS:
+            loc.kind = ""
         combos = ld.get("combos") or {}
         loc.combos = {t: [_row(r) for r in combos.get(t, [])] for t in COMBO_TYPES}
         if ld.get("perm_steel"):

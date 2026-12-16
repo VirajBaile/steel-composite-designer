@@ -83,8 +83,8 @@ def _sec(section: str, part: str, attr: str, fn: Callable[[float], float]) -> Ca
 
 
 def _splice_set(project, location: str) -> int:
-    from .splice import is_splice, splice_set
-    names = [l.name for l in project.forces.locations if l.section in project.sections and is_splice(l.name)]
+    from .splice import splice_set
+    names = [l.name for l in project.forces.locations if l.section in project.sections and l.role == "splice"]
     return splice_set(names.index(location)) if location in names else 1
 
 

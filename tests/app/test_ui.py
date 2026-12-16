@@ -84,11 +84,12 @@ def test_forces_pages_render(page):
     assert "Import from Excel" in pg.inner_text(".page")
     pg.evaluate("go('forces')")
     pg.wait_for_selector("text=Our sign convention")
-    assert "Copy and paste" in pg.inner_text(".page")
     assert "Moment-y" in pg.inner_text(".ftmap")
+    assert "End span" not in pg.inner_text(".page")    # convention only (Viraj, v0.16)
     for i in range(4):
         pg.evaluate(f"go('forces:{i}')")
         pg.wait_for_selector(".ftbl")
+    assert "Copy and paste" in pg.inner_text(".page")   # the paste help now sits with the table
 
 
 def test_typing_a_force_saves_it(page):
@@ -119,8 +120,7 @@ def test_flip_my_and_add_location(page):
     pg.click("label.tog")
     pg.wait_for_timeout(500)
     assert app.session.project.forces.locations[0].flip_my is True
-    pg.evaluate("go('forces')")
-    pg.click(".mtile.add")
+    pg.click(".nrow[data-cmd=addLoc]")
     pg.fill("#mIn", "Quarter span")
     pg.click("#mOk")
     pg.wait_for_selector("text=Forces at Quarter span")
@@ -149,7 +149,8 @@ def test_design_checks_pages(page):
     assert "Construction stage moment" in txt
     full = pg.text_content(".page")
     assert "Basis of this check" in txt and "IRC:24 cl. 509.2.1.3" in full     # every check keeps its justification (folded)
-    assert "S. No." in txt and "where," in txt                                  # IRC:SP:120 layout
+    assert "Plastic section modulus =" in txt                                   # symbol = description = value on one line (v0.16)
+    assert "S. No." not in txt                                                  # one location shown: no repeated table
 
 
 def test_basis_of_design_page(page):
@@ -167,9 +168,10 @@ def test_check_input_saves(page):
     pg.fill("[data-ck=stud_spacing_end]", "175")
     pg.wait_for_timeout(700)
     assert app.session.project.checks.stud_spacing_end == 175
-    pg.fill("[data-ck=stud_dia]", "21")
+    pg.locator("[data-ck=stud_dia]").locator("xpath=..").locator("select.pick").select_option("16")
     pg.wait_for_timeout(700)
-    assert "Stud diameter" in pg.inner_text("#ckBanner")
+    assert app.session.project.checks.stud_dia == 16                  # IRC:22 Table 7 drop-down (v0.16)
+    assert pg.locator("[data-ck=stud_dia]").evaluate("e => e.style.display") == "none"
 
 
 def test_modules_11_to_15_pages(page):
@@ -195,11 +197,10 @@ def test_modules_11_to_15_pages(page):
 
 def test_forces_home_page_has_entry_tables(page):
     pg, app, _ = page
-    pg.evaluate("go('forces')")
+    pg.evaluate("go('forces:3')")                            # entry tables sit on each location page (v0.16)
     pg.wait_for_selector(".ftbl")
     txt = pg.inner_text(".page")
-    assert "Construction stage (bare steel)" in txt and "Our sign convention" in txt
-    pg.click("[data-fsel='3']")                              # pick Mid span on the same page
+    assert "Construction stage (bare steel)" in txt and "Forces at Mid span" in txt
     pg.fill("[data-fc='Construction.0.My']", "4321")
     pg.wait_for_timeout(800)
     assert app.session.project.forces.locations[3].combos["Construction"][0].My == 4321

@@ -1,0 +1,83 @@
+"""Code values offered as drop-downs on numeric inputs (Viraj, 2026-12-16).
+
+Each entry: the values the code tables give, a short label, and the clause they come
+from. ``strict`` inputs only take a listed value (the code gives no others); the rest
+keep an "Other (type a value)" choice so a project-specific value can still be entered.
+"""
+
+IRC22, IRC24, IS800 = "IRC:22-2015", "IRC:24-2010", "IS 800:2007"
+WELDS = [(s, f"{s:g} mm") for s in (5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0)]
+DETAILS = [(float(c), f"{c}") for c in (118, 103, 92, 83, 74, 66, 59, 52, 46, 41, 37, 33, 29, 26)]
+BARS = [(float(d), f"{d} mm") for d in (10, 12, 16, 20, 25, 32)]
+YES_NO = [(1.0, "Yes"), (0.0, "No")]
+
+
+def _p(source, options, strict=False):
+    return {"source": source, "options": options, "strict": strict}
+
+
+PICKS: dict[str, dict] = {
+    # ---- Design data: studs, rebar and welds
+    "stud_fu": _p(f"{IRC22} Table 7", [(495.0, "495 MPa (Table 7 studs)"), (450.0, "450 MPa")]),
+    "stud_fy": _p(f"{IRC22} Table 7", [(385.0, "385 MPa (Table 7 studs)"), (350.0, "350 MPa")]),
+    "stud_elongation": _p(f"{IRC22} Table 7", [(18.0, "18 % minimum (Table 7)"), (15.0, "15 %")]),
+    "rebar_fy": _p("IS 1786 / IRC:112 cl. 6.2", [(415.0, "Fe 415"), (500.0, "Fe 500 / 500D"), (550.0, "Fe 550 / 550D"), (600.0, "Fe 600")]),
+    "weld_fu": _p(f"{IS800} cl. 10.5.7 / IS 814", [(410.0, "410 MPa (E41 electrode)"), (440.0, "440 MPa"), (510.0, "510 MPa")]),
+    "gamma_mw": _p(f"{IRC24} Table 1", [(1.25, "1.25 shop welds"), (1.5, "1.50 field welds")]),
+    # ---- Partial safety factors
+    "gamma_m0": _p(f"{IRC24} Table 1", [(1.10, "1.10 yielding and buckling"), (1.0, "1.00")]),
+    "gamma_m1": _p(f"{IRC24} Table 1", [(1.25, "1.25 ultimate stress"), (1.10, "1.10")]),
+    "gamma_mb": _p(f"{IRC24} Table 1", [(1.25, "1.25 bearing-type bolts"), (1.10, "1.10")]),
+    "gamma_mf_sls": _p(f"{IS800} cl. 10.4.3 / {IRC24} Table 1", [(1.10, "1.10 slip at service"), (1.25, "1.25 slip at ultimate")]),
+    "gamma_m_conn": _p(f"{IRC22} cl. 606.4.1.1", [(1.25, "1.25"), (1.10, "1.10")]),
+    "gamma_c": _p("IRC:112 Table 6.3", [(1.50, "1.50 basic and seismic"), (1.20, "1.20 accidental")]),
+    "alpha_cc": _p("IRC:112 cl. 6.4.2.8", [(0.67, "0.67"), (0.85, "0.85")]),
+    "gamma_m_ser": _p(f"{IRC22} cl. 604.3.1 (Amd 1)", [(1.0, "1.00"), (1.10, "1.10")]),
+    "conc_stress_factor": _p("IRC:112 cl. 12.2.1", [(0.48, "0.48 fck, rare"), (0.36, "0.36 fck, quasi-permanent")]),
+    "gamma_g": _p("IRC:6 Table B.1", [(1.35, "1.35 permanent, adverse"), (1.0, "1.00 relieving")]),
+    "gamma_q": _p("IRC:6 Table B.1", [(1.50, "1.50 live / construction"), (1.15, "1.15 accompanying")]),
+    # ---- LTB and web
+    "K_LT": _p(f"{IRC24} cl. 509.3.1 / Table 13", [(0.70, "0.70 both flanges fully restrained"), (0.85, "0.85 compression flange partially restrained"),
+                                                   (1.0, "1.00 compression flange free to rotate"), (1.2, "1.20 (509.3.1 option)")]),
+    "Kw_LT": _p(f"{IRC24} Annex C", [(1.0, "1.0 no warping restraint"), (0.7, "0.7 one end fixed"), (0.5, "0.5 both ends fixed")]),
+    "shear_revised_web": _p(f"{IRC24} cl. 509.4.1.1 / EN 1993-1-5 cl. 5", [(0.0, "Full web (code)"), (1.0, "Revised web (design note)")], strict=True),
+    "ltb_load_top": _p(f"{IRC24} Annex C", [(1.0, "Top flange (destabilising)"), (0.0, "Shear centre / centroid")], strict=True),
+    "precamber": _p(f"{IRC22} cl. 604.3.2", YES_NO, strict=True),
+    # ---- Fatigue
+    "detail_flange": _p(f"{IRC22} Tables 4-6 / {IRC24} Table 19", DETAILS),
+    "detail_web_shear": _p(f"{IRC22} Tables 4-6 / {IRC24} Table 19", DETAILS),
+    "gamma_mft": _p(f"{IRC22} Table 3", [(1.0, "1.00 good access, fail-safe"), (1.25, "1.25 good access, non-fail-safe"),
+                                        (1.15, "1.15 poor access, fail-safe"), (1.35, "1.35 poor access, non-fail-safe")], strict=True),
+    "gamma_fft": _p(f"{IRC24} cl. 511.4", [(1.0, "1.00"), (1.10, "1.10")]),
+    # ---- Shear connectors
+    "stud_dia": _p(f"{IRC22} Table 7", [(12.0, "12 mm"), (16.0, "16 mm"), (20.0, "20 mm"), (22.0, "22 mm"), (25.0, "25 mm")], strict=True),
+    "stud_height": _p(f"{IRC22} Table 7", [(65.0, "65 mm (12 dia)"), (75.0, "75 mm (16, 20 dia)"), (100.0, "100 mm (20, 22, 25 dia)"),
+                                          (125.0, "125 mm"), (150.0, "150 mm")]),
+    "connector_dl_all_stages": _p(f"{IRC22} cl. 606.4", YES_NO, strict=True),
+    "trans_bar_top": _p("IS 1786", BARS), "trans_bar_bot": _p("IS 1786", BARS),
+    # ---- Welds
+    "weld_top": _p(f"{IRC24} cl. 512.4 (size by plate thickness)", WELDS),
+    "weld_bot": _p(f"{IRC24} cl. 512.4 (size by plate thickness)", WELDS),
+    "stiff_weld": _p(f"{IRC24} cl. 512.4", WELDS),
+    "br_gs_weld": _p(f"{IRC24} cl. 512.4", WELDS),
+    "st_weld": _p(f"{IRC24} cl. 512.4", WELDS),
+    # ---- HSFG bolts
+    "bolt_d": _p("IS 3757 / IS 4000", [(16.0, "M16"), (20.0, "M20"), (22.0, "M22"), (24.0, "M24"), (27.0, "M27"), (30.0, "M30")]),
+    "hole_clear": _p(f"{IRC24} cl. 512.5.4 / {IS800} Table 19", [(1.5, "1.5 mm"), (2.0, "2 mm (M16-M24)"), (3.0, "3 mm (above M24)")]),
+    "slip_mu": _p(f"{IS800} Table 20", [(0.20, "0.20 clean mill scale"), (0.25, "0.25 hot-dip galvanised"), (0.33, "0.33 shot blast, red lead"),
+                                       (0.35, "0.35 sand blasted"), (0.48, "0.48 shot/grit blasted"), (0.50, "0.50 sand blast + zinc spray"),
+                                       (0.52, "0.52 shot blast + zinc spray")]),
+    "slip_kh": _p(f"{IS800} cl. 10.4.3", [(1.0, "1.0 clearance holes"), (0.85, "0.85 oversized / short slots"), (0.7, "0.7 long slots")]),
+    # ---- Bracing angles
+    "br_fy": _p("IS 2062 Table 2", [(250.0, "E250 (250 MPa)"), (300.0, "E300"), (350.0, "E350"), (410.0, "E410"), (450.0, "E450")]),
+    "br_fu": _p("IS 2062 Table 2", [(410.0, "E250 (410 MPa)"), (440.0, "E300"), (490.0, "E350"), (540.0, "E410"), (570.0, "E450")]),
+    # ---- Seismic
+    "st_Z": _p("IRC:6 Table 17 (zone factor)", [(0.10, "Zone II"), (0.16, "Zone III"), (0.24, "Zone IV"), (0.36, "Zone V")], strict=True),
+    "st_I": _p("IRC:6 Table 19 (importance)", [(1.0, "1.0 normal bridges"), (1.2, "1.2 important bridges"), (1.5, "1.5")]),
+}
+
+
+def picks_for_ui() -> dict:
+    """PICKS as plain JSON (lists, not tuples)."""
+    return {k: {"source": p["source"], "strict": p["strict"], "options": [[v, lab] for v, lab in p["options"]]}
+            for k, p in PICKS.items()}

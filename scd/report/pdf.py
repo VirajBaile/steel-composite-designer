@@ -687,15 +687,16 @@ def _where(rec: CalcRecord, module: str = "") -> list:
     return [Paragraph("where,", MONO), _lines_table(rows)] if rows else []
 
 
-def _sample(rec: CalcRecord) -> list:
-    """The worked calculation at one location, IRC:SP:120 style (same rows as the app)."""
+def _sample(rec: CalcRecord, module: str = "") -> list:
+    """The worked calculation at one location, one line per variable: symbol = description = formula = value."""
     from scd.core import symfmt
     rows = []
-    for r in symfmt.sample(rec):
+    for r in symfmt.sample(rec, module):
         if "text" in r:
             rows.append([Paragraph(_rl(r["text"]), MONO), "", ""])
         else:
-            rows += _line(_rl(r["sym"]), [_rl(x) for x in r["parts"]], bold_last=False)
+            d = [f"<i>{_rl(r['desc'])}</i>"] if r.get("desc") else []
+            rows += _line(_rl(r["sym"]), d + [_rl(x) for x in r["parts"]], bold_last=False)
     if not rows:
         return []
     t = _lines_table(rows)
@@ -788,7 +789,7 @@ def _loc_table(recs_by_loc: dict) -> Table:
 
 
 def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
-    """One criterion of a module: heading and clause in the margin, formula with 'where,', a sample calculation at
+    """One criterion of a module: heading and clause in the margin, formula, one line per variable (symbol = description = working) at
     the governing location, Table I.1 where it applies, and every location in one table."""
     locs = list(recs_by_loc)
     util = {l: (r.utilisation if r.utilisation is not None else -1) for l, r in recs_by_loc.items()}
@@ -799,11 +800,10 @@ def _criterion(num: str, recs_by_loc: dict, module: str = "") -> list:
     if rec.formula and not rec.steps:
         from scd.core import symfmt
         body.append(Paragraph("<br/>".join(_rl(x) for x in symfmt.formula_lines(rec)), MONO))
-    body += _where(rec, module)
     out = [_margin(body, rec.clause)]
-    if True:
-        lead = (f"A sample calculation is presented for {sample}" + ("; the other locations are tabulated below." if len(locs) > 1 else "."))
-        out += [Spacer(1, 1.5 * mm), Paragraph(lead, MONO), Spacer(1, 1 * mm)] + _sample(rec)
+    if len(locs) > 1:      # one line per variable: description, formula and value together (Viraj 2026-12-16)
+        out += [Spacer(1, 1 * mm), Paragraph(f"At {sample}; the other locations are tabulated below.", MONO)]
+    out += [Spacer(1, 1 * mm)] + _sample(rec, module)
     if rec.table and rec.key == "plastic_mp":
         out += [Spacer(1, 2 * mm)] + _case_table(recs_by_loc, sample)
     if rec.sketch.get("type") == "pna":

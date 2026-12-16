@@ -9,6 +9,7 @@ from scd.materials.is2062 import flange_fy, fy as fy_of
 from . import MODULES
 from .connectors import is_end_zone, run_connectors
 from .context import build_ctx
+from .locations import applies
 from .fatigue import run_fatigue
 from .sls import run_sls
 from .stiffeners import run_bearing, run_intermediate, run_web_thickness
@@ -29,6 +30,7 @@ class ChecksResult:
     results: dict[str, dict[str, list[CalcRecord]]] = field(default_factory=dict)   # module -> location -> records
     errors: list[str] = field(default_factory=list)
     components: list[str] = field(default_factory=list)   # result keys that are not force locations
+    roles: dict[str, str] = field(default_factory=dict)    # location -> end / mid / splice / other
 
     def summary(self) -> list[dict]:
         """Worst utilisation per module and location."""
@@ -48,14 +50,14 @@ class ChecksResult:
 
 def _support_location(locs):
     for loc in locs:
-        if "end" in loc.name.lower() or "support" in loc.name.lower():
+        if loc.role == "end":
             return loc
     return locs[0]
 
 
 def _deflection_location(locs):
     for loc in locs:
-        if "mid" in loc.name.lower():
+        if loc.role == "mid":
             return loc
     return max(locs, key=lambda l: max((abs(l.design_row(r).My) for r in l.combos.get("Rare", [])), default=0.0))
 
@@ -68,25 +70,34 @@ def run_checks(project) -> ChecksResult:
     if not locs:
         res.errors.append("Add at least one force location in Design Forces.")
         return res
+    res.roles = {l.name: l.role for l in locs}
     inp = project.checks
     sup, dfl = _support_location(locs), _deflection_location(locs)
-    splices = [l for l in locs if is_splice(l.name)]
+    splices = [l for l in locs if l.role == "splice"]
     reaction = inp.support_reaction or max(
         (abs(l.design_row(r).Vz) for l in locs for t in ("ULS", "Seismic") for r in l.combos.get(t, [])), default=0.0)
     for loc in locs:
         try:
             ctx = build_ctx(loc, f, project.sections[loc.section], project.deck, project.design, inp)
-            res.results["uls_shear"][loc.name] = run_shear(ctx)
-            res.results["uls_flexure"][loc.name] = run_flexure(ctx)
-            res.results["sls"][loc.name] = run_sls(ctx, deflection=loc is dfl)
-            res.results["fatigue"][loc.name] = run_fatigue(ctx)
-            res.results["shear_studs"][loc.name] = run_connectors(ctx)
-            st = run_web_thickness(ctx) + run_intermediate(ctx, shear_strength(ctx))
-            if loc is sup:
-                st += run_bearing(ctx, reaction)
-            res.results["stiffeners"][loc.name] = st
-            res.results["welds"][loc.name] = run_welds(ctx)
-            if is_splice(loc.name):
+            on = lambda mk: applies(mk, loc.role)
+            if on("uls_shear"):
+                res.results["uls_shear"][loc.name] = run_shear(ctx)
+            if on("uls_flexure"):
+                res.results["uls_flexure"][loc.name] = run_flexure(ctx)
+            if on("sls") or loc is dfl:
+                res.results["sls"][loc.name] = run_sls(ctx, deflection=loc is dfl)
+            if on("fatigue"):
+                res.results["fatigue"][loc.name] = run_fatigue(ctx)
+            if on("shear_studs"):
+                res.results["shear_studs"][loc.name] = run_connectors(ctx)
+            if on("stiffeners") or loc is sup:
+                st = run_web_thickness(ctx) + run_intermediate(ctx, shear_strength(ctx))
+                if loc is sup:
+                    st += run_bearing(ctx, reaction)
+                res.results["stiffeners"][loc.name] = st
+            if on("welds"):
+                res.results["welds"][loc.name] = run_welds(ctx)
+            if on("splice") and loc in splices:
                 k = splice_set(splices.index(loc))
                 res.results["splice"][loc.name] = run_splice(ctx, k)
                 res.results["tension_flange"][loc.name] = run_tension_flange(ctx, k, project.design)

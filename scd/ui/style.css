@@ -455,3 +455,10 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 select[data-f="web_method"],select[data-f="web_r1"]{min-width:240px}
 
 select[data-f="aggregate"],select[data-f="construction"]{max-width:100%}
+.nbin{display:none;border:0;background:transparent;color:var(--fg3,#8e8e93);cursor:pointer;padding:0 2px;margin-left:4px;line-height:0}
+.nrow:hover .nbin{display:inline-block}.nbin:hover{color:var(--bad,#d70015)}
+.rec table.wk .dsc,table.wk .dsc{color:var(--fg2)}
+/* v0.16 code-value drop-downs and location type */
+.inp.pk select.pick{width:auto;min-width:150px;max-width:100%;flex:1}
+.inp.pk input{width:80px;border-left:1px solid var(--line)}
+.inp select[data-floc="kind"]{width:auto;min-width:200px}

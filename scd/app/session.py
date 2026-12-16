@@ -55,7 +55,7 @@ def record_dict(r: CalcRecord, module: str = "") -> dict:
             "steps": [{"sym": st.sym, "formula": st.formula, "subst": st.subst, "value": _fin(st.value) if st.value is not None else None,
                        "unit": st.unit, "desc": st.desc, "text": st.text} for st in r.steps],
             "table": r.table, "sketch": r.sketch, "syms": list(r.syms()),
-            "sample": symfmt.sample(r), "flines": symfmt.formula_lines(r),
+            "sample": symfmt.sample(r, module), "flines": symfmt.formula_lines(r),
             "titleh": symfmt.text(r.title), "basish": symfmt.text(r.basis) if r.basis else "", "noteh": symfmt.text(r.note) if r.note else "",
             "symh": {k: symfmt.sub(symfmt.esc(k), {t for t in k.replace("/", " ").split() if t not in symfmt.WORDS and not symfmt._plain_word(t)} | symfmt.COMMON) for k in list(r.values) + [st.sym for st in r.steps if st.sym] + list(r.syms())}}
 
@@ -80,6 +80,7 @@ class Session:
         mods += [{"key": k, "name": n, "number": i, "status": "Planned", "ready": False, "codes": []}
                  for i, (k, n) in enumerate(PLANNED, 4 + len(CHECK_MODULES))]
         from scd.modules.checks.help import help_for
+        from scd.core.code_values import picks_for_ui
         check_groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
                                                  "help": help_for(n)}
                                                 for n, lab, u, f, dec in rows]} for t, rows in CHECK_GROUPS]
@@ -87,7 +88,7 @@ class Session:
                                            "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]
         basis = {"items": [dataclasses.asdict(b) for b in BASIS], "confirm": list(TO_CONFIRM)}
         return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups, "check_groups": check_groups,
-                "basis": basis,
+                "basis": basis, "picks": picks_for_ui(),
                 "concrete_grades": concrete.GRADES, "steel_grades": list(is2062.GRADES)}
 
     def state(self) -> dict:
@@ -342,7 +343,7 @@ class Session:
                         whatif_opts.setdefault(mk, {})[loc] = whatif.options(p, mk, loc)
                     except Exception:  # noqa: BLE001 - suggestions are a help, never block the run
                         pass
-        return {"errors": r.errors, "locations": r.locations, "components": r.components, "summary": r.summary(),
+        return {"errors": r.errors, "locations": r.locations, "components": r.components, "summary": r.summary(), "roles": r.roles,
                 "results": results, "whatif": whatif_opts}
 
     def apply_option(self, module: str, location: str, option: str) -> dict:

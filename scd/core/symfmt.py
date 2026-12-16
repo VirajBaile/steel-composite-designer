@@ -110,15 +110,18 @@ def _rhs(sym: str, f: str) -> str:
     return f[len(h):].strip() if sym and f.startswith(h) else f
 
 
-def sample(rec) -> list[dict]:
-    """Rows of the worked sample: {"sym", "parts"} (sym = part = part = value) or {"text"}; markup with <sub>/<sup>."""
+def sample(rec, module: str = "") -> list[dict]:
+    """Rows of the worked sample: {"sym", "desc", "parts"} (sym = description = part = part = value, one line per
+    variable, Viraj 2026-12-16) or {"text"}; markup with <sub>/<sup>."""
+    from scd.core.symbols import describe
     rs, ls = rec.syms()
     syms = symbols_of(rec) | {t for t in (rs + " " + ls).split() if t not in WORDS}
     rows = []
     stepsyms = {s.sym for s in rec.steps}
     for k, (v, u) in rec.values.items():
         if k not in stepsyms:
-            rows.append({"sym": sub(esc(k), syms | _own(k)), "parts": [f"{num(v, u)} {unit(u)}".strip()]})
+            rows.append({"sym": sub(esc(k), syms | _own(k)), "desc": esc(describe(k, module)),
+                         "parts": [f"{num(v, u)} {unit(u)}".strip()]})
     for st in rec.steps:
         if st.text:
             t = st.text
@@ -129,7 +132,8 @@ def sample(rec) -> list[dict]:
             parts.append(fml(st.subst, syms))
         if st.value is not None:
             parts.append(f"<b>{num(st.value, st.unit)}</b> {unit(st.unit)}".strip())
-        rows.append({"sym": sub(esc(st.sym), syms | _own(st.sym)), "parts": [p for p in parts if p]})
+        rows.append({"sym": sub(esc(st.sym), syms | _own(st.sym)), "desc": esc(st.desc or describe(st.sym, module)),
+                     "parts": [p for p in parts if p]})
     if not rec.steps and rs not in rec.values and not (rec.limit is None and rs in WORDS | {"Result"}):
         first = str(rec.formula or "").split(";")[0].strip()
         for line in str(rec.formula or "").split(";"):
@@ -138,7 +142,8 @@ def sample(rec) -> list[dict]:
                 break
         first = re.split(r",\s+[^\s,=]+ =", first.split("≤")[0].split("≥")[0])[0].strip()
         parts = [fml(_rhs(rs, first), syms)] if first.startswith(rs + " =") else []
-        rows.append({"sym": sub(esc(rs), syms | {rs}), "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})
+        rows.append({"sym": sub(esc(rs), syms | {rs}), "desc": esc(describe(rs, module)),
+                     "parts": parts + [f"<b>{num(rec.result)}</b> {unit(rec.unit)}".strip()]})
     if rec.limit is not None:
         ok = rec.result <= rec.limit
         verdict = rec.verdict.value
