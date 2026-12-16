@@ -172,7 +172,7 @@ aside{background:var(--panel);display:flex;flex-direction:column;min-height:0;ov
 
 /* results */
 table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
-.tbl th{font-weight:600;font-size:11.5px;color:var(--fg2);text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--thbg);position:sticky;top:0}
+.tbl th{font-weight:600;font-size:11.5px;color:var(--fg2);text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--thbg);position:sticky;top:0;z-index:3}
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl td{white-space:nowrap;padding:5px 10px;border-bottom:1px solid var(--line2);text-align:right}
 .tbl tbody tr:nth-child(even) td{background:var(--zebra)}
@@ -451,3 +451,5 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 .v3legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.2)}
 .lygo{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .v3legend.min span{display:none}
+
+select[data-f="web_method"]{min-width:240px}

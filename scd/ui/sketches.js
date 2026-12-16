@@ -257,7 +257,7 @@ const SK = (() => {
     out += `<rect x="${xc - bw / 2 - 3}" y="${yS}" width="${bw + 6}" height="${Math.max(yE - yS, 3)}" fill="url(#hatch)" stroke="${RED}" stroke-width="1" stroke-dasharray="3 2"/>`;
     out += `<path d="M${xc + bw / 2 + 4} ${(yS + yE) / 2}H${xc + 42}" stroke="${RED}" stroke-width=".8"/>` + T(xc + 46, (yS + yE) / 2 + 4, 'non-effective', {anchor: 'start', fill: RED, size: 11, weight: 600});
     // neutral axis
-    out += `<path d="M14 ${yN}H${W - 14}" stroke="${GRN}" stroke-width="1" stroke-dasharray="10 3 2 3"/>` + T(16, yN - 5, 'elastic NA (gross steel)', {anchor: 'start', fill: GRN, italic: true, size: 10.5});
+    out += `<path d="M14 ${yN}H${W - 14}" stroke="${GRN}" stroke-width="1" stroke-dasharray="10 3 2 3"/>` + T(16, yN - 5, (r.method === 'sp120' ? 'elastic NA (gross steel)' : 'elastic NA (effective section)'), {anchor: 'start', fill: GRN, italic: true, size: 10.5});
     // stress diagram
     const xa = 390, cw = 105, tw = cw * r.below_na / r.comp_web;
     const xAt = (y) => xa - cw * (yN - y) / (yN - yW);

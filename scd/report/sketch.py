@@ -98,7 +98,7 @@ def web_revision_figure(g: IGirder, r, size: tuple[float, float] = (6.4, 4.2)) -
     # neutral axis
     xa, cw = 1.05 * D, 0.28 * D
     ax.plot([-0.3 * D, xa + 0.55 * D], [yN, yN], color="#2E7D32", lw=.8, ls="-.")
-    ax.text(-0.3 * D, yN + 0.015 * D, "elastic NA of gross steel section", fontsize=fs, color="#2E7D32")
+    ax.text(-0.3 * D, yN + 0.015 * D, ("elastic NA of gross steel section" if getattr(r, "method", "amd1") == "sp120" else "elastic NA of effective steel section"), fontsize=fs, color="#2E7D32")
     # stress diagram
     ct = cw * r.below_na / r.comp_web
     ax.plot([xa, xa], [-0.03 * D, yW + 0.05 * D], color=EDGE, lw=1)
