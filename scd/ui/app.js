@@ -276,8 +276,8 @@ function fieldHtml(fl, d) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
       ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
       : fl.name === 'web_r1' ? [['axial', 'Axial force only (IRC:24 Note 5)'], ['bending', 'Average web bending stress']]
-      : fl.name === 'construction' ? [['unpropped', 'Un-propped (steel carries wet concrete)'], ['propped', 'Propped']]
-      : fl.name === 'aggregate' ? [['quartzite', 'Quartzite / granite (1.0)'], ['limestone', 'Limestone (0.9)'], ['sandstone', 'Sandstone (0.7)'], ['basalt', 'Basalt (1.2)']]
+      : fl.name === 'construction' ? [['unpropped', 'Un-propped'], ['propped', 'Propped']]
+      : fl.name === 'aggregate' ? [['quartzite', 'Granite (1.0)'], ['limestone', 'Limestone (0.9)'], ['sandstone', 'Sandstone (0.7)'], ['basalt', 'Basalt (1.2)']]
       : S.meta.steel_grades;
     return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><select data-f="${fl.name}">${opts.map((o) => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${val === v ? ' selected' : ''}>${esc(txt)}</option>`; }).join('')}</select></div></div>`;
   }
