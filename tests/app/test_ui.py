@@ -278,6 +278,7 @@ def test_bridge_layout_pages_render_with_the_whole_bridge_in_3d(page):
     assert "Girder, End section" in legend and "Girder, Mid section" in legend and "Girder, taper" in legend
     assert "Cross frames" in legend and "Seismic stoppers" in legend and "Bolts" in legend
     assert "bolts shown" in info
+    assert pg.is_checked("[data-layer='pedestals']")          # pedestals shown so the stoppers read against them (v0.13.10)
     assert pg.locator("[data-layer='lstop']").count() == 1 and pg.locator("[data-layer='tstop']").count() == 1
     assert not pg.is_checked("[data-layer='piers']")          # pier caps hidden at first (Viraj, v0.13.7)
     pg.click("[data-v3v='stop']")                             # Stoppers view: underside of the start support (v0.13.8)

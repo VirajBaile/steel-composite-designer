@@ -64,6 +64,7 @@ def test_components_list_counts_what_is_to_be_designed():
     assert c["end_diaphragms"]["count"] == 2 * 10
     assert c["bearings"]["count"] == 22
     assert c["long_stoppers"]["count"] == 22
+    assert c["trans_stoppers"]["count"] == 2 * 4 * 2          # a pair per bay (Viraj, drawing 02), 4 bays, both ends
     assert c["splices"]["module"]
 
 

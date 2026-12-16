@@ -257,8 +257,8 @@ def components(p) -> list[dict]:
          "module": "Planned (not designed yet)", "note": LONG_STIFF_TYPES.get(lay.long_stiff_type, "") if lay.n_long_stiff else "none"},
         {"key": "long_stoppers", "name": "Longitudinal seismic stoppers", "count": ends * len(lay.long_stopper_girders),
          "module": "Module 15", "note": "girders " + ", ".join(f"G{g}" for g in lay.long_stopper_girders)},
-        {"key": "trans_stoppers", "name": "Transverse seismic stoppers", "count": ends * len(lay.trans_stopper_bays),
-         "module": "Module 15", "note": "bays " + ", ".join(str(b) for b in lay.trans_stopper_bays)},
+        {"key": "trans_stoppers", "name": "Transverse seismic stoppers", "count": ends * 2 * len(lay.trans_stopper_bays),
+         "module": "Module 15", "note": "a pair in each of bays " + ", ".join(str(b) for b in lay.trans_stopper_bays)},
         {"key": "studs", "name": "Shear studs", "count": None, "module": "Module 8", "note": "rows from Check inputs"},
     ]
     return out
