@@ -55,3 +55,10 @@ def test_worked_rows_carry_their_own_formula_value_and_unit():
     rec = next(r for r in run_checks(Project.default()).results["uls_shear"]["End span"] if r.key == "shear_buckling")
     kv = next(r for r in symfmt.sample(rec, "uls_shear") if r.get("sym") == "K<sub>v</sub>")
     assert kv["fx"] and kv["fx"][0].startswith("5.35") and kv["val"] and kv["unit"] == ""
+
+
+def test_table_c1_has_the_default_and_every_case_is_complete():
+    from scd.core.code_values import C123
+    ck = CheckInputs()
+    assert any((c1, c2, c3) == (ck.c1, ck.c2, ck.c3) for _, _, c1, c2, c3 in C123)     # default = SS + UDL, K = 1
+    assert len(C123) == 10 + 27 and all(len(c) == 5 for c in C123)

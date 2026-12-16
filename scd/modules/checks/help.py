@@ -32,7 +32,7 @@ HELP: dict[str, str] = {
     "c2": "Load-height factor c2 (IRC:24 Table C.1). Uniform load, K = 1.0: 0.459; K = 0.5: 0.304. Central point load, "
           "K = 1.0: 0.553.",
     "c3": "Mono-symmetry factor c3 (IRC:24 Table C.1). Uniform load, K = 1.0: 0.525; K = 0.5: 0.980. Central point load, "
-          "K = 1.0: 1.730. Uniform moment: 1.0.",
+          "K = 1.0: 1.780. Uniform moment: 1.0. Pick the loading case from the list or type your own values.",
     # serviceability
     "gamma_m_ser": "Partial factor on steel for the SLS stress limit fy/γm (IRC:22-2015 Table 1, serviceability): 1.00.",
     "conc_stress_factor": "Limit on concrete compressive stress at SLS as a fraction of fck: 0.48 fck under the rare "

@@ -148,7 +148,7 @@ def test_design_checks_pages(page):
     txt = pg.inner_text(".page")
     assert "Construction stage moment" in txt
     full = pg.text_content(".page")
-    assert "Basis of this check" in txt and "IRC:24 cl. 509.2.1.3" in full     # every check keeps its justification (folded)
+    assert "CODE BASIS" in txt.upper() and "IRC:24 cl. 509.2.1.3" in txt and pg.locator(".cbasis a.cl").count() > 5     # justification shown open, clause-led and clickable (v0.18)
     assert "Plastic section modulus" in txt and pg.locator("table.wk.xl td.vl .box").count() > 5   # Excel columns (v0.17)
     assert "4.1 Construction stage: bare steel girder" in txt and "4.2 Service stage: composite section" in txt
     assert "S. No." not in txt                                                  # one location shown: no repeated table
@@ -158,9 +158,18 @@ def test_basis_of_design_page(page):
     pg, app, _ = page
     pg.evaluate("go('chk:basis')")
     pg.wait_for_selector("text=Points to confirm")
+    assert pg.locator(".fl-lane").count() == 6 and pg.locator(".fl-box").count() == 17      # flow chart (v0.18)
+    pg.evaluate("document.querySelectorAll('.page details').forEach((d) => d.open = true)")   # full list kept, folded
     txt = pg.inner_text(".page")
-    for s in ("Basis of design", "IRC:112-2020 cl. 12.2.1", "Design note", "Assumption", "LTB effective length"):
+    for s in ("Basis of design", "IRC:112-2020 cl. 12.2.1", "Design note", "Assumption", "LTB effective length",
+              "CONSTRUCTION STAGE: BARE STEEL GIRDER"):
         assert s in txt, s
+    pg.locator(".fl-box", has_text="Vertical shear").click()
+    assert pg.evaluate("S.page") == "chk:uls_shear"
+    pg.evaluate("go('chk:basis')")
+    pg.locator(".fl-box a.cl").first.click()
+    pg.wait_for_selector("#clwin .cw-t")
+    assert "IRC:22" in pg.inner_text("#clwin .cw-t") and pg.evaluate("S.page") == "chk:basis"
 
 
 def test_check_input_saves(page):

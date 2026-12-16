@@ -37,7 +37,7 @@ PICKS: dict[str, dict] = {
     "gamma_g": _p("IRC:6 Table B.1", [(1.35, "1.35 permanent, adverse"), (1.0, "1.00 relieving")]),
     "gamma_q": _p("IRC:6 Table B.1", [(1.50, "1.50 live / construction"), (1.15, "1.15 accompanying")]),
     # ---- LTB and web
-    "K_LT": _p(f"{IRC24} cl. 509.3.1 / Table 13", [(0.70, "0.70 both flanges fully restrained"), (0.85, "0.85 compression flange partially restrained"),
+    "K_LT": _p(f"{IRC24} cl. 509.3.1 / Table 13", [(0.50, "0.50 full restraint to weak-axis rotation (Annex C)"), (0.70, "0.70 both flanges fully restrained"), (0.85, "0.85 compression flange partially restrained"),
                                                    (1.0, "1.00 compression flange free to rotate"), (1.2, "1.20 (509.3.1 option)")]),
     "Kw_LT": _p(f"{IRC24} Annex C", [(1.0, "1.0 no warping restraint"), (0.7, "0.7 one end fixed"), (0.5, "0.5 both ends fixed")]),
     "shear_revised_web": _p(f"{IRC24} cl. 509.4.1.1 / EN 1993-1-5 cl. 5", [(0.0, "Full web (code)"), (1.0, "Revised web (design note)")], strict=True),
@@ -83,3 +83,19 @@ def picks_for_ui() -> dict:
     """PICKS as plain JSON (lists, not tuples)."""
     return {k: {"source": p["source"], "strict": p["strict"], "options": [[v, lab] for v, lab in p["options"]]}
             for k, p in PICKS.items()}
+
+
+# IRC:24-2010 Annex C, Table C.1: constants c1, c2, c3 for Mcr (Viraj v0.18: drop-down plus typed values).
+# (label, K, c1, c2, c3). End-moment cases have no transverse load, so c2 (---) is taken as 0.
+C123_SOURCE = "IRC:24-2010 Annex C, Table C.1"
+_PSI = [("+1", (1.000, 1.000), (1.000, 1.113), (1.000, 1.144)), ("+3/4", (1.141, 0.998), (1.270, 1.565), (1.305, 2.283)),
+        ("+1/2", (1.323, 0.992), (1.473, 1.556), (1.514, 2.271)), ("+1/4", (1.563, 0.977), (1.739, 1.531), (1.788, 2.235)),
+        ("0", (1.879, 0.939), (2.092, 1.473), (2.150, 2.150)), ("-1/4", (2.281, 0.855), (2.538, 1.340), (2.609, 1.957)),
+        ("-1/2", (2.704, 0.676), (3.009, 1.059), (3.093, 1.546)), ("-3/4", (2.927, 0.366), (3.009, 0.575), (3.093, 0.837)),
+        ("-1", (2.752, 0.000), (3.063, 0.000), (3.149, 0.000))]
+C123 = [(f"Simply supported, UDL (K = {k})", k, c1, c2, c3) for k, c1, c2, c3 in ((1.0, 1.132, 0.459, 0.525), (0.5, 0.972, 0.304, 0.980))] + \
+       [(f"Fixed ends, UDL (K = {k})", k, c1, c2, c3) for k, c1, c2, c3 in ((1.0, 1.285, 1.562, 0.753), (0.5, 0.712, 0.652, 1.070))] + \
+       [(f"Simply supported, central point load (K = {k})", k, c1, c2, c3) for k, c1, c2, c3 in ((1.0, 1.365, 0.553, 1.780), (0.5, 1.070, 0.432, 3.050))] + \
+       [(f"Fixed ends, central point load (K = {k})", k, c1, c2, c3) for k, c1, c2, c3 in ((1.0, 1.565, 1.257, 2.640), (0.5, 0.938, 0.715, 4.800))] + \
+       [(f"Simply supported, two point loads at L/4 (K = {k})", k, c1, c2, c3) for k, c1, c2, c3 in ((1.0, 1.046, 0.430, 1.120), (0.5, 1.010, 0.410, 1.390))] + \
+       [(f"End moments, ψ = {psi} (K = {k})", k, c1, 0.0, c3) for psi, *rows in _PSI for k, (c1, c3) in zip((1.0, 0.7, 0.5), rows)]

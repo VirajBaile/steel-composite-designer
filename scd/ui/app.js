@@ -57,8 +57,8 @@ function status(msg) { $('#stMsg').innerHTML = msg || ''; }
 async function pickPath(kind, suggested) {
   const d = await api('dialog', {kind, suggested});
   if (d.available) return d.path;
-  const what = kind === 'open' ? 'Full path of the project to open (.sbd)' : kind === 'xlsx' ? 'Full path for the Excel template (.xlsx)' : kind === 'xlsx_open' ? 'Full path of the filled Excel workbook (.xlsx)' : kind === 'pdf' ? 'Full path for the PDF report' : 'Full path to save the project (.sbd)';
-  return modal({title: kind === 'open' ? 'Open project' : 'Save', text: what, input: suggested || ''});
+  const what = kind === 'open' ? 'Full path of the project to open (.sbd)' : kind === 'xlsx' ? 'Full path for the Excel template (.xlsx)' : kind === 'xlsx_open' ? 'Full path of the filled Excel workbook (.xlsx)' : kind === 'pdf' ? 'Full path for the PDF report' : kind === 'folder' ? 'Full path of the folder that holds the IRC code PDFs (empty = the one next to the app)' : 'Full path to save the project (.sbd)';
+  return modal({title: kind === 'open' ? 'Open project' : kind === 'folder' ? 'Codes folder' : 'Save', text: what, input: suggested || ''});
 }
 async function confirmDiscard() {
   if (!S.st.dirty) return true;
@@ -256,7 +256,7 @@ function pWelcome() {
   const st = S.st, rec = st.recent || [];
   const mods = S.meta.modules.map((m) => `<div class="mtile${m.ready ? '' : ' soon'}" ${m.ready ? `data-go="${m.key === 'design_data' ? 'dd:geometry' : m.key === 'forces' ? 'forces' : CHK_KEYS.includes(m.key) ? 'chk:' + m.key : 'sec:' + Object.keys(st.project.sections)[0]}"` : ''}>
       <div class="top">${icon(MODULE_ICON[m.key] || 'lock', 26)}<span class="nm">${m.number} · ${esc(m.name)}</span></div>
-      <div>${m.ready ? `<span class="pill draft">${m.status} v${m.version}</span>` : '<span class="pill grey">planned</span>'}</div>
+      <div>${m.ready ? `<span class="pill ${m.status === 'Final' ? 'ok' : 'draft'}">${m.status === 'Final' ? '🔒 ' : ''}${m.status} v${m.version}</span>` : '<span class="pill grey">planned</span>'}</div>
       <div class="codes">${m.codes.map(esc).join('<br>') || '&nbsp;'}</div></div>`).join('');
   return `<div class="hero"><h1>Design steel composite bridge girders<br>to IRC, with every step on paper.</h1>
       <p>Enter the deck and the girder plates, see the section drawn as you type, and get a design note with each clause, formula and value, ready to submit.</p>
@@ -307,6 +307,12 @@ function pickInp(name, shown, attr, unit) {
 }
 document.addEventListener('change', (e) => {
   const sel = e.target;
+  if (sel.classList && sel.classList.contains('c123')) {
+    const c = S.meta.c123.cases[+sel.value]; if (!c) return;
+    ['c1', 'c2', 'c3'].forEach((k, j) => { const el = document.querySelector(`[data-ck="${k}"]`); if (el) { el.value = c[2 + j]; el.dispatchEvent(new Event('input', {bubbles: true})); } });
+    const kk = document.querySelector('[data-ck="K_LT"]'); if (kk) { kk.value = c[1]; kk.dispatchEvent(new Event('input', {bubbles: true})); const ps = kk.parentElement.querySelector('select.pick'); if (ps) { const o = [...ps.options].find((x) => Math.abs(+x.value - c[1]) < 1e-9); ps.value = o ? o.value : 'other'; kk.style.display = o ? 'none' : ''; } }
+    return;
+  }
   if (!sel.classList || !sel.classList.contains('pick')) return;
   const inp = sel.parentElement.querySelector('input'), un = sel.parentElement.querySelector('.u');
   if (sel.value === 'other') { inp.style.display = ''; if (un) un.style.display = ''; inp.focus(); inp.select(); return; }
@@ -514,12 +520,12 @@ function recHtml(rec) {
   const tbl = (rec.table || []).length ? `<table class="tbl cases"><thead><tr>${rec.table[0].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rec.table.slice(1).map((r) => `<tr class="${r[r.length - 1].startsWith('Applicable') ? 'app' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
   const [rs, ls] = rec.syms || ['Result', 'Capacity'];
   const res = `${esc(rs)} = <b>${fnum(rec.result)}</b> ${esc(u(rec.unit))}` + (rec.limit != null ? ` &nbsp;${rec.result <= rec.limit ? '≤' : '>'}&nbsp; ${esc(ls)} = <b>${fnum(rec.limit)}</b> ${esc(u(rec.unit))}${rec.limit ? ` &nbsp; ratio ${(rec.result / rec.limit).toFixed(2)}` : ''}` : '');
-  return `<div class="rec"><div class="rh">${pill}<span class="rt">${esc(rec.title)}</span><span class="grow"></span><span class="cl">${esc(rec.clause)}</span></div>
+  return `<div class="rec"><div class="rh">${pill}<span class="rt">${esc(rec.title)}</span><span class="grow"></span><span class="cl">${clauseLinks(rec.clause, ' · ')}</span></div>
     ${inputs}${steps}${tbl}${rec.sketch && rec.sketch.type === 'pna' ? pnaSvg(rec.sketch) : ''}
     <div class="resline v-${rec.verdict.replace(' ', '')}">${res} ${pill}</div>
     ${util != null ? `<div class="bar"><i class="${rec.verdict === 'INFO' ? 'info' : rec.verdict === 'WARNING' ? 'warn' : util > 1 ? 'over' : ''}" style="width:${Math.min(util, 1) * 100}%"></i></div>` : ''}
     ${rec.note ? `<div class="note${rec.verdict === 'WARNING' ? ' warn' : ''}">${rec.verdict === 'WARNING' ? icon('warn', 14) + ' ' : ''}${esc(rec.note)}</div>` : ''}
-    ${rec.basis ? `<div class="basis"><b>Why</b> ${esc(rec.basis)}</div>` : ''}</div>`;
+    ${codeBasis(rec)}</div>`;
 }
 function pReport() {
   const i = S.st.project.info;
@@ -576,6 +582,12 @@ function ckField(fl, d) {
     const opts = [[1, 'X, bolted gussets'], [2, 'X, welded gussets'], [3, 'K (V) frame']]
       .map(([v, l]) => `<option value="${v}"${Math.round(shown) === v ? ' selected' : ''}>${l}</option>`).join('');
     return `<div class="field hf"><label>Frame type${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="br_type">${opts}</select></div></div>`;
+  }
+  if (fl.name === 'c1' && S.meta.c123) {          /* IRC:24 Table C.1 case drop-down that fills c1-c3; the values stay typeable (Viraj v0.18) */
+    const hit = S.meta.c123.cases.findIndex(([, , a, b, c]) => Math.abs(a - d.c1) < 1e-6 && Math.abs(b - d.c2) < 1e-6 && Math.abs(c - d.c3) < 1e-6);
+    const opts = S.meta.c123.cases.map(([l], i) => `<option value="${i}"${i === hit ? ' selected' : ''}>${esc(l)}</option>`).join('') + `<option value="-1"${hit < 0 ? ' selected' : ''}>Typed values</option>`;
+    return `<div class="field hf"><label>Loading and support (c1, c2, c3)<span class="fh">${esc(S.meta.c123.source)}: picks c1, c2, c3 below; type over them for another case.</span></label><div class="inp pk"><select class="c123">${opts}</select></div></div>`
+      + `<div class="field hf"><label>${esc(fl.label)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label>${pickInp(fl.name, shown, `data-ck="${fl.name}"`, fl.unit)}</div>`;
   }
   const lab = S.meta.picks && S.meta.picks[fl.name] && S.meta.picks[fl.name].strict ? fl.label.replace(/\s*\([^)]*\b[01] = [^)]*\)/, '') : fl.label;
   return `<div class="field hf"><label>${esc(lab)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : pickSrc(fl.name)}</label>${pickInp(fl.name, shown, `data-ck="${fl.name}"`, fl.unit)}</div>`;
@@ -775,14 +787,15 @@ function pCheckInputs() {
   return head('check', 'Check inputs', 'Values the design checks need beyond Design data. Defaults follow the PP83-PP84 design note.', `<button class="tbtn run" data-cmd="run">▶&nbsp; Run</button>`)
     + `<div id="ckBanner">${(S.errors.checks || []).length ? banner(S.errors.checks) : ''}</div><div class="grid2">${cards}</div>`;
 }
+const ckBanner = (h) => { const b = $('#ckBanner'); if (b) b.innerHTML = h; };   // the page may have changed while the save waited
 async function pushChecks() {
   const d = CK(), spec = Object.fromEntries(S.meta.check_groups.flatMap((g) => g.fields).map((f) => [f.name, f]));
   document.querySelectorAll('[data-ck]').forEach((el) => { const f = spec[el.dataset.ck]; d[f.name] = el.value === '' ? NaN : Number(el.value) * f.factor; });
-  if (Object.values(d).some((v) => typeof v === 'number' && !Number.isFinite(v))) { S.errors.checks = ['Fill in every value.']; $('#ckBanner').innerHTML = banner(S.errors.checks); return; }
+  if (Object.values(d).some((v) => typeof v === 'number' && !Number.isFinite(v))) { S.errors.checks = ['Fill in every value.']; ckBanner(banner(S.errors.checks)); return; }
   const r = await api('set_checks', {checks: d});
-  if (r.errors.length) { S.errors.checks = r.errors; $('#ckBanner').innerHTML = banner(r.errors); return; }
+  if (r.errors.length) { S.errors.checks = r.errors; ckBanner(banner(r.errors)); return; }
   delete S.errors.checks; S.ck = null;
-  await refresh(); $('#ckBanner').innerHTML = ''; renderChrome(); markStale();
+  await refresh(); ckBanner(''); renderChrome(); markStale();
 }
 function markStale() {     // inputs changed since the last run: the ratios shown are old (v0.12.1)
   const ds = document.querySelector('#right .dstat');
@@ -826,10 +839,31 @@ function pBasis() {
   const b = S.meta.basis, topics = [...new Set(b.items.map((x) => x.topic))];
   const src = (x) => `<span class="pill ${x === 'Code' ? 'ok' : x === 'Design note' ? 'info' : 'warn'}">${esc(x)}</span>`;
   const cards = topics.map((t) => `<div class="card"><h2>${icon('classify', 18)} ${esc(t)}</h2><table class="tbl basis-t"><thead><tr><th>Method or assumption</th><th>Clause</th><th>Justification</th><th class="c">Source</th></tr></thead><tbody>`
-    + b.items.filter((x) => x.topic === t).map((x) => `<tr><td>${esc(x.item)}</td><td class="mut">${esc(x.clause)}</td><td>${esc(x.justification)}</td><td class="c">${src(x.source)}</td></tr>`).join('') + '</tbody></table></div>').join('');
-  return head('classify', 'Basis of design', 'Each method the checks use, the clause behind it and why it applies. Printed as Annex A of the design note.')
-    + `<div class="card"><h2>${icon('warn', 18)} Points to confirm</h2><ol style="margin:0;padding-left:20px;line-height:1.7">${b.confirm.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
-      <div class="note" style="margin-top:8px"><b>Code</b>: clause text checked (IRC:22-2015 through IRC:SP:120-2018). <b>Design note</b>: from PP83-PP84-A where the IRC:22 text is not in the book bank. <b>Assumption</b>: engineering choice to confirm.</div></div>` + cards;
+    + b.items.filter((x) => x.topic === t).map((x) => `<tr><td>${esc(x.item)}</td><td class="mut">${clauseLinks(x.clause, '; ')}</td><td>${esc(x.justification)}</td><td class="c">${src(x.source)}</td></tr>`).join('') + '</tbody></table></div>').join('');
+  return head('classify', 'Basis of design', 'The order the girder is designed in. Click a box to open its check, or a clause to read it in the code.')
+    + flowChart()
+    + `<details class="card"><summary><b>${icon('warn', 16)} Points to confirm</b> <span class="mut">${b.confirm.length}</span></summary><ol style="margin:8px 0 0;padding-left:20px;line-height:1.7">${b.confirm.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="note" style="margin-top:8px"><b>Code</b>: clause text checked (IRC:22-2015 through IRC:SP:120-2018). <b>Design note</b>: from PP83-PP84-A where the IRC:22 text is not in the book bank. <b>Assumption</b>: engineering choice to confirm.</div></details>`
+    + `<details class="card"><summary><b>${icon('classify', 16)} Every method and assumption</b> <span class="mut">${b.items.length} items, printed as Annex A of the design note</span></summary><div style="margin-top:8px">${cards}</div></details>`;
+}
+/* Basis of design flow chart (v0.18, Viraj): lanes in design order; a box opens its check, a chip opens the clause */
+function flowChart() {
+  const ck = S.st.results && S.st.results.checks, worst = (st) => {
+    const res = ck && ck.results && ck.results[st.module];
+    if (!res) return '';
+    const con = (r) => /construction/i.test(r.key + ' ' + r.title);
+    const recs = Object.values(res).flat().filter((r) => !['uls_flexure', 'uls_shear'].includes(st.module) || con(r) === st.key.endsWith('_construction'));
+    if (!recs.length) return '';
+    return recs.some((r) => r.verdict === 'NOT OK') ? 'bad' : recs.some((r) => r.verdict === 'WARNING') ? 'warn' : 'ok';
+  };
+  const page = (p) => p === 'sec' ? 'sec:' + Object.keys(S.st.project.sections)[0] : p;
+  const lock = (mod) => (S.meta.modules.find((m) => m.key === mod) || {}).status === 'Final' ? `<span class="fl-lock" title="Locked (Final)">🔒</span>` : '';
+  const box = (st) => `<div class="fl-box ${worst(st)}" data-go="${esc(page(st.page))}" title="Open ${esc(st.title)}">
+      <div class="fl-t">${lock(st.module)}${esc(st.title)}</div><div class="fl-w">${esc(st.what)}</div>
+      <div class="fl-c">${st.cites.map((c) => `<a class="chip cl" data-cite="${esc(c.cite)}" title="Open the clause">${esc(c.label)}</a>`).join('')}</div></div>`;
+  return `<div class="card flow">${S.meta.flow.map((l, i) => `${i ? '<div class="fl-down">▼</div>' : ''}<div class="fl-lane"><div class="fl-lt">${esc(l.title)}</div>
+      <div class="fl-row">${l.steps.map(box).join('<div class="fl-arr">▶</div>')}</div></div>`).join('')}
+    <div class="note" style="margin-top:10px">Box colour after Run: green all OK, amber a warning, red NOT OK. 🔒 = module locked (Final).</div></div>`;
 }
 /* ---------------- 3D view of the splice (v0.11, three.js in view3d.js) ---------------- */
 const V3D_MODS = ['splice', 'tension_flange', 'stiffeners', 'bracing'];
@@ -955,7 +989,7 @@ function stagedBody(mk, num, groups, one) {
   stages.forEach(([t, c, intro, gs]) => {
     if (!gs.length) return;
     n++;
-    out.push(`<div class="stage-h"><div class="stage-t">${num}.${n} ${t}</div><div class="crit-ref">${esc(c).split('; ').join('<br>')}</div></div>${intro ? `<div class="stage-i">${intro}</div>` : ''}`);
+    out.push(`<div class="stage-h"><div class="stage-t">${num}.${n} ${t}</div><div class="crit-ref">${clauseLinks(c)}</div></div>${intro ? `<div class="stage-i">${intro}</div>` : ''}`);
     gs.forEach((g, k) => out.push(critHtml(`${num}.${n}.${k + 1}`, g, one)));
   });
   return out.join('');
@@ -967,7 +1001,7 @@ function critHtml(num, g, allLocs) {
   const head = `<div class="crit-h"><div><div class="crit-t">${num} ${(rec.titleh || esc(rec.title)).replace(/ \([^()]*\)$/, '')}</div>`
     + (rec.steps && rec.steps.length || (rec.sample || []).some((r) => r.fx && r.fx.length) ? '' : `<div class="crit-f">${(rec.flines || []).join('<br>')}</div>`)
     + (!(rec.sample || []).length && Object.keys(d).some((k) => d[k]) ? `<div class="where">where,<table>${rec.values.filter(([k]) => d[k]).map(([k]) => `<tr><td class="sy">${sh(k)}</td><td class="eq">=</td><td>${esc(d[k])}</td></tr>`).join('')}</table></div>` : '')
-    + `</div><div class="crit-ref">${esc(rec.clause).split('; ').join('<br>')}</div></div>`;
+    + `</div><div class="crit-ref">${clauseLinks(rec.clause)}</div></div>`;
   /* one row per variable, the Excel design-note columns (Viraj v0.17): description | symbol | = | formula | value | unit */
   const rows = (rec.sample || []).map((r) => {
     if (r.text) return `<tr><td colspan="6" class="tx">${r.text}</td></tr>`;
@@ -1005,9 +1039,73 @@ function critHtml(num, g, allLocs) {
   const notes = {};
   locs.forEach((l) => { if (g[l].note) (notes[g[l].noteh || esc(g[l].note)] = notes[g[l].noteh || esc(g[l].note)] || []).push(l); });
   const nt = Object.entries(notes).map(([n, at]) => `<div class="cnote"><i>Note${locs.length > 1 ? (at.length === locs.length ? ' (all locations)' : ` (${at.map(esc).join(', ')})`) : ''}:</i> ${n}</div>`).join('');
-  const why = rec.basis ? `<details class="why"><summary>Basis of this check</summary>${rec.basish || esc(rec.basis)}</details>` : '';
+  const why = codeBasis(rec);
   return `<div class="crit">${head}${sample}${t1}${fig}${tbl}${nt}${why}</div>`;
 }
+
+/* ---------------- code basis and the IRC clause window (v0.18, Viraj) ---------------- */
+/* Every clause the app prints is a link: a click opens the clause in a small side window, with its text and the
+   page of the code PDF from the codes folder on this PC. */
+function clauseLinks(clause, sep = '<br>') {
+  return (clause || '').split('; ').map((c) => `<a class="cl" data-cite="${esc(c)}" title="Open the clause">${esc(c)}</a>`).join(sep);
+}
+function codeBasis(rec) {
+  if (!rec.basis && !(rec.cites || []).length) return '';
+  const chips = (rec.cites || []).map((c) => `<a class="chip cl" data-cite="${esc(c.cite)}" title="Open the clause">${esc(c.label)}</a>`).join('');
+  return `<div class="cbasis"><div class="bh">${icon('classify', 14)} Code basis</div>${chips ? `<div class="chips">${chips}</div>` : ''}${rec.basis ? `<div class="bt">${rec.basish || esc(rec.basis)}</div>` : ''}</div>`;
+}
+const CW = {cite: '', data: null, tab: 0, big: false};
+async function openClause(cite) {
+  CW.cite = cite; CW.tab = 0;
+  let w = $('#clwin');
+  if (!w) { w = document.createElement('div'); w.id = 'clwin'; w.className = 'clwin'; document.body.appendChild(w); }
+  w.hidden = false; w.classList.toggle('big', CW.big);
+  w.innerHTML = `<div class="cw-h"><b>${esc(cite)}</b></div><div class="cw-b mut">Looking up the clause…</div>`;
+  try { CW.data = await api('clause', {cite}); } catch (e) { w.innerHTML = `<div class="cw-h"><b>${esc(cite)}</b><span class="grow"></span><button class="cwb" data-cw="x">✕</button></div><div class="cw-b">${esc(e.message)}</div>`; return; }
+  drawClause();
+}
+function drawClause() {
+  const w = $('#clwin'), d = CW.data, its = d.items || [];
+  const it = its[CW.tab] || its[0];
+  const tabs = its.length > 1 ? `<div class="cw-tabs">${its.map((x, k) => `<button class="${k === CW.tab ? 'on' : ''}" data-cwtab="${k}">${esc((x.code || '').replace(/-\d{4}$/, ''))} ${esc(x.number)}</button>`).join('')}</div>` : '';
+  let body;
+  if (!it) body = `<p>This citation is not in the code library yet.</p>`;
+  else {
+    const amd = (it.amended || []).map((a) => `<div class="cw-amd"><b>${esc(a.by || 'Amendment')}</b><br>${esc(a.change || '')}</div>`).join('');
+    const page = it.pdf_page ? `Page ${esc(it.page || '?')} of the code (PDF page ${it.pdf_page})` : '';
+    const com = (it.commentary || []).map((c) => `<a class="chip cl" data-cite="${esc(c.cite)}">${esc(c.cite.replace(/-\d{4}/, ''))}</a>`).join('');
+    const pdf = it.pdf && it.pdf_page
+      ? `<iframe class="cw-pdf" src="/api/codepdf/${encodeURIComponent(it.prefix)}#page=${it.pdf_page}&view=FitH" title="${esc(it.code)} page ${it.pdf_page}"></iframe>`
+      : `<div class="note warn">${icon('warn', 14)} The PDF of ${esc(it.code)} is not in the codes folder${d.codes_dir ? ` (${esc(d.codes_dir)})` : ''}. Put it there, or choose another folder below, to read the clause page here.</div>`;
+    body = `<div class="cw-t">${esc(it.label)}${it.title ? ` · ${esc(it.title)}` : ''}</div>
+      <div class="mut cw-p">${page}${it.verified === 'unverified' ? ' · <span class="pill warn">not checked against the code text</span>' : ''}</div>
+      ${amd}${it.summary ? `<div class="cw-s"><div class="bh">In short</div>${esc(it.summary)}</div>` : ''}
+      ${it.excerpt ? `<details class="cw-x"${it.pdf ? '' : ' open'}><summary>Clause text (extract)</summary>${esc(it.excerpt)}</details>` : ''}
+      ${com ? `<div class="cw-c"><span class="mut">Commentary:</span> ${com}</div>` : ''}${pdf}`;
+  }
+  w.innerHTML = `<div class="cw-h">${icon('classify', 16)}<b>${esc(CW.cite)}</b><span class="grow"></span>
+      <button class="cwb" data-cw="big" title="${CW.big ? 'Smaller' : 'Larger'}">${CW.big ? '⇲' : '⤢'}</button><button class="cwb" data-cw="x" title="Close">✕</button></div>
+    ${tabs}<div class="cw-b">${body}</div>
+    <div class="cw-f"><span class="mut">Codes folder:</span> ${d.codes_dir ? esc(d.codes_dir) : '<i>not found</i>'} <button class="tbtn" data-cw="dir">Change…</button></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-cite],[data-cw],[data-cwtab]');
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  if (a.dataset.cite) return openClause(a.dataset.cite);
+  if (a.dataset.cwtab) { CW.tab = +a.dataset.cwtab; return drawClause(); }
+  const k = a.dataset.cw, w = $('#clwin');
+  if (k === 'x') w.hidden = true;
+  else if (k === 'big') { CW.big = !CW.big; w.classList.toggle('big', CW.big); drawClause(); }
+  else if (k === 'dir') {
+    const p = await pickPath('folder', CW.data && CW.data.codes_dir || '');
+    if (p == null) return;
+    const r = await api('set_codes_dir', {path: p});
+    if (!r.ok) return toast(esc(r.error), 'bad');
+    toast('Codes folder: ' + esc(r.codes_dir)); openClause(CW.cite);
+  }
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#clwin') && !$('#clwin').hidden) $('#clwin').hidden = true; });
 
 /* ---------------- 3 · design forces ---------------- */
 const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];

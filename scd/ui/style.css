@@ -498,3 +498,48 @@ table.wk.xl td.vl{width:16%}
 table.wk.xl td.un{width:7%}
 @media (max-width:1450px){table.wk.xl td.ds{width:30%}table.wk.xl .box{min-width:0;padding:1px 5px}}
 @media (max-height:820px){.dpanel .rpin .rsk svg{height:120px;width:auto}.dpanel .rpin .redit{gap:2px}.dpanel .rpin .redit input{padding:2px 5px}}
+
+/* v0.18 code basis (always open, clause-led) and the IRC clause side window */
+a.cl{color:var(--accT);cursor:pointer;text-decoration:none;border-bottom:1px dotted currentColor}
+a.cl:hover{background:var(--acc2)}
+.crit-ref a.cl{display:inline-block}
+.cbasis{margin-top:8px;padding:8px 10px;border:1px solid var(--line2);border-left:3px solid var(--acc);border-radius:8px;background:var(--acc2);font-size:12.5px;line-height:1.5}
+.cbasis .bh,.cw-s .bh{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--accT);display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.cbasis .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+a.chip.cl{padding:2px 9px;border:1px solid var(--accH);background:var(--surface,#fff);font-size:11.5px;border-bottom:1px solid var(--accH)}
+.cbasis .bt{color:var(--fg2,var(--fg))}
+.clwin{position:fixed;right:12px;top:172px;bottom:34px;width:440px;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;font-size:12.5px}
+.clwin.big{width:min(62vw,980px)}
+.clwin[hidden]{display:none}
+.cw-h{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--chrome)}
+.cw-h b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cw-h .grow{flex:1}
+.cwb{border:0;background:transparent;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;color:var(--fg)}
+.cwb:hover{background:var(--acc2)}
+.cw-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px 0}
+.cw-tabs button{border:1px solid var(--line);background:transparent;border-radius:14px;padding:2px 9px;font-size:11.5px;cursor:pointer;color:var(--fg)}
+.cw-tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.cw-b{padding:8px 10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+.cw-t{font-weight:700;font-size:13.5px}
+.cw-p{font-size:11.5px}
+.cw-amd{background:var(--warnbg);border:1px solid var(--warnline);border-radius:8px;padding:6px 8px}
+.cw-s{background:var(--acc2);border-radius:8px;padding:6px 8px;line-height:1.45}
+.cw-x{font-size:12px;line-height:1.45;white-space:pre-wrap}
+.cw-x summary{cursor:pointer;color:var(--cap)}
+.cw-pdf{flex:1;min-height:340px;width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cw-f{padding:6px 10px;border-top:1px solid var(--line);font-size:11.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+html.dark .cw-amd{color:#3a2a00}
+/* basis of design flow chart */
+.flow{padding:14px}
+.fl-lane{border:1px solid var(--line2);border-radius:12px;padding:8px 10px 10px;background:var(--chrome)}
+.fl-lt{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accT);margin-bottom:6px}
+.fl-row{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.fl-arr{align-self:center;color:var(--cap);font-size:12px}
+.fl-down{text-align:center;color:var(--cap);font-size:13px;margin:3px 0}
+.fl-box{flex:1 1 200px;max-width:420px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:8px 10px;cursor:pointer;transition:box-shadow .15s,transform .15s}
+.fl-box:hover{box-shadow:0 6px 18px rgba(0,0,0,.12);transform:translateY(-1px)}
+.fl-box.ok{border-top-color:var(--ok)} .fl-box.warn{border-top-color:#e0a000} .fl-box.bad{border-top-color:var(--bad)}
+.fl-t{font-weight:700;font-size:13px}
+.fl-lock{margin-right:4px;font-size:11px}
+.fl-w{font-size:11.5px;color:var(--mut);margin:2px 0 6px}
+.fl-c{display:flex;flex-wrap:wrap;gap:4px}

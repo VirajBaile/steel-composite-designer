@@ -46,6 +46,28 @@ def _fin(x):
     return x if not isinstance(x, float) or math.isfinite(x) else None
 
 
+def _flow() -> list:
+    from scd.modules.checks.flow import design_flow
+    return design_flow()
+
+
+def _chips(clause: str) -> list:
+    try:
+        from scd.knowledge.codes import chips
+        return chips(clause or "")
+    except Exception:  # noqa: BLE001 - a citation the graph cannot parse never breaks the results page
+        return []
+
+
+def _links(h: str, clause: str = "") -> str:
+    try:
+        from scd.knowledge.codes import linkify
+        first = (clause or "").split(" ")[0] or None
+        return linkify(h, first)
+    except Exception:  # noqa: BLE001
+        return h
+
+
 def record_dict(r: CalcRecord, module: str = "") -> dict:
     return {"key": r.key, "title": r.title, "clause": r.clause, "formula": r.formula,
             "values": [[k, _fin(v), u] for k, (v, u) in r.values.items()], "result": _fin(r.result), "unit": r.unit,
@@ -56,7 +78,8 @@ def record_dict(r: CalcRecord, module: str = "") -> dict:
                        "unit": st.unit, "desc": st.desc, "text": st.text} for st in r.steps],
             "table": r.table, "sketch": r.sketch, "syms": list(r.syms()),
             "sample": symfmt.sample(r, module), "flines": symfmt.formula_lines(r),
-            "titleh": symfmt.text(r.title), "basish": symfmt.text(r.basis) if r.basis else "", "noteh": symfmt.text(r.note) if r.note else "",
+            "titleh": symfmt.text(r.title), "basish": _links(symfmt.text(r.basis), r.clause) if r.basis else "",
+            "cites": _chips(r.clause), "noteh": symfmt.text(r.note) if r.note else "",
             "symh": {k: symfmt.sub(symfmt.esc(k), {t for t in k.replace("/", " ").split() if t not in symfmt.WORDS and not symfmt._plain_word(t)} | symfmt.COMMON) for k in list(r.values) + [st.sym for st in r.steps if st.sym] + list(r.syms())}}
 
 
@@ -80,7 +103,7 @@ class Session:
         mods += [{"key": k, "name": n, "number": i, "status": "Planned", "ready": False, "codes": []}
                  for i, (k, n) in enumerate(PLANNED, 4 + len(CHECK_MODULES))]
         from scd.modules.checks.help import help_for
-        from scd.core.code_values import picks_for_ui
+        from scd.core.code_values import picks_for_ui, C123, C123_SOURCE
         check_groups = [{"title": t, "fields": [{"name": n, "label": lab, "unit": u, "factor": f, "decimals": dec,
                                                  "help": help_for(n)}
                                                 for n, lab, u, f, dec in rows]} for t, rows in CHECK_GROUPS]
@@ -88,7 +111,8 @@ class Session:
                                            "max": mx} for n, lab, u, f, dec, mx in rows]} for t, rows in GROUPS]
         basis = {"items": [dataclasses.asdict(b) for b in BASIS], "confirm": list(TO_CONFIRM)}
         return {"app": APP_NAME, "version": __version__, "modules": mods, "groups": groups, "check_groups": check_groups,
-                "basis": basis, "picks": picks_for_ui(),
+                "basis": basis, "flow": _flow(), "picks": picks_for_ui(),
+                "c123": {"source": C123_SOURCE, "cases": [list(c) for c in C123]},
                 "concrete_grades": concrete.GRADES, "steel_grades": list(is2062.GRADES)}
 
     def state(self) -> dict:

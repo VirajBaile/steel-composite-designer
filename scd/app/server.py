@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import threading
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -57,6 +58,50 @@ class App:
         except OSError:
             pass
 
+    # IRC code side window
+    def settings(self) -> dict:
+        try:
+            d = json.loads((self.data_dir / "settings.json").read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def codes_dir(self) -> Path | None:
+        from scd.knowledge.codes import default_dir
+        p = self.settings().get("codes_dir") or os.environ.get("SCD_CODES")
+        if p and Path(p).is_dir():
+            return Path(p)
+        return default_dir([Path(sys.executable).parent, Path(__file__).resolve().parent, Path.cwd()])
+
+    def set_codes_dir(self, path) -> dict:
+        if not path:                         # empty: back to the folder found next to the app
+            st = self.settings()
+            st.pop("codes_dir", None)
+        else:
+            if not Path(path).is_dir():
+                return {"ok": False, "error": f"Folder not found: {path}"}
+            st = dict(self.settings(), codes_dir=str(path))
+        try:
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            (self.data_dir / "settings.json").write_text(json.dumps(st), encoding="utf-8")
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "codes_dir": str(self.codes_dir() or "")}
+
+    def clause(self, cite: str) -> dict:
+        from scd.knowledge.codes import clause_info, find_pdf
+        out = clause_info(cite)
+        folder = self.codes_dir()
+        out["codes_dir"] = str(folder or "")
+        for it in out["items"]:
+            f = find_pdf(it["prefix"], folder)
+            it["pdf"] = f.name if f else ""
+        return out
+
+    def code_pdf(self, prefix: str) -> Path | None:
+        from scd.knowledge.codes import find_pdf
+        return find_pdf(prefix, self.codes_dir())
+
     def dialog(self, kind: str, suggested: str = "") -> dict:
         """Native open/save dialog through the app window. In a browser there is none: the page asks for a path."""
         if self.window is None:
@@ -65,6 +110,10 @@ class App:
         types = {"pdf": ("PDF report (*.pdf)",), "xlsx": ("Excel workbook (*.xlsx)",),
                  "xlsx_open": ("Excel workbook (*.xlsx)",)}.get(kind, ("Steel Composite Designer project (*.sbd)",))
         fd = getattr(webview, "FileDialog", None)           # pywebview 6; older versions use constants
+        if kind == "folder":
+            mode = fd.FOLDER if fd is not None else webview.FOLDER_DIALOG
+            res = self.window.create_file_dialog(mode)
+            return {"available": True, "path": (res if isinstance(res, str) else res[0]) if res else None}
         if fd is not None:
             mode = fd.OPEN if kind in ("open", "xlsx_open") else fd.SAVE
         else:
@@ -80,6 +129,10 @@ class App:
                 return self.dialog(body.get("kind", "open"), body.get("suggested", ""))
             if name == "recent":
                 return {"recent": self.recent()}
+            if name == "clause":
+                return self.clause(body.get("cite", ""))
+            if name == "set_codes_dir":
+                return self.set_codes_dir(body.get("path"))
             if name not in CALLS:
                 raise KeyError(name)
             args = [body.get(a) for a in CALLS[name]]
@@ -155,6 +208,11 @@ def make_handler(app: App):
             try:
                 if p == "/api/meta":
                     return self._send(200, app.session.meta())
+                if p.startswith("/api/codepdf/"):
+                    f = app.code_pdf(p.rsplit("/", 1)[1])
+                    if not f:
+                        return self._send(404, {"error": "This code's PDF is not in the codes folder"})
+                    return self._send(200, f.read_bytes(), "application/pdf")
                 if p == "/api/state":
                     with app.lock:
                         st = app.session.state()

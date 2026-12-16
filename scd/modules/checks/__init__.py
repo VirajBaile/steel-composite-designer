@@ -3,13 +3,18 @@ from scd.core.module import ModuleInfo, ModuleStatus
 from scd.core.references import cite
 
 
-def _m(key, name, *refs):
-    return ModuleInfo(key=key, name=name, version="0.1.0", status=ModuleStatus.DRAFT, codes=tuple(cite(r) for r in refs))
+def _m(key, name, *refs, version="0.1.0", status=ModuleStatus.DRAFT):
+    return ModuleInfo(key=key, name=name, version=version, status=status, codes=tuple(cite(r) for r in refs))
+
+
+# Locked by Viraj on 2026-12-16 ("lock down ULS flexure and shear"): results are pinned by
+# tests/modules/checks/test_locked_uls.py. Change them only with his approval and a new version.
+LOCKED = {"uls_flexure", "uls_shear"}
 
 
 MODULES = (
-    _m("uls_flexure", "ULS Flexure", "plastic_moment", "bending_steel", "ltb_strength"),
-    _m("uls_shear", "ULS Shear", "vertical_shear", "shear_steel"),
+    _m("uls_flexure", "ULS Flexure", "plastic_moment", "bending_steel", "ltb_strength", version="1.0.0", status=ModuleStatus.FINAL),
+    _m("uls_shear", "ULS Shear", "vertical_shear", "shear_steel", version="1.0.0", status=ModuleStatus.FINAL),
     _m("sls", "SLS Stresses and Deflection", "sls_stress", "deflection"),
     _m("fatigue", "Fatigue", "fatigue_strength", "fatigue_assess"),
     _m("shear_studs", "Shear Connectors", "connector_static", "connector_uls", "transverse_shear"),

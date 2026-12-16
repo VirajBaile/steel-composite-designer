@@ -1,0 +1,172 @@
+{
+ "uls_flexure|End span|flex_construction": {
+  "limit": 11329.012610980475,
+  "result": 11507.400000000001,
+  "verdict": "NOT OK"
+ },
+ "uls_flexure|End span|flex_seismic": {
+  "limit": 27849.806855274346,
+  "result": 15426,
+  "verdict": "OK"
+ },
+ "uls_flexure|End span|flex_uls": {
+  "limit": 27849.806855274346,
+  "result": 20982,
+  "verdict": "OK"
+ },
+ "uls_flexure|End span|hybrid_rh": {
+  "limit": null,
+  "result": 1.0,
+  "verdict": "INFO"
+ },
+ "uls_flexure|End span|ltb_mcr": {
+  "limit": null,
+  "result": 41316.36044646915,
+  "verdict": "INFO"
+ },
+ "uls_flexure|End span|ltb_md": {
+  "limit": null,
+  "result": 11329.012610980475,
+  "verdict": "INFO"
+ },
+ "uls_flexure|End span|plastic_mp": {
+  "limit": null,
+  "result": 27849.806855274346,
+  "verdict": "INFO"
+ },
+ "uls_flexure|End span|shear_connection": {
+  "limit": null,
+  "result": 1.0,
+  "verdict": "INFO"
+ },
+ "uls_flexure|End span|steel_md": {
+  "limit": null,
+  "result": 14714.391826074758,
+  "verdict": "INFO"
+ },
+ "uls_flexure|Mid span|flex_construction": {
+  "limit": 11503.415942961614,
+  "result": 16841.25,
+  "verdict": "NOT OK"
+ },
+ "uls_flexure|Mid span|flex_seismic": {
+  "limit": 32803.45551796839,
+  "result": 23047,
+  "verdict": "OK"
+ },
+ "uls_flexure|Mid span|flex_uls": {
+  "limit": 32803.45551796839,
+  "result": 29612,
+  "verdict": "OK"
+ },
+ "uls_flexure|Mid span|hybrid_rh": {
+  "limit": null,
+  "result": 1.0,
+  "verdict": "INFO"
+ },
+ "uls_flexure|Mid span|ltb_mcr": {
+  "limit": null,
+  "result": 43078.70749884743,
+  "verdict": "INFO"
+ },
+ "uls_flexure|Mid span|ltb_md": {
+  "limit": null,
+  "result": 11503.415942961614,
+  "verdict": "INFO"
+ },
+ "uls_flexure|Mid span|plastic_mp": {
+  "limit": null,
+  "result": 32803.45551796839,
+  "verdict": "INFO"
+ },
+ "uls_flexure|Mid span|shear_connection": {
+  "limit": null,
+  "result": 1.0,
+  "verdict": "INFO"
+ },
+ "uls_flexure|Mid span|steel_md": {
+  "limit": null,
+  "result": 14816.173245925806,
+  "verdict": "INFO"
+ },
+ "uls_shear|End span|shear_buckling": {
+  "limit": null,
+  "result": 4420.793285841582,
+  "verdict": "INFO"
+ },
+ "uls_shear|End span|shear_construction": {
+  "limit": 4420.793285841582,
+  "result": 1172.1,
+  "verdict": "OK"
+ },
+ "uls_shear|End span|shear_end_panel": {
+  "limit": null,
+  "result": 0.0,
+  "verdict": "INFO"
+ },
+ "uls_shear|End span|shear_plastic": {
+  "limit": null,
+  "result": 7880.831174438392,
+  "verdict": "INFO"
+ },
+ "uls_shear|End span|shear_seismic": {
+  "limit": 4420.793285841582,
+  "result": 1579,
+  "verdict": "OK"
+ },
+ "uls_shear|End span|shear_tension_field": {
+  "limit": null,
+  "result": 5382.82110537085,
+  "verdict": "INFO"
+ },
+ "uls_shear|End span|shear_uls": {
+  "limit": 4420.793285841582,
+  "result": 2290,
+  "verdict": "OK"
+ },
+ "uls_shear|End span|shear_vd": {
+  "limit": null,
+  "result": 4420.793285841582,
+  "verdict": "INFO"
+ },
+ "uls_shear|Mid span|shear_buckling": {
+  "limit": null,
+  "result": 4420.793285841582,
+  "verdict": "INFO"
+ },
+ "uls_shear|Mid span|shear_construction": {
+  "limit": 4420.793285841582,
+  "result": 701.25,
+  "verdict": "OK"
+ },
+ "uls_shear|Mid span|shear_end_panel": {
+  "limit": null,
+  "result": 0.0,
+  "verdict": "INFO"
+ },
+ "uls_shear|Mid span|shear_plastic": {
+  "limit": null,
+  "result": 7880.831174438392,
+  "verdict": "INFO"
+ },
+ "uls_shear|Mid span|shear_seismic": {
+  "limit": 4420.793285841582,
+  "result": 1023,
+  "verdict": "OK"
+ },
+ "uls_shear|Mid span|shear_tension_field": {
+  "limit": null,
+  "result": 5456.306859233182,
+  "verdict": "INFO"
+ },
+ "uls_shear|Mid span|shear_uls": {
+  "limit": 4420.793285841582,
+  "result": 1425,
+  "verdict": "OK"
+ },
+ "uls_shear|Mid span|shear_vd": {
+  "limit": null,
+  "result": 4420.793285841582,
+  "verdict": "INFO"
+ }
+}
