@@ -1402,6 +1402,7 @@ function inspector() {
   $('#right').innerHTML = h;
   if (S._rightPage !== S.page) { $('#right').scrollTop = 0; S._rightPage = S.page; }   // new page: start at the top (v0.11.1)
   $('#main').classList.toggle('wide', S.page.startsWith('chk:') && !['chk:inputs', 'chk:summary', 'chk:basis'].includes(S.page));
+  requestAnimationFrame(cwFit);   /* the right panel width changes from page to page (device QA v0.18.3) */
   bindRight();
 }
 
