@@ -81,10 +81,11 @@ class Ctx:
             s = {"steel": 0.0, "long": s["long"] + s["steel"], "short": s["short"]}
         return s
 
-    def stresses(self, ctype: str, row: ForceRow) -> dict[str, float]:
-        """Elastic bending stresses (N/mm2, compression +) summed stage by stage (IRC:22 cl. 604.3)."""
+    def stresses(self, ctype: str, row: ForceRow, short_factor: float = 1.0) -> dict[str, float]:
+        """Elastic bending stresses (N/mm2, compression +) summed stage by stage (IRC:22 cl. 604.3). short_factor
+        scales the short-term (live load) share, e.g. 0.75 when temperature leads the rare combination."""
         s = self.split(ctype, row)
-        Ms, Ml, Mx = s["steel"] * 1e6, s["long"] * 1e6, s["short"] * 1e6
+        Ms, Ml, Mx = s["steel"] * 1e6, s["long"] * 1e6, s["short"] * 1e6 * short_factor
         out = {
             "girder_top": Ms / self.steel.Ztop_girder + Ml / self.long.Ztop_girder + Mx / self.short.Ztop_girder,
             "girder_bot": -(Ms / self.steel.Zbot + Ml / self.long.Zbot + Mx / self.short.Zbot),

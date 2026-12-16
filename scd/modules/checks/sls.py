@@ -109,19 +109,21 @@ def temperature_stresses(ctx: Ctx, case: str) -> dict:
             "deck_top": at(top, True), "girder_top": at(ys, False), "girder_bot": at(0.0, False)}
 
 
-def _with_temperature(s: dict, sh: dict, ex: dict, temps: list) -> dict:
-    """Typed stresses plus, at each level, the temperature case that makes the total worse: the larger magnitude in
-    the steel, the larger compression at the deck top."""
+def _with_temperature(s: dict, sh: dict, ex: dict, temps: list, s_ll: dict | None = None, psi_t: float = 1.0) -> dict:
+    """Typed stresses plus the temperature difference, as an equivalent added stress at each level.
+
+    Two rare combinations (IRC:6 Table B.4, as IRC:SP:120; Viraj chose the factors as inputs): live load leading
+    (full loads + psi_t x temperature) and temperature leading (live-load share x psi_ll, from s_ll, + full
+    temperature). Each level takes the worse total of both cases and both temperature profiles: the larger
+    magnitude in the steel, the larger compression at the deck top. The returned value is total − s − sh."""
     if not temps:
         return ex
+    s_ll = s_ll or s
     out = {}
     for k in ex:
-        base = s[k] + sh[k] + ex[k]
-        if k == "deck_top":
-            v = max((t[k] for t in temps), key=lambda x: base + x)
-        else:
-            v = max((t[k] for t in temps), key=lambda x: abs(base + x))
-        out[k] = ex[k] + v
+        cands = [s[k] + sh[k] + ex[k] + psi_t * t[k] for t in temps] + [s_ll[k] + sh[k] + ex[k] + t[k] for t in temps]
+        tot = max(cands) if k == "deck_top" else max(cands, key=abs)
+        out[k] = tot - s[k] - sh[k]
     return out
 
 
@@ -185,7 +187,7 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
         worst = None
         for r in rows:
             s = ctx.stresses("Rare", r)
-            exr = _with_temperature(s, sh, ex, temps)
+            exr = _with_temperature(s, sh, ex, temps, ctx.stresses("Rare", r, i.psi_ll_temp), i.psi_temp)
             tot = {k: s[k] + sh[k] + exr[k] for k in s}
             tau = abs(r.Vz) * 1e3 / (ctx.d_shear * ctx.g.web_t)
             score = max(abs(tot["girder_top"]) / fy_lim["girder_top"], abs(tot["girder_bot"]) / fy_lim["girder_bot"])

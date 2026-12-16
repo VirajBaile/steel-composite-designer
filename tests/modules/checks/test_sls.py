@@ -64,4 +64,13 @@ def test_calculated_temperature_adds_the_worse_case(mid):
     base = rec(sls.run_sls(mid), "sls_girder_top").result
     mid.inp.temp_method = 1
     t = [sls.temperature_stresses(mid, c)["girder_top"] for c in ("heating", "reverse")]
+    mid.inp.psi_temp = mid.inp.psi_ll_temp = 1.0                       # full + full
     assert rec(sls.run_sls(mid), "sls_girder_top").result == pytest.approx(max(abs(base + x) for x in t), rel=1e-6)
+
+
+def test_temperature_combination_factors_are_inputs(mid):
+    """Viraj 2026-12-16: SP:120 factors (LL + 0.6 T, or T + 0.75 LL) as inputs."""
+    mid.inp.temp_method = 1
+    full = rec(sls.run_sls(mid), "sls_girder_top").result
+    mid.inp.psi_temp = mid.inp.psi_ll_temp = 1.0
+    assert rec(sls.run_sls(mid), "sls_girder_top").result >= full - 1e-9      # full + full is never less severe

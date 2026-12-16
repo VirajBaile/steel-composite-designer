@@ -27,6 +27,8 @@ class CheckInputs:
     shrinkage_strain: float = 0.0002
     creep_factor: float = 0.5
     temp_method: int = 1                    # temperature difference: 1 = calculate (IRC:6 Fig. 16b), 0 = typed stresses only
+    psi_temp: float = 0.6                   # temperature with full live load (IRC:6 Table B.4 rare, as IRC:SP:120)
+    psi_ll_temp: float = 0.75               # live load share when temperature leads
     extra_deck_top: float = 0.0             # user stresses from temperature difference etc., N/mm2 (+ compression)
     extra_girder_top: float = 0.0
     extra_girder_bot: float = 0.0
@@ -222,6 +224,8 @@ class CheckInputs:
                       "st_l_tf", "st_l_L", "st_t_d", "st_t_tw", "st_t_b", "st_t_tf", "st_t_L", "st_weld"):
                 if getattr(self, n) <= 0:
                     e.append(f"{LABEL.get(n, n)} must be greater than 0.")
+            if not (0 <= self.psi_temp <= 1 and 0 <= self.psi_ll_temp <= 1):
+                e.append("Temperature and live load combination factors must be between 0 and 1.")
             if self.temp_method not in (0, 1):
                 e.append("Temperature difference stresses must be 1 (calculate) or 0 (by hand).")
             if self.ltb_load_top not in (0, 1):
@@ -253,6 +257,8 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("shrinkage_strain", "Differential shrinkage strain", "", 1, 5),
         ("creep_factor", "Creep factor on shrinkage stress", "", 1, 2),
         ("temp_method", "Temperature difference stresses", "", 1, 0),
+        ("psi_temp", "Temperature factor with full live load", "", 1, 2),
+        ("psi_ll_temp", "Live load factor with full temperature", "", 1, 2),
         ("extra_deck_top", "Added stress, top of deck (temperature by hand, other effects)", "MPa", 1, 2),
         ("extra_girder_top", "Added stress, top of girder", "MPa", 1, 2),
         ("extra_girder_bot", "Added stress, bottom of girder", "MPa", 1, 2),

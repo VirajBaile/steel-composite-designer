@@ -44,6 +44,11 @@ HELP: dict[str, str] = {
     "temp_method": "Calculate: the IRC:6 cl. 215.3 Fig. 16b temperature differences (heating and reverse, T1 "
                    "interpolated for the slab depth) are worked out as in IRC:SP:120 sec. 5(A) and the worse case is "
                    "added at each level (IRC:22-2015 cl. 604.5). By hand: only the stresses typed below are added.",
+    "psi_temp": "Rare combination with live load leading: full live load + this factor x temperature difference "
+                "(IRC:6 Table B.4; IRC:SP:120 uses 0.6). Used when the temperature is calculated.",
+    "psi_ll_temp": "Rare combination with temperature leading: full temperature difference + this factor x the "
+                   "short-term (live load) share of the Rare row (IRC:6 Table B.4; IRC:SP:120 uses 0.75). The worse "
+                   "of the two is taken at each level.",
     "extra_deck_top": "Any stress to add at the top of the deck from effects not in the force table (temperature "
                       "difference when entered by hand, or other effects), compression positive, MPa. Added in both "
                       "modes.",
