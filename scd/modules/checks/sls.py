@@ -109,22 +109,36 @@ def temperature_stresses(ctx: Ctx, case: str) -> dict:
             "deck_top": at(top, True), "girder_top": at(ys, False), "girder_bot": at(0.0, False)}
 
 
-def _with_temperature(s: dict, sh: dict, ex: dict, temps: list, s_ll: dict | None = None, psi_t: float = 1.0) -> dict:
+def _with_temperature(s: dict, sh: dict, ex: dict, temps: list, s_ll: dict | None = None, psi_t: float = 1.0,
+                      psi_ll: float = 1.0) -> dict:
     """Typed stresses plus the temperature difference, as an equivalent added stress at each level.
 
-    Two rare combinations (IRC:6 Table B.4, as IRC:SP:120; Viraj chose the factors as inputs): live load leading
-    (full loads + psi_t x temperature) and temperature leading (live-load share x psi_ll, from s_ll, + full
-    temperature). Each level takes the worse total of both cases and both temperature profiles: the larger
-    magnitude in the steel, the larger compression at the deck top. The returned value is total − s − sh."""
+    Rare combinations (IRC:6 Table B.4, as IRC:SP:120; Viraj chose the factors as inputs): no temperature, live load
+    leading (full loads + psi_t x temperature) and temperature leading (live-load share x psi_ll, from s_ll, + full
+    temperature). Each level takes the worst total over these and both temperature profiles: the larger magnitude in
+    the steel, the larger compression at the deck top. The returned value is total − s − sh; "_case" names the
+    governing combination at each level (traceability, device QA v0.17.4)."""
     if not temps:
         return ex
     s_ll = s_ll or s
-    out = {}
-    for k in ex:
-        cands = [s[k] + sh[k] + ex[k] + psi_t * t[k] for t in temps] + [s_ll[k] + sh[k] + ex[k] + t[k] for t in temps]
-        tot = max(cands) if k == "deck_top" else max(cands, key=abs)
+    out, case = {}, {}
+    for k in [x for x in ex if x != "_case"]:
+        cands = [(s[k] + sh[k] + ex[k], "no temperature")]
+        for t in temps:
+            nm = "heating" if t["case"] == "heating" else "reverse"
+            cands.append((s[k] + sh[k] + ex[k] + psi_t * t[k], f"live load + {psi_t:g} x {nm} ({t[k]:.3f} MPa)"))
+            cands.append((s_ll[k] + sh[k] + ex[k] + t[k], f"{nm} ({t[k]:.3f} MPa) + {psi_ll:g} x live load"))
+        tot, lab = max(cands, key=lambda c: c[0]) if k == "deck_top" else max(cands, key=lambda c: abs(c[0]))
         out[k] = tot - s[k] - sh[k]
+        case[k] = lab
+    out["_case"] = case
     return out
+
+
+def _case_note(ex: dict, k: str) -> str:
+    c = (ex.get("_case") or {}).get(k)
+    return (f"Governing rare combination at this level: {c}. 'added' = typed stresses + temperature term"
+            + (" + the live-load reduction of that combination." if "x live load" in c else ".")) if c else ""
 
 
 def _extra(ctx: Ctx) -> dict:
@@ -187,7 +201,7 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
         worst = None
         for r in rows:
             s = ctx.stresses("Rare", r)
-            exr = _with_temperature(s, sh, ex, temps, ctx.stresses("Rare", r, i.psi_ll_temp), i.psi_temp)
+            exr = _with_temperature(s, sh, ex, temps, ctx.stresses("Rare", r, i.psi_ll_temp), i.psi_temp, i.psi_ll_temp)
             tot = {k: s[k] + sh[k] + exr[k] for k in s}
             tau = abs(r.Vz) * 1e3 / (ctx.d_shear * ctx.g.web_t)
             score = max(abs(tot["girder_top"]) / fy_lim["girder_top"], abs(tot["girder_bot"]) / fy_lim["girder_bot"])
@@ -212,7 +226,7 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
                             "|fb| ≤ fy / γm,ser",
                             {"fb loads": (s[k], "MPa"), "fb shrinkage": (sh[k], "MPa"), "fb added": (ex[k], "MPa"),
                              "fy": (ctx.fy_top if k == "girder_top" else ctx.fy_bot, "MPa"), "γm,ser": (i.gamma_m_ser, "")},
-                            abs(tot[k]), "MPa", fy_lim[k],
+                            abs(tot[k]), "MPa", fy_lim[k], note=_case_note(ex, k),
                             basis="IRC:22 cl. 604.3.1 (IRC:SP:120 C.4.3.1): fb ≤ fy/γm,ser with γm,ser = 1.0; plate "
                                   "buckling may be ignored at SLS. Stresses include shrinkage and entered temperature effects."))
         recs.append(chk("sls_shear", "Shear stress in the web", ("sls_stress",), "τb = V/(d tw) ≤ fy / (√3 γm,ser)",
@@ -230,7 +244,7 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
         recs.append(chk("sls_concrete", "Compressive stress in the deck slab", ("conc_stress",), "σc ≤ 0.48 fck",
                         {"σc loads": (s["deck_top"], "MPa"), "σc shrinkage": (sh["deck_top"], "MPa"),
                          "σc added": (ex["deck_top"], "MPa"), "fck": (ctx.fck, "MPa")},
-                        max(tot["deck_top"], 0.0), "MPa", i.conc_stress_factor * ctx.fck,
+                        max(tot["deck_top"], 0.0), "MPa", i.conc_stress_factor * ctx.fck, note=_case_note(ex, "deck_top"),
                         basis="IRC:22 refers the deck slab to IRC:112. IRC:112 cl. 12.2.1(1) limits concrete compression "
                               "under the rare combination to 0.48 fck. The slab stress is the transformed steel-unit "
                               "stress divided by m of each stage."))

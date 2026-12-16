@@ -74,3 +74,14 @@ def test_temperature_combination_factors_are_inputs(mid):
     full = rec(sls.run_sls(mid), "sls_girder_top").result
     mid.inp.psi_temp = mid.inp.psi_ll_temp = 1.0
     assert rec(sls.run_sls(mid), "sls_girder_top").result >= full - 1e-9      # full + full is never less severe
+
+
+def test_temperature_never_relieves_a_level(mid):
+    """Device QA v0.17.4: a rare combination without temperature is also checked."""
+    mid.inp.temp_method = 0
+    no_t = {k: rec(sls.run_sls(mid), f"sls_{k}").result for k in ("girder_top", "girder_bot")}
+    mid.inp.temp_method = 1
+    recs = sls.run_sls(mid)
+    for k in no_t:
+        assert rec(recs, f"sls_{k}").result >= no_t[k] - 1e-9
+    assert "Governing rare combination" in rec(recs, "sls_girder_bot").note
