@@ -26,9 +26,11 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("overlay", "Future overlay", "kN/m²", 1, 2, 100),
         ("m_long", "Modular ratio, permanent loads", "", 1, 2, 100),
         ("m_short", "Modular ratio, transient loads", "", 1, 2, 100),
+        ("construction", "Construction method", None, None, None, None),
     ]),
     ("Concrete", [
         ("concrete_grade", "Grade (IRC:112)", None, None, None, None),
+        ("aggregate", "Aggregate (Ecm factor)", None, None, None, None),
         ("Ecm", "Modulus of elasticity Ecm", "MPa", 1, 0, 1e5),
         ("density_hard", "Density, hardened", "kN/m³", 1, 2, 100),
         ("density_wet", "Density, wet", "kN/m³", 1, 2, 100),

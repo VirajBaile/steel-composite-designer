@@ -7,6 +7,15 @@ _ECM_GPA = [27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 38, 39, 40, 40, 41]
 
 GRADES: list[str] = [f"M{f}" for f in _FCK]
 
+# IRC:22-2015 Annex III Table III.1 note (from IRC:112 Table 6.5): Ecm is for quartzite/granite aggregates.
+AGGREGATES: dict[str, tuple[str, float]] = {
+    "quartzite": ("Quartzite / granite", 1.0),
+    "limestone": ("Limestone", 0.9),
+    "sandstone": ("Sandstone", 0.7),
+    "basalt": ("Basalt", 1.2),
+}
+MIN_GRADE_FCK = 25.0      # IRC:22-2015 Annex III.2: structural concrete of minimum grade M25
+
 
 @dataclass(frozen=True)
 class Concrete:

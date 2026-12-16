@@ -9,6 +9,8 @@ from scd.materials import is2062
 from scd.modules.section_properties.geometry import Deck
 
 GIRDER_POSITIONS = ("inner", "outer")
+CONSTRUCTION = {"unpropped": "Un-propped (steel girder carries the wet concrete)",
+                "propped": "Propped (props carry the wet concrete)"}
 
 
 @dataclass
@@ -36,9 +38,11 @@ class DesignData:
     b_eff_override: float = 0.0      # 0 = use IRC:22 cl. 603.2.1
     m_long: float = 15.0
     m_short: float = 7.5
+    construction: str = "unpropped"  # IRC:22 cl. 601.1, 604.1.1: "unpropped" (steel carries the wet concrete) or "propped"
     # Concrete
     concrete_grade: str = "M45"
     Ecm: float = 34000.0
+    aggregate: str = "quartzite"     # IRC:22 Table III.1 note: Ecm factor 1.0 quartzite/granite, 0.9, 0.7, 1.2
     density_hard: float = 25.0
     density_wet: float = 26.0
     alpha: float = 1.2e-5
@@ -85,6 +89,10 @@ class DesignData:
             e.append("Modular ratios must be greater than 0.")
         if self.web_method not in ("amd1", "sp120"):
             e.append("Slender web method must be amd1 or sp120.")
+        if self.construction not in CONSTRUCTION:
+            e.append("Construction method must be unpropped or propped.")
+        if self.aggregate not in _concrete.AGGREGATES:
+            e.append(f"Unknown aggregate '{self.aggregate}'.")
         if self.concrete_grade not in _concrete.GRADES:
             e.append(f"Unknown concrete grade '{self.concrete_grade}'.")
         if self.steel_grade not in is2062.GRADES:

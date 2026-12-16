@@ -54,7 +54,7 @@ def _deck(d: dict) -> Deck:
     return Deck(**{k: _num(v) for k, v in _known(Deck, d).items()})
 
 
-_TEXT = {"concrete_grade", "steel_grade", "web_method"}
+_TEXT = {"concrete_grade", "steel_grade", "web_method", "construction", "aggregate"}
 
 
 def _design(d: dict) -> DesignData:

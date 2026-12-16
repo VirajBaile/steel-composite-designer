@@ -274,7 +274,10 @@ function fieldHtml(fl, d) {
   const v = d[fl.name];
   if (fl.factor == null) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
-      ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']] : S.meta.steel_grades;
+      ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      : fl.name === 'construction' ? [['unpropped', 'Un-propped (steel carries wet concrete)'], ['propped', 'Propped']]
+      : fl.name === 'aggregate' ? [['quartzite', 'Quartzite / granite (1.0)'], ['limestone', 'Limestone (0.9)'], ['sandstone', 'Sandstone (0.7)'], ['basalt', 'Basalt (1.2)']]
+      : S.meta.steel_grades;
     return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><select data-f="${fl.name}">${opts.map((o) => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${val === v ? ' selected' : ''}>${esc(txt)}</option>`; }).join('')}</select></div></div>`;
   }
   const shown = Number((v / fl.factor).toFixed(fl.decimals));
@@ -1153,6 +1156,7 @@ Object.assign(CMD, {
 
 /* ---------------- right inspector ---------------- */
 const INSP = [
+  ['Code checks', ['not_designed', 'concrete_min', 'Ecm_aggregate', 'm_short_code', 'm_long_code', 'construction_method', 'lo_continuous']],
   ['Layout', ['deck_width_check', 'clear_carriageway', 't_at_flange']],
   ['Effective width', ['b_eff_inner_irc22', 'b_eff_outer_irc22', 'b_eff_inner', 'b_eff_outer']],
   ['Deck over girder', ['area_inner', 'area_outer', 't_avg_inner', 't_avg_outer', 'w_eq_inner_long', 'w_eq_inner_short', 'w_eq_outer_long', 'w_eq_outer_short']],
@@ -1187,7 +1191,8 @@ function inspector() {
     h += `<div class="ptitle">Sections</div><div class="insp">${Object.entries(st.previews).map(([n, pv]) => `<div class="dv" data-go="sec:${esc(n)}" style="cursor:pointer"><span class="t">${esc(n)}<span class="c">${f0(pv.depth)} deep · ${pv.mass ? pv.mass.toFixed(0) : '–'} kg/m</span></span><span class="pill grey">${pv.class || '–'}</span></div>`).join('')}</div>`;
   } else if (st.derived.length) {
     h = `<div class="ptitle">Live values</div><div class="insp">` + INSP.map(([t, keys]) => `<div class="dvhead">${t}</div>` + keys.filter((k) => der[k]).map((k) => {
-      const r = der[k], v = r.limit != null ? `<span class="pill ${r.verdict === 'OK' ? 'ok' : 'bad'}">${r.verdict}</span>` : `${fnum(r.result)} <span class="mut">${esc(u(r.unit))}</span>`;
+      const r = der[k], v = r.verdict === 'WARNING' || (r.limit != null && r.verdict !== 'INFO') ? `<span class="pill ${r.verdict === 'OK' ? 'ok' : r.verdict === 'WARNING' ? 'warn' : 'bad'}">${r.verdict}</span>`
+        : r.unit ? `${fnum(r.result)} <span class="mut">${esc(u(r.unit))}</span>` : `<span class="pill grey">info</span>`;
       return `<div class="dv" title="${esc(r.formula)}${r.note ? ' — ' + esc(r.note) : ''}"><span class="t">${esc(r.title)}<span class="c">${esc(r.clause)}</span></span><span class="v">${v}</span></div>`;
     }).join('')).join('') + '</div>';
   } else h = `<div class="ptitle">Live values</div><div class="insp mut">Fix the highlighted input to see the derived values.</div>`;

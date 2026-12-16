@@ -41,6 +41,8 @@ class Ctx:
     weld_fu: float
     gamma_mw: float
     inp: CheckInputs
+    propped: bool = False        # IRC:22 cl. 604.1.1: props carry the steel stage; permanent loads on the composite
+    web_method: str = "amd1"
 
     @property
     def fy_min(self) -> float:
@@ -71,7 +73,10 @@ class Ctx:
         if ctype == "Construction":
             return {"steel": row.My, "long": 0.0, "short": 0.0}
         raw = next((r for r in self.loc.combos[ctype] if r.name == row.name), row)
-        return stage_split(self.forces, self.loc, ctype, raw)
+        s = stage_split(self.forces, self.loc, ctype, raw)
+        if self.propped:      # IRC:22 cl. 604.1.1(2): after the props are removed the composite section carries it all
+            s = {"steel": 0.0, "long": s["long"] + s["steel"], "short": s["short"]}
+        return s
 
     def stresses(self, ctype: str, row: ForceRow) -> dict[str, float]:
         """Elastic bending stresses (N/mm2, compression +) summed stage by stage (IRC:22 cl. 604.3)."""
@@ -97,7 +102,8 @@ def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp
         fy_top=flange_fy(g.grade, g.top), fy_web=fy_of(g.grade, g.web_t), fy_bot=flange_fy(g.grade, g.bottom),
         fu=fu_of(g.grade), fck=conc.fck, Ecm=design.Ecm, Es=design.Es, G=design.G, nu=design.nu,
         span=design.span_eff, rebar_fy=design.rebar_fy, weld_fu=design.weld_fu, gamma_mw=design.gamma_mw,
-        inp=inp)
+        inp=inp, propped=getattr(design, "construction", "unpropped") == "propped",
+        web_method=getattr(design, "web_method", "amd1"))
 
 
 def steel_rects_revised(ctx: Ctx):

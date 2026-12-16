@@ -84,6 +84,11 @@ def classify_section(g: IGirder, composite: bool) -> tuple[SectionClass, list[Ca
         r_tf.note = ("Plastic: compression flange restrained by the concrete deck through shear "
                      "connectors spaced per cl. 606.9. " + r_tf.note)
         r_tf.verdict = Verdict.OK
+    elif c_tf is SectionClass.SLENDER:
+        r_tf.clause = cite("classification", "class_steel", "slender_amd1")
+        r_tf.note = (f"Slender. As per IRC:22 cl. 603.1.1 (Amendment 1, 2017) the outstand beyond "
+                     f"{OUTSTAND_LIMITS[g.flange_type][2]}ε tf is deducted and the steel section is designed as "
+                     "Semi-Compact (construction stage). " + r_tf.note)
 
     c_w, r_w = classify_web(g.web_d, g.web_t, fy_w)
     if c_w is SectionClass.SLENDER:

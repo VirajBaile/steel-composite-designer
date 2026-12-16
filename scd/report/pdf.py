@@ -15,6 +15,7 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
                                 Spacer, Table, TableStyle)
 
 from scd import APP_NAME, __version__
+from scd.core import symfmt
 from scd.core.records import CalcRecord, Verdict
 from scd.core.references import cite, refs_in
 from scd.materials.is2062 import fu, fy
@@ -182,7 +183,7 @@ def _inputs_table(d, keys) -> Table:
 
 def _design_data(p: Project) -> list:
     d = p.design
-    rep = run_design_data(d, next(iter(p.sections.values())).top[0].b)
+    rep = run_design_data(d, next(iter(p.sections.values())).top[0].b, getattr(p, 'layout', None))
     out = [Paragraph("1. Design data", H1),
            Paragraph(f"Module: {DD_MODULE.name} v{DD_MODULE.version} ({DD_MODULE.status.value}). "
                      f"Girder designed: <b>{p.girder}</b>. Effective width used in section properties: "
@@ -855,7 +856,7 @@ def _check_chapters(ck: ChecksResult) -> list:
 
 
 def _references(p: Project, reports: list[SectionReport], ck: ChecksResult | None = None) -> list:
-    clauses = [rec.clause for rec in run_design_data(p.design, next(iter(p.sections.values())).top[0].b).records]
+    clauses = [rec.clause for rec in run_design_data(p.design, next(iter(p.sections.values())).top[0].b, getattr(p, 'layout', None)).records]
     if ck:
         clauses += [r.clause for by in ck.results.values() for recs in by.values() for r in recs if r.clause]
     clauses += [rec.clause for r in reports for rec in r.records]

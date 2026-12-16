@@ -65,6 +65,19 @@ class Layout:
     def girder_length(self, bearing_to_end: float) -> float:
         return sum(self.spans) + 2 * bearing_to_end
 
+    def effective_spans(self) -> list[tuple[str, float]]:
+        """IRC:22 cl. 603.2.2, Fig. 6b: Lo of each span and interior support of a continuous girder (mm).
+        Outer spans 0.8 L, inner spans 0.7 L, interior supports 0.25 (L1 + L2). A simple span gives Lo = L."""
+        n = len(self.spans)
+        if self.span_type != "continuous" or n < 2:
+            return [(f"Span {k}", L) for k, L in enumerate(self.spans, 1)]
+        out: list[tuple[str, float]] = []
+        for k, L in enumerate(self.spans, 1):
+            out.append((f"Span {k}", (0.8 if k in (1, n) else 0.7) * L))
+            if k < n:
+                out.append((f"Support {k + 1}", 0.25 * (L + self.spans[k])))
+        return out
+
     def support_x(self, bearing_to_end: float) -> list[float]:
         xs, x = [bearing_to_end], bearing_to_end
         for s in self.spans:

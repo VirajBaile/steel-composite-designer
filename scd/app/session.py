@@ -159,7 +159,7 @@ class Session:
     def _derived(self) -> list[dict]:
         if self.project.design.validate():
             return []
-        return [record_dict(r) for r in run_design_data(self.project.design, self._bf_top()).records]
+        return [record_dict(r) for r in run_design_data(self.project.design, self._bf_top(), self.project.layout).records]
 
     def _preview(self, g) -> dict:
         if g.validate():

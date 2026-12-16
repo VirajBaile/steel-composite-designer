@@ -1,11 +1,16 @@
 """Modules 4 and 5: ULS flexure and ULS shear of the composite I-girder (IRC:22-2015, IRC:24-2010)."""
 from __future__ import annotations
 
+import dataclasses
 import math
 
 from scd.core.records import CalcRecord, Step, Verdict
 from scd.core.references import cite
-from scd.modules.section_properties.classification import SectionClass, classify_section
+from scd.materials.is2062 import epsilon
+from scd.modules.section_properties.classification import OUTSTAND_LIMITS, SectionClass, classify_section
+from scd.modules.section_properties.effective_web import effective_web_hole
+from scd.modules.section_properties.geometry import Plate
+from scd.modules.section_properties.stages import steel_props, steel_rects
 
 from . import formulas as F
 from .common import chk, governing, info, n
@@ -85,7 +90,12 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
                       "λw": (s["lam_w"], ""), "τb": (s["tau_b"], "MPa")},
                      s["Vd_cr"] / 1e3, "kN",
-                     note="No intermediate stiffeners: Kv = 5.35." if s["c"] <= 0 else "",
+                     note=(("No intermediate stiffeners: Kv = 5.35. " if s["c"] <= 0 else "")
+                           + f"d/tw = {s['d'] / s['tw']:.1f} {'>' if s['d'] / s['tw'] > 67 * epsilon(s['fyw']) else '≤'} "
+                           f"67ε = {67 * epsilon(s['fyw']):.1f}: "
+                           + ("shear buckling must be checked (IRC:22 Table 2 note c)."
+                              if s["d"] / s["tw"] > 67 * epsilon(s["fyw"]) else
+                              "shear buckling need not govern (IRC:22 Table 2 note c); shown for completeness.")),
                      basis="Simple post-critical method of IRC:24 cl. 509.4.2.2(a), allowed for webs with or without "
                            "intermediate stiffeners provided there are stiffeners at the supports (IRC:SP:120 C.3.3.3.2). "
                            "Kv = 4 + 5.35/(c/d)² for c/d < 1 and 5.35 + 4/(c/d)² for c/d ≥ 1; E = 200 000 MPa, μ = 0.3."))
@@ -121,6 +131,11 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
         r = governing(ctx.rows(ctype), "Vz")
         if r is None:
             continue
+        if ctype == "Construction" and ctx.propped:
+            recs.append(CalcRecord(key="shear_construction", title="Vertical shear, Construction", clause=cite("construction_method"),
+                                   formula="", values={"V": (abs(r.Vz), "kN")}, result=abs(r.Vz), unit="kN", verdict=Verdict.INFO,
+                                   note="Not required: propped construction (IRC:22 cl. 604.1.1)."))
+            continue
         recs.append(chk(f"shear_{ctype.lower()}", f"Vertical shear, {ctype} ({r.name})", ("vertical_shear",),
                         "V ≤ Vd", {"V": (abs(r.Vz), "kN"), "Vd": (s["Vd"] / 1e3, "kN")},
                         abs(r.Vz), "kN", s["Vd"] / 1e3,
@@ -136,27 +151,47 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
 
 
 # ------------------------------------------------------------------ flexure
+def steel_effective(ctx: Ctx) -> tuple:
+    """Steel section for the construction stage. IRC:22 cl. 603.1.1 (Amendment 1, 2017): a slender (Class 4) top
+    flange outstand is cut back to the semi-compact limit and the section designed as Semi-Compact.
+    Returns (girder, section props, rects, trim or None)."""
+    g = ctx.g
+    k3 = OUTSTAND_LIMITS[g.flange_type][2]
+    eps = epsilon(ctx.fy_top)
+    lim = k3 * eps * g.t_top
+    if (g.top[0].b - g.web_t) / 2 <= lim + 1e-9:
+        return g, ctx.steel, steel_rects_revised(ctx), None
+    b_eff = g.web_t + 2 * lim
+    g2 = dataclasses.replace(g, top=[Plate(min(p.b, b_eff), p.t) for p in g.top])
+    hole = effective_web_hole(g2, steel_props(g2).ytop_girder, ctx.web_method)
+    trim = {"b": g.top[0].b, "b_eff": b_eff, "outstand": (g.top[0].b - g.web_t) / 2, "limit": lim, "k": k3, "eps": eps,
+            "tf": g.t_top}
+    return g2, steel_props(g2, hole), steel_rects(g2, hole), trim
+
+
 def steel_bending(ctx: Ctx) -> dict:
     i = ctx.inp
-    rects = steel_rects_revised(ctx)
+    g, sp, rects, trim = steel_effective(ctx)
     Zp = F.plastic_modulus(rects)
-    Ze = min(ctx.steel.Ztop_girder, ctx.steel.Zbot)
-    cls, _ = classify_section(ctx.g, composite=False)
-    semi = cls in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER)
+    Ze = min(sp.Ztop_girder, sp.Zbot)
+    cls, _ = classify_section(g, composite=False)
+    semi = cls in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER) or trim is not None
+    if trim is not None and cls < SectionClass.SEMI_COMPACT:
+        cls = SectionClass.SEMI_COMPACT
     beta = Ze / Zp if semi else 1.0
     fy = ctx.fy_min
     Md = min(beta * Zp * fy / i.gamma_m0, 1.2 * Ze * fy / i.gamma_m0)
-    top, bot = ctx.g.top[0], ctx.g.bottom[0]
-    p = F.i_girder_ltb_props(top.b, ctx.g.t_top, bot.b, ctx.g.t_bottom, ctx.g.web_d,
-                             ctx.g.web_t, ctx.steel.ytop_girder)
+    top, bot = g.top[0], g.bottom[0]
+    p = F.i_girder_ltb_props(top.b, g.t_top, bot.b, g.t_bottom, g.web_d,
+                             g.web_t, sp.ytop_girder)
     if getattr(i, "ltb_load_top", 1):                 # wet concrete on the top flange: load point to shear centre
-        p["yg_centroid"], p["yg"] = p["yg"], p["alpha"] * p["dprime"] + ctx.g.t_top / 2
+        p["yg_centroid"], p["yg"] = p["yg"], p["alpha"] * p["dprime"] + g.t_top / 2
     Mcr = F.mcr_general(ctx.Es, ctx.G, p["Iy"], p["Iw"], p["It"], i.L_LT, i.K_LT, i.Kw_LT, i.c1, i.c2, i.c3,
                         p["yg"], p["yj"])
-    lt = F.ltb_strength(beta, Zp, fy, Mcr, ctx.g.flange_type == "welded", i.gamma_m0)
+    lt = F.ltb_strength(beta, Zp, fy, Mcr, g.flange_type == "welded", i.gamma_m0)
     out = {k: v for k, v in lt.items() if k != "Md"}
     out.update({"Zp": Zp, "Ze": Ze, "cls": cls, "beta": beta, "fy": fy, "Md": Md, "ltb": p, "Mcr": Mcr,
-                "Md_LT": min(lt["Md"], Md)})
+                "Md_LT": min(lt["Md"], Md), "flange_trim": trim, "rects": rects})
     return out
 
 
@@ -292,13 +327,18 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
     shear = getattr(ctx, "_cache", {}).get("shear") or shear_strength(ctx)
     Vd = shear["Vd"] / 1e3
     semi_steel = sb["cls"] in (SectionClass.SEMI_COMPACT, SectionClass.SLENDER)
-    recs.append(info("steel_md", "Design bending strength, steel section (construction)", ("bending_steel",),
+    trim = sb["flange_trim"]
+    recs.append(info("steel_md", "Design bending strength, steel section (construction)",
+                     ("bending_steel", "slender_amd1") if trim else ("bending_steel",),
                      "Md = βb Zp fy / γm0 ≤ 1.2 Ze fy / γm0; βb = 1 (Plastic, Compact), Ze/Zp (Semi-Compact)",
                      {"Zp": (sb["Zp"], "mm3"), "Ze": (sb["Ze"], "mm3"), "βb": (sb["beta"], ""), "fy": (sb["fy"], "MPa"),
                       "γm0": (i.gamma_m0, "")},
                      sb["Md"] / 1e6, "kNm",
-                     note=f"Steel-stage class {sb['cls'].label}; revised section (ineffective web removed)."
-                     if ctx.hole else f"Steel-stage class {sb['cls'].label}.",
+                     note=(f"Steel-stage class {sb['cls'].label}; revised section (ineffective web removed)."
+                           if ctx.hole else f"Steel-stage class {sb['cls'].label}.")
+                     + (f" Slender top flange: outstand {trim['outstand']:.0f} mm > {trim['k']}ε tf = {trim['limit']:.0f} mm, "
+                        f"so the excess is deducted (IRC:22 cl. 603.1.1, Amendment 1): effective width "
+                        f"{trim['b_eff']:.0f} mm of {trim['b']:.0f} mm, designed as Semi-Compact." if trim else ""),
                      basis="Before the deck hardens the steel girder alone resists the wet concrete and its own weight "
                            "(IRC:22 cl. 603.3.3.1, IRC:SP:120 C.3.3.3.1). Its strength follows IRC:24 cl. 509.2.1.2; the "
                            "1.2 Ze fy/γm0 cap avoids irreversible deformation of a simply supported girder. A slender web is "
@@ -349,7 +389,7 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
     rows = ctx.rows("Construction")
     Ze_fy = sb["Ze"] * sb["fy"] / i.gamma_m0 / 1e6
     # Mfd of the steel section: flanges only (shear area d tw removed)
-    rects = [x for x in steel_rects_revised(ctx) if x.b > ctx.g.web_t + 1e-6]
+    rects = [x for x in sb["rects"] if x.b > ctx.g.web_t + 1e-6]
     Mfd = F.plastic_modulus(rects) * sb["fy"] / i.gamma_m0 / 1e6 if rects else 0.0
     cap = lambda V: min(high_shear(sb["Md_LT"] / 1e6, Mfd, V, Vd, Ze_fy, semi_steel)["Mdv"], sb["Md_LT"] / 1e6)
     rows = [x for x in rows if x.My]
@@ -364,7 +404,14 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
         g1 = ctx.forces.factors.get("ULS", [1.0, 1.0])[0]
         Vc = abs(g1 * ctx.loc.design_row(ctx.loc.perm_steel).Vz)
         src = "steel stage of the ULS combinations"
-    if M:
+    if M and ctx.propped:
+        recs.append(CalcRecord(key="flex_construction", title="Construction stage moment", clause=cite("construction_method"),
+                               formula="", values={"M": (abs(M), "kNm")}, result=abs(M), unit="kNm", verdict=Verdict.INFO,
+                               note="Not required: propped construction, the props carry the steel girder and the wet concrete "
+                                    "(IRC:22 cl. 604.1.1). The construction moment entered is not used.",
+                               basis="IRC:22 cl. 601.1 and 604.1.1: in propped construction the main girder is basically "
+                                     "unstressed until the props are removed; all loads then act on the composite section."))
+    elif M:
         hs = high_shear(sb["Md_LT"] / 1e6, Mfd, Vc, Vd, Ze_fy, semi_steel)
         if hs["high"]:
             nt = (f"High shear V = {Vc:.0f} kN > 0.6 Vd: " + ("Semi-Compact, Mdv = Ze fy/γm0." if semi_steel else
@@ -386,6 +433,22 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
     semi = ccls is SectionClass.SEMI_COMPACT
     cname = {1: "within the slab", 2: "within the top flange", 3: "within the web"}[cs["case"]]
     recs.append(plastic_mp_record(ctx, cs, ccls))
+    hyb = max(ctx.fy_top, ctx.fy_bot) > ctx.fy_web + 1e-6
+    recs.append(info("hybrid_rh", "Hybrid section factor Rh", ("hybrid",), "fn = Rh fy / γm; Rh = 1.0 for a homogeneous section",
+                     {"fy top": (ctx.fy_top, "MPa"), "fy web": (ctx.fy_web, "MPa"), "fy bottom": (ctx.fy_bot, "MPa")}, 1.0, "",
+                     note=("Flanges and web are the same steel grade; fy differs only with plate thickness, so the "
+                           "section is homogeneous: Rh = 1.0." if hyb else "Homogeneous section: Rh = 1.0.")
+                          + " The plastic moment uses the least fy of the plates.",
+                     basis="IRC:22 cl. 603.4 and Annex I.4: Rh applies to hybrid sections with higher-grade flanges that "
+                           "cannot reach the plastic moment; for homogeneous sections Rh = 1.0 and it is not applied to "
+                           "Plastic or Compact sections."))
+    recs[-1].result_sym = "Rh"
+    recs.append(info("shear_connection", "Degree of shear connection", ("partial_shear", "connector_full"),
+                     "Full shear connection (Table I.1)", {}, 1.0, "",
+                     note="Mp above assumes full shear connection; Module 8 checks the studs for it (cl. 606.4.1.1). "
+                          "Partial shear connection (Annex I.1.2) is not used.",
+                     basis="IRC:22 Annex I.1.1: Table I.1 moments are for full shear connection; a design with fewer "
+                           "connectors needs the partial shear interaction of Annex I.1.2."))
     Ze_c = min(ctx.short.Zbot, ctx.short.Ztop_girder)
     Ze_fy_c = Ze_c * ctx.fy_min / i.gamma_m0 / 1e6
     for ctype in ("ULS", "Seismic"):
