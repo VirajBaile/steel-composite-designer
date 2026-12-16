@@ -156,7 +156,7 @@ def find_pdf(prefix: str, folder: Path | None) -> Path | None:
     exact = _sources().get(prefix)
     pat = NAME_PATTERNS.get(prefix)
     hits = [p for p in pdfs if (exact and p.name == exact) or (pat and re.search(pat, p.stem, re.I)
-                                                              and not re.search(r"amend|errat", p.stem, re.I))]
+                                                              and not re.search(r"amm?end|errat|corrig", p.stem, re.I))]
     if prefix.startswith("IRC") and pat:   # 'IRC SP 120' must not count as IRC:120-style matches of IRC codes
         hits = [p for p in hits if not re.search(r"\bSP[\s:._-]*\d", p.stem, re.I) or p.name == exact]
     if not hits:

@@ -36,3 +36,13 @@ def test_result_unchanged(key):
     if p["limit"] is not None:
         assert r.limit == pytest.approx(p["limit"], rel=1e-9)
     assert r.verdict.value == p["verdict"]
+
+
+def test_cross_girder_has_its_own_c1_c2_c3():
+    """Device QA v0.18.0: picking a K = 0.5 case for the main girder must not change the end cross girder."""
+    p = Project.default()
+    base = {r.key: r.result for r in run_checks(p).results["cross_girder"][next(iter(run_checks(p).results["cross_girder"]))]}
+    p.checks.c1, p.checks.c2, p.checks.c3, p.checks.K_LT = 0.712, 0.652, 1.070, 0.5
+    res = run_checks(p).results["cross_girder"]
+    now = {r.key: r.result for r in res[next(iter(res))]}
+    assert now == base

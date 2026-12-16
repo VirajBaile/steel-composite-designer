@@ -94,7 +94,7 @@ def run_cross_girder(inp, design, grade: str) -> list[CalcRecord]:
     beta = Ze / Zp if semi else 1.0
     Md = min(beta * Zp * fy / gm0, 1.2 * Ze * fy / gm0) / 1e6
     lt = F.i_girder_ltb_props(g.top[0].b, g.t_top, g.bottom[0].b, g.t_bottom, d, tw, sp.ytop_girder)
-    Mcr = F.mcr_general(E, G, lt["Iy"], lt["Iw"], lt["It"], inp.cg_L_LT, 1.0, 1.0, inp.c1, inp.c2, inp.c3, lt["yg"], lt["yj"])
+    Mcr = F.mcr_general(E, G, lt["Iy"], lt["Iw"], lt["It"], inp.cg_L_LT, 1.0, 1.0, inp.cg_c1, inp.cg_c2, inp.cg_c3, lt["yg"], lt["yj"])
     lb = F.ltb_strength(beta, Zp, fy, Mcr, True, gm0)
     Md_lt = min(lb["Md"] / 1e6, Md)
     recs.append(info("cg_md", "Design bending strength with lateral torsional buckling", ("bending_steel", "ltb_strength", "ltb_mcr"),
@@ -102,7 +102,7 @@ def run_cross_girder(inp, design, grade: str) -> list[CalcRecord]:
                      {"βb": (beta, ""), "LLT": (inp.cg_L_LT, "mm"), "Mcr": (Mcr / 1e6, "kNm"), "λLT": (lb["lam_LT"], ""),
                       "χLT": (lb["chi_LT"], ""), "Md": (Md, "kNm")}, Md_lt, "kNm",
                      basis="IRC:24 cl. 509.2.1.2 (βb = Ze/Zp for a Semi-Compact section) and cl. 509.2.2 with Mcr from "
-                           "Annex C (c1, c2, c3 as Module 4, K = Kw = 1); welded section αLT = 0.49. The top flange is "
+                           "Annex C (own c1, c2, c3 from Table C.1, K = Kw = 1); welded section αLT = 0.49. The top flange is "
                            "taken as laterally unrestrained over LLT in both cases (conservative in service)."))
     for name, M, V, combo in cases(inp):
         tag = "svc" if name == "In service" else "jack"

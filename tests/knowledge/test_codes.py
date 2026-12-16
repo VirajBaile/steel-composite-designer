@@ -87,3 +87,9 @@ def test_server_serves_clause_and_pdf(tmp_path: Path):
 
 def test_annex_letter_is_linked():
     assert 'data-cite="IRC:24-2010 Annex C"' in codes.linkify("General expression, IRC:24 Annex C cl. C1.2.")
+
+
+def test_amendment_files_never_replace_the_code(tmp_path: Path):
+    (tmp_path / "22. IRC 22 - 2015 - STEEL COMPOSITE BRIDGES.pdf").write_bytes(b"%PDF")
+    (tmp_path / "AMMENDMENTS AND ERRATA TO IRC 22 FROM 2017 TO 2020.pdf").write_bytes(b"%PDF")
+    assert codes.find_pdf("IRC22", tmp_path).name.startswith("22. IRC 22")

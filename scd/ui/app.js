@@ -309,8 +309,9 @@ document.addEventListener('change', (e) => {
   const sel = e.target;
   if (sel.classList && sel.classList.contains('c123')) {
     const c = S.meta.c123.cases[+sel.value]; if (!c) return;
-    ['c1', 'c2', 'c3'].forEach((k, j) => { const el = document.querySelector(`[data-ck="${k}"]`); if (el) { el.value = c[2 + j]; el.dispatchEvent(new Event('input', {bubbles: true})); } });
-    const kk = document.querySelector('[data-ck="K_LT"]'); if (kk) { kk.value = c[1]; kk.dispatchEvent(new Event('input', {bubbles: true})); const ps = kk.parentElement.querySelector('select.pick'); if (ps) { const o = [...ps.options].find((x) => Math.abs(+x.value - c[1]) < 1e-9); ps.value = o ? o.value : 'other'; kk.style.display = o ? 'none' : ''; } }
+    const pre = sel.dataset.pre || '';
+    ['c1', 'c2', 'c3'].forEach((k, j) => { const el = document.querySelector(`[data-ck="${pre + k}"]`); if (el) { el.value = c[2 + j]; el.dispatchEvent(new Event('input', {bubbles: true})); } });
+    const kk = pre ? null : document.querySelector('[data-ck="K_LT"]'); if (kk) { kk.value = c[1]; kk.dispatchEvent(new Event('input', {bubbles: true})); const ps = kk.parentElement.querySelector('select.pick'); if (ps) { const o = [...ps.options].find((x) => Math.abs(+x.value - c[1]) < 1e-9); ps.value = o ? o.value : 'other'; kk.style.display = o ? 'none' : ''; } }
     return;
   }
   if (!sel.classList || !sel.classList.contains('pick')) return;
@@ -583,10 +584,11 @@ function ckField(fl, d) {
       .map(([v, l]) => `<option value="${v}"${Math.round(shown) === v ? ' selected' : ''}>${l}</option>`).join('');
     return `<div class="field hf"><label>Frame type${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label><div class="inp"><select data-ck="br_type">${opts}</select></div></div>`;
   }
-  if (fl.name === 'c1' && S.meta.c123) {          /* IRC:24 Table C.1 case drop-down that fills c1-c3; the values stay typeable (Viraj v0.18) */
-    const hit = S.meta.c123.cases.findIndex(([, , a, b, c]) => Math.abs(a - d.c1) < 1e-6 && Math.abs(b - d.c2) < 1e-6 && Math.abs(c - d.c3) < 1e-6);
-    const opts = S.meta.c123.cases.map(([l], i) => `<option value="${i}"${i === hit ? ' selected' : ''}>${esc(l)}</option>`).join('') + `<option value="-1"${hit < 0 ? ' selected' : ''}>Typed values</option>`;
-    return `<div class="field hf"><label>Loading and support (c1, c2, c3)<span class="fh">${esc(S.meta.c123.source)}: picks c1, c2, c3 below; type over them for another case.</span></label><div class="inp pk"><select class="c123">${opts}</select></div></div>`
+  if ((fl.name === 'c1' || fl.name === 'cg_c1') && S.meta.c123) {          /* IRC:24 Table C.1 case drop-down that fills c1-c3; the values stay typeable (Viraj v0.18) */
+    const pre = fl.name === 'cg_c1' ? 'cg_' : '', ok = (k) => !pre || Math.abs(k - 1) < 1e-9;   /* cross girder: K = 1.0 rows only */
+    const hit = S.meta.c123.cases.findIndex(([, k, a, b, c]) => ok(k) && Math.abs(a - d[pre + 'c1']) < 1e-6 && Math.abs(b - d[pre + 'c2']) < 1e-6 && Math.abs(c - d[pre + 'c3']) < 1e-6);
+    const opts = S.meta.c123.cases.map(([l, k], i) => ok(k) ? `<option value="${i}"${i === hit ? ' selected' : ''}>${esc(l)}</option>` : '').join('') + `<option value="-1"${hit < 0 ? ' selected' : ''}>Typed values</option>`;
+    return `<div class="field hf c123f"><label>Loading and support (c1, c2, c3)<span class="fh">${esc(S.meta.c123.source)}: picks c1, c2, c3${pre ? '' : ' and K'} below; type over them for another case.</span></label><div class="inp pk"><select class="c123" data-pre="${pre}">${opts}</select></div></div>`
       + `<div class="field hf"><label>${esc(fl.label)}${fl.help ? `<span class="fh">${esc(fl.help)}</span>` : ''}</label>${pickInp(fl.name, shown, `data-ck="${fl.name}"`, fl.unit)}</div>`;
   }
   const lab = S.meta.picks && S.meta.picks[fl.name] && S.meta.picks[fl.name].strict ? fl.label.replace(/\s*\([^)]*\b[01] = [^)]*\)/, '') : fl.label;
@@ -1046,20 +1048,27 @@ function critHtml(num, g, allLocs) {
 /* ---------------- code basis and the IRC clause window (v0.18, Viraj) ---------------- */
 /* Every clause the app prints is a link: a click opens the clause in a small side window, with its text and the
    page of the code PDF from the codes folder on this PC. */
+const LIB_CODE = /^(IRC\s?:\s?(?:SP\s?:\s?)?(?:22|24|112|6|120|143)\b(?:-\d{4})?|IS\s?:?\s?(?:800|2062)\b(?::\d{4})?)/i;
 function clauseLinks(clause, sep = '<br>') {
-  return (clause || '').split('; ').map((c) => `<a class="cl" data-cite="${esc(c)}" title="Open the clause">${esc(c)}</a>`).join(sep);
+  let code = '';
+  return (clause || '').split(/;\s*/).map((c) => {
+    const m = c.match(LIB_CODE), anyCode = /^(IRC|IS|EN|BS|AASHTO)\b/i.test(c);
+    if (m) code = m[1]; else if (anyCode) code = '';
+    const cite = m ? c : (code && /^(cl\.|Annex|Table|Fig\.|Appendix|\d)/.test(c) ? `${code} ${c}` : '');
+    return cite ? `<a class="cl" data-cite="${esc(cite)}" title="Open the clause">${esc(c)}</a>` : esc(c);
+  }).join(sep);
 }
 function codeBasis(rec) {
   if (!rec.basis && !(rec.cites || []).length) return '';
   const chips = (rec.cites || []).map((c) => `<a class="chip cl" data-cite="${esc(c.cite)}" title="Open the clause">${esc(c.label)}</a>`).join('');
-  return `<div class="cbasis"><div class="bh">${icon('classify', 14)} Code basis</div>${chips ? `<div class="chips">${chips}</div>` : ''}${rec.basis ? `<div class="bt">${rec.basish || esc(rec.basis)}</div>` : ''}</div>`;
+  return `<div class="cbasis"><div class="bh">${icon('classify', 14)} Code basis</div>${chips ? `<div class="chips">${chips}</div>` : ''}${rec.basis ? `<div class="bt">${(rec.basish || esc(rec.basis)).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
 }
-const CW = {cite: '', data: null, tab: 0, big: false};
+const CW = {cite: '', data: null, tab: 0, big: false, left: false};
 async function openClause(cite) {
   CW.cite = cite; CW.tab = 0;
   let w = $('#clwin');
   if (!w) { w = document.createElement('div'); w.id = 'clwin'; w.className = 'clwin'; document.body.appendChild(w); }
-  w.hidden = false; w.classList.toggle('big', CW.big);
+  w.hidden = false; w.classList.toggle('big', CW.big); w.classList.toggle('left', CW.left);
   w.innerHTML = `<div class="cw-h"><b>${esc(cite)}</b></div><div class="cw-b mut">Looking up the clause…</div>`;
   try { CW.data = await api('clause', {cite}); } catch (e) { w.innerHTML = `<div class="cw-h"><b>${esc(cite)}</b><span class="grow"></span><button class="cwb" data-cw="x">✕</button></div><div class="cw-b">${esc(e.message)}</div>`; return; }
   drawClause();
@@ -1084,7 +1093,7 @@ function drawClause() {
       ${com ? `<div class="cw-c"><span class="mut">Commentary:</span> ${com}</div>` : ''}${pdf}`;
   }
   w.innerHTML = `<div class="cw-h">${icon('classify', 16)}<b>${esc(CW.cite)}</b><span class="grow"></span>
-      <button class="cwb" data-cw="big" title="${CW.big ? 'Smaller' : 'Larger'}">${CW.big ? '⇲' : '⤢'}</button><button class="cwb" data-cw="x" title="Close">✕</button></div>
+      <button class="cwb" data-cw="side" title="Move to the ${CW.left ? 'right' : 'left'} side, to see the panel under it">⇆</button><button class="cwb" data-cw="big" title="${CW.big ? 'Smaller' : 'Larger'}">${CW.big ? '⇲' : '⤢'}</button><button class="cwb" data-cw="x" title="Close">✕</button></div>
     ${tabs}<div class="cw-b">${body}</div>
     <div class="cw-f"><span class="mut">Codes folder:</span> ${d.codes_dir ? esc(d.codes_dir) : '<i>not found</i>'} <button class="tbtn" data-cw="dir">Change…</button></div>`;
 }
@@ -1096,6 +1105,7 @@ document.addEventListener('click', async (e) => {
   if (a.dataset.cwtab) { CW.tab = +a.dataset.cwtab; return drawClause(); }
   const k = a.dataset.cw, w = $('#clwin');
   if (k === 'x') w.hidden = true;
+  else if (k === 'side') { CW.left = !CW.left; w.classList.toggle('left', CW.left); drawClause(); }
   else if (k === 'big') { CW.big = !CW.big; w.classList.toggle('big', CW.big); drawClause(); }
   else if (k === 'dir') {
     const p = await pickPath('folder', CW.data && CW.data.codes_dir || '');
@@ -1106,6 +1116,9 @@ document.addEventListener('click', async (e) => {
   }
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#clwin') && !$('#clwin').hidden) $('#clwin').hidden = true; });
+/* a click into the PDF takes the keyboard into the viewer, where Esc never reaches the page: take focus back when the
+   pointer leaves the PDF, so Esc still closes the window (device QA v0.18.0) */
+document.addEventListener('mouseout', (e) => { if (e.target.classList && e.target.classList.contains('cw-pdf') && document.activeElement === e.target) { e.target.blur(); window.focus(); } });
 
 /* ---------------- 3 · design forces ---------------- */
 const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];

@@ -126,6 +126,9 @@ class CheckInputs:
     cg_tb: float = 25.0
     cg_c: float = 3000.0                    # stiffener spacing on the cross girder web
     cg_L_LT: float = 6000.0
+    cg_c1: float = 1.132                    # IRC:24 Table C.1 for the cross girder (K = 1.0), own values (v0.18.1)
+    cg_c2: float = 0.459
+    cg_c3: float = 0.525
     cg_M_dl: float = 135.0                  # service: self weight + deck, kNm
     cg_V_dl: float = 52.0
     cg_M_sidl: float = 61.0                 # SIDL + wearing coat
@@ -218,7 +221,7 @@ class CheckInputs:
                       "gamma_m1", "bolt_d", "bolt_fub", "slip_ne", "gamma_mf_sls", "gamma_mb", "splice_e", "splice_p_long",
                       *[f"s{k}_{p}_{f}" for k in (1, 2) for p in ("top", "bot") for f in ("tp", "nl", "nt", "pt")],
                       *[f"s{k}_web_{f}" for k in (1, 2) for f in ("tp", "nc", "nr", "p", "e")],
-                      "cg_bt", "cg_tt", "cg_D", "cg_tw", "cg_bb", "cg_tb", "cg_c", "cg_L_LT", "cg_js_t", "cg_js_pairs",
+                      "cg_bt", "cg_tt", "cg_D", "cg_tw", "cg_bb", "cg_tb", "cg_c", "cg_L_LT", "cg_c1", "cg_js_t", "cg_js_pairs",
                       "br_spacing", "br_girder_spacing", "br_frame_h", "br_diagonals", "br_angle_b", "br_angle_t", "br_fy",
                       "br_fu", "br_gusset_t", "br_bolts", "br_gs_bolts", "br_gs_weld", "br_gs_L", "br_cs_b", "br_cs_t", "st_n_long", "st_n_trans", "st_l_d", "st_l_tw", "st_l_b",
                       "st_l_tf", "st_l_L", "st_t_d", "st_t_tw", "st_t_b", "st_t_tf", "st_t_L", "st_weld"):
@@ -317,6 +320,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("cg_D", "Overall depth", "mm", 1, 0), ("cg_tw", "Web thickness", "mm", 1, 0),
         ("cg_bb", "Bottom flange width", "mm", 1, 0), ("cg_tb", "Bottom flange thickness", "mm", 1, 0),
         ("cg_c", "Web stiffener spacing", "mm", 1, 0), ("cg_L_LT", "Effective length for LTB", "mm", 1, 0),
+        ("cg_c1", "c1 (IRC:24 Table C.1, K = 1.0)", "", 1, 3), ("cg_c2", "c2", "", 1, 3), ("cg_c3", "c3", "", 1, 3),
         ("gamma_g", "γ on permanent loads (IRC:6 Table B.1)", "", 1, 2), ("gamma_q", "γ on live / construction load", "", 1, 2)]),
     ("End cross girder: forces (unfactored)", [
         ("cg_M_dl", "In service: self weight + deck, M", "kNm", 1, 0), ("cg_V_dl", "V", "kN", 1, 0),

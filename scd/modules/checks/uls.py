@@ -80,11 +80,9 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                      note=("d is the revised web depth (ineffective strip removed), as the design note."
                            if ctx.hole and i.shear_revised_web else
                            "d is the full web depth." if ctx.hole else ""),
-                     basis="IRC:22 cl. 603.3.3.2 takes Vn as the plastic shear resistance or the shear buckling resistance, "
-                           "Vd = Vn/γm0, with Av = d tw for a welded I-section (IRC:24 cl. 509.4.1.1). By default d is the "
-                           "full web depth, as the IRC:SP:120 worked example 7.2(B) and EN 1993-1-5 cl. 5: the effective web "
-                           "of cl. 603.1.3(4) is for bending only, and a shallower web would overstate the shear buckling "
-                           "strength. Set 'Shear area on the revised web' to 1 in Check Inputs for the Excel design note."))
+                     basis=("IRC:22 cl. 603.3.3.2: Vd = Vn/γm0, Vn the smaller of plastic shear and shear buckling resistance.\n"
+                           "IRC:24 cl. 509.4.1.1: Av = d tw for a welded I-section.\n"
+                           "IRC:SP:120 ex. 7.2(B), EN 1993-1-5 cl. 5: d is the full web depth; the effective web of IRC:22 cl. 603.1.3(4) is for bending only (revised web: switch in Check inputs).")))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
                      "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1 − μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
@@ -311,11 +309,10 @@ def plastic_mp_record(ctx: Ctx, cs: dict, ccls) -> CalcRecord:
         note=f"Plastic neutral axis {where}, xu = {n(xu)} mm from the top of the slab. Composite class {ccls.label}. "
              + (f"Web limited per IRC:22 Fig. 4a: Mp = {n(cs['Mp'] / 1e6)} kNm on the effective Class 2 section. " if f4 else "")
              + ("As is the revised area with the ineffective web removed (IRC:22 Annex I.2)." if ctx.hole and not f4 else ""),
-        basis="Sagging strength with full shear connection, IRC:22 Annex I.1.1 Table I.1 (IRC:SP:120 worked "
-              "example 7.2(C)). The top flange is restrained by the deck through connectors spaced to cl. 606.9, "
-              "so it is Class 1 (cl. 603.1.3(1)). For a Semi-Compact steel section, Annex I.2 uses the same "
-              "plastic method on the effective (revised) section. Concrete: 0.36 fck design block via "
-              "αcc/γc, λ = 0.8, η = 1.0 (fck < 60 MPa); steel fy/γm0.",
+        basis=("IRC:22 Annex I.1.1, Table I.1: plastic moment with full shear connection, NA case from the table.\n"
+              "IRC:22 cl. 603.1.3(1): top flange held by connectors spaced to cl. 606.9 is Class 1.\n"
+              "IRC:22 Annex I.2: Semi-Compact steel section, same method on the revised (effective) section.\n"
+              "IRC:112 cl. 6.4.2.8: concrete block 0.36 fck (αcc/γc, λ = 0.8, η = 1.0); steel fy/γm0."),
         steps=steps, table=table,
         sketch={"type": "pna", "beff": beff, "ds": ds, "haunch": dk.haunch, "bf": bf, "tf": tf, "tw": tw,
                 "dw": g.web_d, "bb": g.bottom[0].b, "tb": g.t_bottom, "xu": xu, "case": case})
@@ -339,11 +336,10 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                      + (f" Slender top flange: outstand {trim['outstand']:.0f} mm > {trim['k']}ε tf = {trim['limit']:.0f} mm, "
                         f"so the excess is deducted (IRC:22 cl. 603.1.1, Amendment 1): effective width "
                         f"{trim['b_eff']:.0f} mm of {trim['b']:.0f} mm, designed as Semi-Compact." if trim else ""),
-                     basis="Before the deck hardens the steel girder alone resists the wet concrete and its own weight "
-                           "(IRC:22 cl. 603.3.3.1, IRC:SP:120 C.3.3.3.1). Its strength follows IRC:24 cl. 509.2.1.2; the "
-                           "1.2 Ze fy/γm0 cap avoids irreversible deformation of a simply supported girder. A slender web is "
-                           "first revised by removing its ineffective part, and the revised section is treated as "
-                           "Semi-Compact (IRC:22 cl. 603.1.3(4)). fy is the least of the plates (IS 2062 Table 2, by thickness)."))
+                     basis=("IRC:22 cl. 603.3.3.1: the steel girder alone carries wet concrete and self weight before the deck hardens.\n"
+                           "IRC:24 cl. 509.2.1.2: Md = βb Zp fy/γm0 ≤ 1.2 Ze fy/γm0.\n"
+                           "IRC:22 cl. 603.1.3(4): slender web revised, section treated as Semi-Compact.\n"
+                           "IS 2062 Table 2: fy the least of the plates, by thickness.")))
     r0 = recs[-1]
     r0.result_sym = "Md"
     Md1, Md2 = sb["beta"] * sb["Zp"] * sb["fy"] / i.gamma_m0 / 1e6, 1.2 * sb["Ze"] * sb["fy"] / i.gamma_m0 / 1e6
@@ -359,11 +355,10 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                       "Iy": (p["Iy"], "mm4"), "Iw": (p["Iw"], "mm6"), "It": (p["It"], "mm4"),
                       "yg": (p["yg"], "mm"), "yj": (p["yj"], "mm"), "βf": (p["beta_f"], "")},
                      sb["Mcr"] / 1e6, "kNm",
-                     basis="General expression for a mono-symmetric I-section, IRC:24 Annex C cl. C1.2. c1, c2, c3 from "
-                           "Table C.1 for the loading and K (defaults: UDL, K = 1.0: 1.132, 0.459, 0.525). LLT is the "
-                           "distance between the cross frames that restrain the compression flange (IRC:24 cl. 509.3.1). "
-                           "yg is the distance from the load point to the shear centre: wet concrete on the top flange (IRC:24 Annex C, "
-                           "default) or at the centroid (IRC:SP:120, ltb_load_top = 0); yj as IRC:24 Annex C."))
+                     basis=("IRC:24 Annex C, cl. C1.2: general Mcr of a mono-symmetric I-section.\n"
+                           "IRC:24 Table C.1: c1, c2, c3 for the loading and K (default UDL, K = 1.0).\n"
+                           "IRC:24 cl. 509.3.1: LLT = distance between cross frames restraining the compression flange.\n"
+                           "IRC:24 Annex C: yg to the load point (wet concrete on the top flange), yj for mono-symmetry.")))
     recs.append(info("ltb_md", "Bending strength with lateral torsional buckling", ("ltb_strength", "lateral_buckling"),
                      "λLT = √(βb Zp fy / Mcr); φLT = 0.5[1 + αLT(λLT − 0.2) + λLT²]; χLT = 1/[φLT + √(φLT² − λLT²)] ≤ 1; "
                      "Md = βb Zp χLT fy / γm0",
@@ -481,10 +476,9 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
         recs.append(chk(f"flex_{ctype.lower()}", f"Sagging moment, {ctype} ({r.name})", ("plastic_moment", "shear_bending"),
                         "M ≤ Md" + (" (Mdv under high shear)" if hs["high"] else ""), vals,
                         r.My, "kNm", hs["Mdv"], note=note,
-                        basis="IRC:22 cl. 603.3.3.3 (IRC:SP:120 C.3.3.3.3): no reduction while V ≤ 0.6 Vd. Above it, "
-                              "Plastic/Compact: Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0 with β = (2V/Vd − 1)² and Mfd the "
-                              "plastic strength without the shear area (web); Semi-Compact: Mdv = Ze fy/γm0, with Ze the "
-                              "elastic modulus of the whole (short-term composite) section at the steel fibre."))
+                        basis=("IRC:22 cl. 603.3.3.3, IRC:SP:120 C.3.3.3.3: no reduction while V ≤ 0.6 Vd.\n"
+                              "Plastic/Compact above 0.6 Vd: Mdv = Md − β(Md − Mfd) ≤ 1.2 Ze fy/γm0, β = (2V/Vd − 1)².\n"
+                              "Semi-Compact above 0.6 Vd: Mdv = Ze fy/γm0 (Ze of the short-term composite section).")))
         rc = recs[-1]
         rc.result_sym, rc.limit_sym = "M", ("Mdv" if hs["high"] else "Md")
         rc.steps = [Step("Md", "Md = Mp (plastic moment of resistance above)", "", Md, "kNm"),

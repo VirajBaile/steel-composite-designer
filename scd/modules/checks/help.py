@@ -121,6 +121,9 @@ HELP: dict[str, str] = {
     "splice_e": "Edge distance from bolt centre to plate edge: at least 1.5 × hole diameter (IRC:24 cl. 512.5.4(b)).",
     "splice_p_long": "Pitch of bolts along the span: at least 2.5 d (IRC:24 cl. 512.5.4(c)).",
     # end cross girder
+    "cg_c1": "c1 of the end cross girder (IRC:24 Table C.1, K = 1.0). Pick its loading from the list or type a value.",
+    "cg_c2": "c2 of the end cross girder (IRC:24 Table C.1, K = 1.0).",
+    "cg_c3": "c3 of the end cross girder (IRC:24 Table C.1, K = 1.0).",
     "cg_L_LT": "Unbraced length of the end cross girder's compression flange (IRC:24 cl. 509.3).",
     "gamma_g": "Load factor on permanent loads, basic combination: 1.35 (IRC:6 Table B.1).",
     "gamma_q": "Load factor on live / construction load: 1.50 (IRC:6 Table B.1).",
