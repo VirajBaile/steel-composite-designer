@@ -83,7 +83,7 @@ const SK = (() => {
   /* Longitudinal elevation: girder, bearings, expansion joints, spans. */
   function elevation(d, W = 900) {
     const padX = 60, L = Math.max(d.span_total, 1), s = (W - 2 * padX) / L, H = 230, y0 = 70;
-    const X = (mm) => padX + mm * s, e = Math.max((L - d.span_eff) / 2, 0);
+    const X = (mm) => padX + mm * s, e = Math.min(Math.max(d.bearing_to_ej || 0, 0), L / 2), ge = Math.max(e - (d.bearing_to_end || 0), 0);   // bearing and girder-end positions from the EJ
     let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg">${arrowDefs}`;
     // ground / substructure
     for (const xb of [e, L - e]) {
@@ -92,7 +92,7 @@ const SK = (() => {
     o += `<path d="M10 ${H - 46}H${W - 10}" stroke="#c7c2b8" stroke-width="2"/>`;
     // girder + slab
     o += `<rect x="${X(0)}" y="${y0}" width="${L * s}" height="9" fill="url(#conc)" stroke="${CONC_D}" stroke-width=".8"/>`;
-    o += `<rect x="${X(0)}" y="${y0 + 9}" width="${L * s}" height="22" fill="url(#stl)" stroke="${STEEL_D}" stroke-width=".8"/>`;
+    o += `<rect x="${X(ge)}" y="${y0 + 9}" width="${(L - 2 * ge) * s}" height="22" fill="url(#stl)" stroke="${STEEL_D}" stroke-width=".8"/>`;
     for (let k = 1; k < 12; k++) o += `<path d="M${X(L * k / 12)} ${y0 + 10}V${y0 + 30}" stroke="#fff" stroke-width="1" opacity=".55"/>`;
     // bearings
     const brg = (x, roller) => `<path d="M${x - 9} ${y0 + 40}L${x} ${y0 + 31}L${x + 9} ${y0 + 40}Z" fill="${OR}"/>` + (roller ? `<circle cx="${x - 4}" cy="${y0 + 42}" r="2" fill="${OR}"/><circle cx="${x + 4}" cy="${y0 + 42}" r="2" fill="${OR}"/>` : '');
@@ -104,7 +104,7 @@ const SK = (() => {
     }
     o += T(X(e - d.bearing_to_ej), y0 - 16, 'EJ', {fill: RED, size: 10, weight: 600}) + T(X(L - e + d.bearing_to_ej), y0 - 16, 'EJ', {fill: RED, size: 10, weight: 600});
     o += hdim(X(0), X(L), 26, `Total span ${fm(L)} m`);
-    o += hdim(X(e), X(L - e), H - 12, `Effective span Lo = ${fm(d.span_eff)} m`, {col: ACC, weight: 600});
+    o += hdim(X(ge), X(L - ge), H - 12, `Effective span Lo = ${fm(d.span_eff)} m`, {col: ACC, weight: 600});
     o += T(X(e) + 30, y0 + 58, `bearing · ${fm(d.bearing_to_end)} m to girder end`, {size: 10, anchor: 'start'}) + T(X(L - e) - 30, y0 + 58, `${fm(d.bearing_to_ej)} m to EJ · bearing`, {size: 10, anchor: 'end'});
     return o + '</svg>';
   }

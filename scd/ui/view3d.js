@@ -303,6 +303,7 @@ function bar(A, B, h, w, mat, edges = true) {
 function stopperBox(o, mat) {
   const grp = new THREE.Group(), L = o.L * MM, F = o.flat * MM, D = o.d * MM, B = o.b * MM, te = o.te * MM, tp = o.tp * MM;
   const add = (m) => { m.castShadow = true; grp.add(m); return m; };
+  add(box(L, tp, B, mat)).position.set(L / 2, -tp / 2, 0);                                 // 20 top plate against the flange
   add(box(te, D, B, mat)).position.set(te / 2, -D / 2, 0);                                 // 25 end plate
   const sh = new THREE.Shape(); sh.moveTo(te, 0); sh.lineTo(L, 0); sh.lineTo(F, -D + tp); sh.lineTo(te, -D + tp); sh.closePath();
   const geo = new THREE.ExtrudeGeometry(sh, {depth: o.tw * MM, bevelEnabled: false});
@@ -493,8 +494,10 @@ function buildBridge(scene, s, mats) {
       const span = ys[n - 1] - ys[0], nb = Math.max(1, s.n_bearings);
       for (let j = 0; j < nb; j++) { const y = nb === 1 ? span / 2 : (j + 0.5) * span / nb; const x = plan.supports[k] - y * Math.tan(skewAt(k) * Math.PI / 180), g = secAt(x); pts.push({x, y, top: yTop - (g.tb + g.dw + g.tf) * MM}); }
     }
-    const capTop = Math.min(...pts.map((q) => q.top)) - 0.08;
-    pts.forEach((q) => { const c = V(q.x, q.y, (q.top + capTop) / 2), m = box(0.6, q.top - capTop, 0.6, cm.bearing); m.position.copy(c); m.rotation.y = -P(q.x, q.y).a; G.bearings.add(m); anim(parts, m, new THREE.Vector3(0, -1.5, 0), 0.6, 1.3); });
+    const hb = 0.17, hp = 0.23, wp = 0.9;                              // bearing 170 high on a 900 x 900 x 230 RCC pedestal (scaled off drawing 02 Detail 1, placeholder)
+    const capTop = Math.min(...pts.map((q) => q.top)) - hb - hp;
+    pts.forEach((q) => { const m = box(0.6, hb, 0.6, cm.bearing); m.position.copy(V(q.x, q.y, q.top - hb / 2)); m.rotation.y = -P(q.x, q.y).a; G.bearings.add(m); anim(parts, m, new THREE.Vector3(0, -1.5, 0), 0.6, 1.3);
+      const pd = box(wp, q.top - hb - capTop, wp, conc); pd.position.copy(V(q.x, q.y, (q.top - hb + capTop) / 2)); pd.rotation.y = -P(q.x, q.y).a; G.piers.add(pd); anim(parts, pd, new THREE.Vector3(0, -3, 0), 0, 0.9); });
     // pier cap along the support line
     const yL = ys[0] - s.cantilever, yR = ys[n - 1] + s.cantilever, capH = 1.2;
     const xL = plan.supports[k] - yL * Math.tan(skewAt(k) * Math.PI / 180), xR = plan.supports[k] - yR * Math.tan(skewAt(k) * Math.PI / 180);
@@ -505,7 +508,7 @@ function buildBridge(scene, s, mats) {
     // Detail 1 longitudinal - under the main girder bottom flange, end plate facing the bearing pedestal (25 gap), on the span side;
     // Detail 5 transverse - under the end cross girder bottom flange, end plate facing the girder's bearing pedestal (25 gap)
     if (isEnd) {
-      const inward = k === 0 ? 1 : -1, ped = 300 + 100;                 // pedestal half width: 600 bearing + 100 each side (placeholder)
+      const inward = k === 0 ? 1 : -1, ped = 450;                       // pedestal half width (900 pedestal, placeholder)
       s.stoppers.girders.forEach((gi) => { const i = gi - 1; if (i < 0 || i >= n) return; const y = ys[i], x0 = supX(k, y), g = secAt(x0);
         const sl = s.stoppers.l, yb = yTop - (g.tb + g.dw + g.tf) * MM, xf = x0 + inward * (ped + sl.gap);
         const m = stopperBox({...sl, b: Math.min(sl.b, g.bb)}, cm.stopper); m.position.copy(V(xf, y, yb)); m.rotation.y = -P(xf, y).a + (inward < 0 ? Math.PI : 0);
