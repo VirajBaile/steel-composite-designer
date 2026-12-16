@@ -181,13 +181,18 @@ def apply(project, module: str, location: str, option_id: str) -> bool:
     return False
 
 
-def apply_all(project, module: str, location: str) -> list[str]:
-    """Apply every listed change at once (Viraj v0.17). Options on the same input (ids that
-    share the part before '+', e.g. bot_t+5 / bot_t+10) are alternatives: only the larger,
-    listed last, is applied. Returns the option ids applied."""
+def apply_all(project, module: str, location: str, ids: list[str] | None = None) -> list[str]:
+    """Apply the listed changes at once (Viraj v0.17). Only the options shown in the list (``ids``, or the ones
+    ``options`` returns), and only those that cause no new failure elsewhere (device QA v0.17.0). Options on the
+    same input (ids sharing the part before '+', e.g. bot_t+5 / bot_t+10) are alternatives: only the larger,
+    listed last among the candidates, is applied. Returns the option ids applied."""
+    if ids is None:
+        ids = [o["id"] for o in options(project, module, location) if o["other_change"] <= 0]
+    want = set(ids)
     chosen: dict[str, tuple[str, Callable]] = {}
     for oid, _, mut in candidates(project, module, location):
-        chosen[oid.split("+")[0]] = (oid, mut)        # later (larger) step replaces the earlier one
+        if oid in want:
+            chosen[oid.split("+")[0]] = (oid, mut)        # later (larger) step replaces the earlier one
     for _, mut in chosen.values():
         mut(project)
     return [oid for oid, _ in chosen.values()]

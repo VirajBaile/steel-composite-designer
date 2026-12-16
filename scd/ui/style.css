@@ -490,3 +490,11 @@ table.wk.xl td.tx{font-style:italic;padding:4px 0}
 table.wk.xl .box{background:rgba(120,120,128,.10)}
 table.wk.xl .box.in{background:rgba(0,113,227,.08);border-color:rgba(0,113,227,.25);font-weight:500}
 .dark table.wk.xl .box{background:rgba(255,255,255,.06)}
+/* v0.17.2 device QA: dark mode boxes and sketch labels, small windows */
+.dark table.wk.xl .box.in{background:rgba(64,156,255,.18);border-color:rgba(64,156,255,.45)}
+html.dark .rsk{background:linear-gradient(#f7f8fb,#eceff4);border-radius:8px}           /* sketch stays on paper, as .sketch */
+table.wk.xl td.fx{width:33%}
+table.wk.xl td.vl{width:16%}
+table.wk.xl td.un{width:7%}
+@media (max-width:1450px){table.wk.xl td.ds{width:30%}table.wk.xl .box{min-width:0;padding:1px 5px}}
+@media (max-height:820px){.dpanel .rpin .rsk svg{height:120px;width:auto}.dpanel .rpin .redit{gap:2px}.dpanel .rpin .redit input{padding:2px 5px}}

@@ -353,9 +353,9 @@ class Session:
         self._changed()
         return {"errors": []}
 
-    def apply_all_options(self, module: str, location: str) -> dict:
-        """Every 'what would make it pass' change at once (Viraj v0.17)."""
-        done = whatif.apply_all(self.project, module, location)
+    def apply_all_options(self, module: str, location: str, ids: list | None = None) -> dict:
+        """The listed 'what would make it pass' changes at once (Viraj v0.17); none that fails another check."""
+        done = whatif.apply_all(self.project, module, location, ids)
         if not done:
             return {"errors": ["Nothing to apply; press Run."]}
         self._changed()

@@ -35,7 +35,18 @@ def test_apply_all_takes_the_largest_step_of_each_input_once():
     p = _example()
     sec = next(l.section for l in p.forces.locations if l.name == "Mid span")
     t0, b0 = p.sections[sec].bottom[0].t, p.sections[sec].top[0].b
-    done = whatif.apply_all(p, "uls_flexure", "Mid span")
+    done = whatif.apply_all(p, "uls_flexure", "Mid span", ["bot_t+5", "bot_t+10", "top_b+100"])
     assert "bot_t+10" in done and "bot_t+5" not in done              # +10 supersedes +5, never +15
     assert p.sections[sec].bottom[0].t == t0 + 10
     assert p.sections[sec].top[0].b == b0 + 100
+
+
+def test_apply_all_touches_only_the_listed_changes():
+    """Device QA v0.17.0: at Splice I the button also changed the bolt size, rows and cover plates."""
+    p = _example()
+    listed = {o["id"] for o in whatif.options(p, "splice", "Splice I")}
+    bolt0 = p.checks.bolt_d
+    done = whatif.apply_all(p, "splice", "Splice I")
+    assert set(done) <= listed
+    if "bolt_d+" not in listed:
+        assert p.checks.bolt_d == bolt0

@@ -1458,7 +1458,7 @@ function designPanel(mk) {
       h += `<div class="why"><div class="wh">Why it fails</div>` + bad.map((r) => `<p><b>${r.titleh || esc(r.title)}.</b> ${esc(r.why || '')}</p>`).join('') + '</div>';
       const opts = ((ck.whatif || {})[mk] || {})[loc] || [];
       const anyPass = opts.some((o) => o.passes);
-      h += `<div class="fix"><div class="wh">${opts.length && !anyPass ? 'Single changes tried: none passes on its own' : 'What would make it pass'}${opts.length > 1 ? '<button class="tbtn" data-applyall title="Apply every change below at once (the larger step where two change the same input), then run again">Apply all</button>' : ''}</div>`
+      h += `<div class="fix"><div class="wh">${opts.length && !anyPass ? 'Single changes tried: none passes on its own' : 'What would make it pass'}${opts.filter((o) => o.other_change <= 0).length > 1 ? `<button class="tbtn" data-applyall="${esc(opts.filter((o) => o.other_change <= 0).map((o) => o.id).join(','))}" title="Apply the changes listed below at once (the larger step where two change the same input; none that makes another check fail), then run again">Apply all</button>` : ''}</div>`
         + (opts.length && !anyPass ? '<div class="mut">Each change below helps but is not enough alone; combine them (for example a wider and thicker top flange with closer bracing) or prop the girder during the pour.</div>' : '')
         + (opts.length ? opts.map((o) => `<div class="fo">
         <span class="t">${esc(o.label)}<span class="c">${o.check_ratio != null ? `this check ${o.check_ratio.toFixed(2)}, ` : ''}module worst ${o.ratio.toFixed(2)}${o.other_change > 0 ? ` · <b class="bad">${o.other_change} new failure${o.other_change > 1 ? 's' : ''} elsewhere</b>` : o.other_change < 0 ? ` · also fixes ${-o.other_change} failure${o.other_change < -1 ? 's' : ''} elsewhere` : ''}</span></span>
@@ -1503,7 +1503,7 @@ function bindRight() {
     await refresh(); page(); await CMD.run();
   });
   c.querySelectorAll('[data-applyall]').forEach((el) => el.onclick = async () => {
-    const r = await api('apply_all_options', {module: S.page.slice(4), location: S.chkLoc});
+    const r = await api('apply_all_options', {module: S.page.slice(4), location: S.chkLoc, ids: el.dataset.applyall.split(',')});
     if (r.errors && r.errors.length) { toast(esc(r.errors[0]), 'bad'); return; }
     toast(`${r.applied.length} changes applied. Running again…`);
     await refresh(); page(); await CMD.run();
