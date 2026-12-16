@@ -1064,6 +1064,13 @@ function codeBasis(rec) {
   return `<div class="cbasis"><div class="bh">${icon('classify', 14)} Code basis</div>${chips ? `<div class="chips">${chips}</div>` : ''}${rec.basis ? `<div class="bt">${(rec.basish || esc(rec.basis)).replace(/\n/g, '<br>')}</div>` : ''}</div>`;
 }
 const CW = {cite: '', data: null, tab: 0, big: false, left: false};
+function cwFit() {     /* enlarged on the left: end where the right panel starts (device QA v0.18.2) */
+  const w = $('#clwin'), rp = document.querySelector('#right');
+  if (!w) return;
+  if (CW.big && CW.left && rp && rp.offsetWidth) w.style.width = Math.max(440, rp.getBoundingClientRect().left - w.getBoundingClientRect().left - 12) + 'px';
+  else w.style.width = '';
+}
+window.addEventListener('resize', cwFit);
 async function openClause(cite) {
   CW.cite = cite; CW.tab = 0;
   let w = $('#clwin');
@@ -1092,6 +1099,7 @@ function drawClause() {
       ${it.excerpt ? `<details class="cw-x"${it.pdf ? '' : ' open'}><summary>Clause text (extract)</summary>${esc(it.excerpt)}</details>` : ''}
       ${com ? `<div class="cw-c"><span class="mut">Commentary:</span> ${com}</div>` : ''}${pdf}`;
   }
+  cwFit();
   w.innerHTML = `<div class="cw-h">${icon('classify', 16)}<b>${esc(CW.cite)}</b><span class="grow"></span>
       <button class="cwb" data-cw="side" title="Move to the ${CW.left ? 'right' : 'left'} side, to see the panel under it">⇆</button><button class="cwb" data-cw="big" title="${CW.big ? 'Smaller' : 'Larger'}">${CW.big ? '⇲' : '⤢'}</button><button class="cwb" data-cw="x" title="Close">✕</button></div>
     ${tabs}<div class="cw-b">${body}</div>
