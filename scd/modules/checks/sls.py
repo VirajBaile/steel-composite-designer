@@ -150,7 +150,7 @@ def _perm(ctx: Ctx, ctype: str, row) -> dict:
 
 
 def _quasi_permanent(ctx: Ctx, sh: dict, ex: dict) -> list[CalcRecord]:
-    """Concrete under the quasi-permanent combination: 0.36 fck for linear creep (IRC:112 cl. 12.2.1(2))."""
+    """Concrete under the quasi-permanent combination: 0.36 fck (code: 0.36 fcm(t0), safe side) for linear creep (IRC:112 cl. 12.2.1(2))."""
     rows = ctx.rows("Quasi")
     if not rows:
         return []
@@ -158,8 +158,9 @@ def _quasi_permanent(ctx: Ctx, sh: dict, ex: dict) -> list[CalcRecord]:
     sc = max(ctx.stresses("Quasi", r)["deck_top"] + sh["deck_top"] + ex["deck_top"], 0.0)
     lim = 0.36 * ctx.fck
     vals = {"σc": (sc, "MPa"), "fck": (ctx.fck, "MPa")}
-    basis = ("IRC:112 cl. 12.2.1(2): if the quasi-permanent compression is within 0.36 fck, linear creep may be "
-             "assumed, which is the basis of the long-term modular ratio of IRC:22 cl. 604.3. Above it non-linear "
+    basis = ("IRC:112 cl. 12.2.1(2): if the quasi-permanent compression is within 0.36 fcm(t0), linear creep may be "
+             "assumed (the app uses 0.36 fck, which is lower than 0.36 fcm and so on the safe side); this is "
+             "the basis of the long-term modular ratio of IRC:22 cl. 604.3. Above it non-linear "
              "creep is to be considered: a WARNING asks for that, it is not a strength failure.")
     if sc <= lim:
         return [chk("sls_quasi", f"Deck compression, quasi-permanent ({r.name})", ("conc_stress",), "σc ≤ 0.36 fck",

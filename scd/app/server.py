@@ -96,7 +96,7 @@ def host_ok(host: str | None, port: int) -> bool:
     return (host or "").lower() in (f"127.0.0.1:{port}", f"localhost:{port}")
 
 
-def key_from(headers) -> str:
+def key_from(headers, port: int = 0) -> str:
     k = headers.get("X-App-Key") or ""
     if not k and headers.get("Cookie"):
         c = SimpleCookie()
@@ -104,7 +104,8 @@ def key_from(headers) -> str:
             c.load(headers.get("Cookie"))
         except Exception:
             return ""
-        k = c["sk"].value if "sk" in c else ""
+        name = f"sk{port}"                       # one cookie per window: cookies are per host, not per port
+        k = c[name].value if name in c else ""
     return k
 
 
@@ -128,7 +129,7 @@ def make_handler(app: App):
         def _gate(self, path: str) -> bool:
             ok = host_ok(self.headers.get("Host"), app.port)
             if ok and path.startswith("/api/"):
-                ok = hmac.compare_digest(key_from(self.headers), app.key)
+                ok = hmac.compare_digest(key_from(self.headers, app.port), app.key)
             if not ok:
                 self._send(403, {"error": "Open this page from SteelCompositeDesigner.exe"})
             return ok
@@ -142,12 +143,12 @@ def make_handler(app: App):
                 k = (parse_qs(u.query).get("k") or [""])[0]
                 if k and hmac.compare_digest(k, app.key):      # first load: key -> cookie, clean address
                     self.send_response(302)
-                    self.send_header("Set-Cookie", f"sk={app.key}; HttpOnly; SameSite=Strict; Path=/")
+                    self.send_header("Set-Cookie", f"sk{app.port}={app.key}; HttpOnly; SameSite=Strict; Path=/")
                     self.send_header("Location", "/")
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
-                if not hmac.compare_digest(key_from(self.headers), app.key):
+                if not hmac.compare_digest(key_from(self.headers, app.port), app.key):
                     return self._send(403, "<h3>Open this page from SteelCompositeDesigner.exe</h3>",
                                       "text/html; charset=utf-8")
                 p = "/index.html"

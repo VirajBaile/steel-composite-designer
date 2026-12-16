@@ -118,6 +118,7 @@ REFS: dict[str, Ref] = {
     "high_shear_steel": Ref("IRC:24-2010", "cl. 509.2.1.3, 510.2", "Bending strength under high shear (V > 0.6 Vd)",
                             "IRC:24 pp.84, 111"),
     "ltb_length": Ref("IRC:24-2010", "cl. 509.3.1", "Effective length for lateral torsional buckling", "IRC:24 pp.85-87"),
+    "axial_bending": Ref("IRC:24-2010", "cl. 510.3", "Combined axial force and bending moment", "IRC:24 p.112"),
     "hogging": Ref("IRC:22-2015", "Annex I.3", "Moment of resistance under negative (hogging) moment", "IRC:SP:120 C.I.3, p.50"),
     "fatigue_load": Ref("IRC:22-2015", "cl. 605.1", "Fatigue: stress ranges from the fatigue load", "IRC:SP:120 C.5.1, p.26"),
     # Added in v0.8.0: Modules 11 to 15

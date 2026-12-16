@@ -42,6 +42,26 @@ def _flange_forces(ctx: Ctx, ctype: str, row) -> tuple[float, float]:
     return s["girder_top"] * a_top, s["girder_bot"] * a_bot
 
 
+
+def unused_forces(ctx: Ctx) -> list[CalcRecord]:
+    """N, Mx, Vy, Mz are read in but not used by modules 4 and 5: say so instead of ignoring them (QA v0.13.10)."""
+    used = {}
+    for ctype in ("ULS", "Seismic", "Construction"):
+        for r in ctx.rows(ctype):
+            for c in ("N", "Mx", "Vy", "Mz"):
+                if abs(getattr(r, c)) > 1e-9:
+                    used[c] = max(used.get(c, 0.0), abs(getattr(r, c)))
+    if not used:
+        return []
+    comps = ", ".join(used)
+    return [CalcRecord(key="unused_forces", title=f"Forces entered but not used ({comps})", clause=cite("axial_bending"),
+                       formula="", values={c: (v, "kNm" if c.startswith("M") else "kN") for c, v in used.items()},
+                       result=0.0, unit="", verdict=Verdict.WARN,
+                       note=f"{comps} are entered at this location but the flexure and shear checks use My and Vz only. "
+                            "Check them separately or set them to 0.",
+                       basis="Axial force with bending is covered by IRC:24 cl. 510.3; torsion (Mx), lateral shear (Vy) and "
+                             "lateral bending (Mz) are not part of the girder checks in this version.")]
+
 def run_shear(ctx: Ctx) -> list[CalcRecord]:
     i, recs = ctx.inp, []
     rows = [("ULS", r) for r in ctx.rows("ULS")] + [("Seismic", r) for r in ctx.rows("Seismic")]
@@ -112,7 +132,7 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
     ctx_cache = getattr(ctx, "_cache", {})
     ctx_cache["shear"] = s
     ctx._cache = ctx_cache
-    return recs
+    return recs + unused_forces(ctx)
 
 
 # ------------------------------------------------------------------ flexure
@@ -299,8 +319,14 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                 Step("Md,LT", "Md,LT = min(βb Zp fbd, Md)", f"min({n(sb['beta'])} × {n(sb['Zp'])} × {n(lt['fbd'])} × 10⁻⁶, {n(sb['Md'] / 1e6)})", sb["Md_LT"] / 1e6, "kNm")]
     recs[-2].result_sym = "Mcr"
     rows = ctx.rows("Construction")
+    Ze_fy = sb["Ze"] * sb["fy"] / i.gamma_m0 / 1e6
+    # Mfd of the steel section: flanges only (shear area d tw removed)
+    rects = [x for x in steel_rects_revised(ctx) if x.b > ctx.g.web_t + 1e-6]
+    Mfd = F.plastic_modulus(rects) * sb["fy"] / i.gamma_m0 / 1e6 if rects else 0.0
+    cap = lambda V: min(high_shear(sb["Md_LT"] / 1e6, Mfd, V, Vd, Ze_fy, semi_steel)["Mdv"], sb["Md_LT"] / 1e6)
+    rows = [x for x in rows if x.My]
     if rows:
-        r = governing(rows, "My")
+        r = max(rows, key=lambda x: abs(x.My) / max(cap(abs(x.Vz)), 1e-9))     # every row: moment with its own shear
         M, Vc = r.My, abs(r.Vz)
         src = f"Construction ({r.name})"
     else:
@@ -311,10 +337,6 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
         Vc = abs(g1 * ctx.loc.design_row(ctx.loc.perm_steel).Vz)
         src = "steel stage of the ULS combinations"
     if M:
-        Ze_fy = sb["Ze"] * sb["fy"] / i.gamma_m0 / 1e6
-        # Mfd of the steel section: flanges only (shear area d tw removed)
-        rects = [x for x in steel_rects_revised(ctx) if x.b > ctx.g.web_t + 1e-6]
-        Mfd = F.plastic_modulus(rects) * sb["fy"] / i.gamma_m0 / 1e6 if rects else 0.0
         hs = high_shear(sb["Md_LT"] / 1e6, Mfd, Vc, Vd, Ze_fy, semi_steel)
         if hs["high"]:
             nt = (f"High shear V = {Vc:.0f} kN > 0.6 Vd: " + ("Semi-Compact, Mdv = Ze fy/γm0." if semi_steel else
@@ -343,6 +365,9 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
         r = governing(rws, "My")
         if r is None:
             continue
+        sag = [x for x in rws if x.My > 0]
+        if sag and r.My > 0:      # every sagging row with its own concurrent shear (QA v0.13.10): the highest M / Mdv governs
+            r = max(sag, key=lambda x: x.My / max(high_shear(cs["Mp"] / 1e6, cs["Mfd"] / 1e6, abs(x.Vz), Vd, Ze_fy_c, semi)["Mdv"], 1e-9))
         if r.My < 0:
             recs.append(CalcRecord(key=f"flex_{ctype.lower()}", title=f"Hogging moment, {ctype} ({r.name})", clause=cite("hogging"),
                                    formula="", values={"M": (r.My, "kNm")}, result=r.My, unit="kNm", verdict=Verdict.WARN,
@@ -380,4 +405,4 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                          Step("Mdv", "Mdv = Md − β (Md − Mfd) ≤ 1.2 Ze fy/γm0", f"{n(Md)} − {n(hs['beta'])} × ({n(Md)} − {n(cs['Mfd'] / 1e6)})", hs["Mdv"], "kNm")]
         elif hs["high"]:
             rc.steps += [Step("Mdv", "Mdv = Ze fy / γm0 (Semi-Compact)", f"{n(Ze_c)} × {n(ctx.fy_min)} / {n(i.gamma_m0, 2)} × 10⁻⁶", hs["Mdv"], "kNm")]
-    return recs
+    return recs + unused_forces(ctx)
