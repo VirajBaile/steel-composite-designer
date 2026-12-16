@@ -10,7 +10,7 @@ from tests.fixtures.pp83_84a import MID, END, DECK
 def _records():
     recs = list(run_design_data(DesignData(), 600).records)
     for g in (MID, END):
-        recs += run_section_calcs("x", g, DECK, 7.5, 15).records
+        recs += run_section_calcs("x", g, DECK, 7.5, 15, method="sp120").records
     return recs
 
 
@@ -33,7 +33,7 @@ def test_cite_joins_and_rejects_unknown():
 
 
 def test_classification_records_cite_irc22():
-    recs = {r.key: r for r in run_section_calcs("x", MID, DECK, 7.5, 15).records}
+    recs = {r.key: r for r in run_section_calcs("x", MID, DECK, 7.5, 15, method="sp120").records}
     assert "IRC:22-2015" in recs["class_web"].clause
     assert "603.1.3" in recs["effective_web"].clause and "Annexure 2" in recs["effective_web"].clause
     es = {r.key: r for r in run_design_data(DesignData(), 600).records}["Es_Ecm"]

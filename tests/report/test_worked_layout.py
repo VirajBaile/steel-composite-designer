@@ -8,7 +8,9 @@ from scd.report.pdf import build_pdf
 
 
 def _mp(loc):
-    r = run_checks(Project.default())
+    p = Project.default()
+    p.design.web_method = "sp120"                     # Excel sheet 6A works on the SP:120 Annexure 2 web
+    r = run_checks(p)
     return next(x for x in r.results["uls_flexure"][loc] if x.key == "plastic_mp")
 
 
@@ -26,7 +28,7 @@ def test_plastic_moment_steps_match_excel_sheet_6a():
 def test_pdf_prints_worked_steps_and_case_table(tmp_path):
     p = Project.default()
     out = tmp_path / "n.pdf"
-    build_pdf(p, [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()], out, run_checks(p))
+    build_pdf(p, [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, method="sp120") for k, g in p.sections.items()], out, run_checks(p))
     txt = "".join(pg.extract_text() for pg in PdfReader(out).pages)
     for s in ("Cross-sectional area of steel beam", "Table I.1 Positive moment capacity", "steel (Fig. I.3)",
               "Applicable", "/1.10) / {(0.67/1.50)", "Component", "where,", "A sample calculation is presented for",

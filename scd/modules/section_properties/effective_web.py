@@ -1,4 +1,13 @@
-"""Effective section of a slender web, IRC:22 Fig. 4b (method as IRC:SP:120-2018 p.95)."""
+"""Effective section of a slender web.
+
+Default: IRC:22-2015 Amendment No. 1 (2017), cl. 603.1.3(4) and Fig. 4b (Viraj, 2026-12-16):
+    dc(eff) = 120 e t / [(1 + (fcw - ftw)/fyw)(1 + ftw/fcw)]
+with fcw, ftw the compressive and tensile stresses at the web edges of the gross (full web) steel section. The
+stresses are taken with the compression edge at yield (fcw = fyw), so ftw/fcw is the ratio of the web depths in
+tension and in compression. 0.4 dc(eff) is kept next to the compression flange and 0.6 dc(eff) next to the neutral
+axis (taken at the gross section, as IRC:SP:120 Annexure 2 does); the rest of the compression web is removed.
+Option "sp120": the IRC:SP:120-2018 Annexure 2 working (excess = d - 126 e tw), as the Excel design note.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,32 +16,48 @@ from scd.materials.is2062 import epsilon, fy as fy_of
 
 from .geometry import IGirder
 
+METHODS = ("amd1", "sp120")
+
+
+def _amd1(d: float, tw: float, fy: float, ytop_steel: float, t_top: float) -> dict:
+    e = epsilon(fy)
+    Dc = ytop_steel - t_top                       # web depth in compression (gross section)
+    Dt = d - Dc                                   # web depth in tension
+    if Dc <= 0:
+        raise ValueError("Compression depth of web is not positive; check the section.")
+    psi = max(Dt, 0.0) / Dc                       # ftw / fcw
+    k1 = 1 + (1 - psi)                            # 1 + (fcw - ftw)/fyw with fcw = fyw
+    k2 = 1 + psi                                  # 1 + ftw/fcw
+    dce = 120 * e * tw / (k1 * k2)
+    return {"eps": e, "Dc": Dc, "psi": psi, "k1": k1, "k2": k2, "dc_eff": dce, "excess": Dc - dce}
+
 
 def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
-                      t_top: float) -> tuple[float, float] | None:
-    """(start below top of web, length) of the ineffective strip, or None if not slender.
-
-    excess = d - 126 e tw; dc = ytop_steel - excess - t_top; strip starts at 0.4 dc.
-    """
+                      t_top: float, method: str = "amd1") -> tuple[float, float] | None:
+    """(start below top of web, length) of the ineffective strip, or None if not slender."""
     from .classification import SectionClass, classify_web
     if classify_web(d, tw, fy)[0] is not SectionClass.SLENDER:
         return None
-    limit = 126.0 * epsilon(fy) * tw
-    excess = d - limit
-    dc = ytop_steel - excess - t_top
-    if dc <= 0:
-        raise ValueError("Compression depth of web is not positive; check the section.")
-    return 0.4 * dc, excess
+    if method == "sp120":
+        excess = d - 126.0 * epsilon(fy) * tw
+        dc = ytop_steel - excess - t_top
+        if dc <= 0:
+            raise ValueError("Compression depth of web is not positive; check the section.")
+        return 0.4 * dc, excess
+    a = _amd1(d, tw, fy, ytop_steel, t_top)
+    if a["excess"] <= 0:
+        return None
+    return 0.4 * a["dc_eff"], a["excess"]
 
 
-def effective_web_hole(g: IGirder, ytop_steel: float) -> tuple[float, float] | None:
-    """ytop_steel: steel-only distance from the neutral axis to top of steel."""
-    return ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top)
+def effective_web_hole(g: IGirder, ytop_steel: float, method: str = "amd1") -> tuple[float, float] | None:
+    """ytop_steel: steel-only distance from the neutral axis to top of steel (gross section)."""
+    return ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method)
 
 
 @dataclass
 class WebRevision:
-    """Working of the revised web width, IRC:SP:120-2018 Annexure 2 / IRC:22 Fig. 4b (all mm)."""
+    """Working of the revised web width (all mm)."""
     eps: float
     tw: float
     d: float
@@ -41,7 +66,7 @@ class WebRevision:
     excess: float        # ineffective length of web
     yt: float            # steel-only NA to top of steel (gross section)
     tf: float
-    dc: float            # effective web in compression = yt - excess - tf
+    dc: float            # effective web in compression (dc(eff) for Amendment 1)
     start: float         # 0.4 dc below top of web
     end: float           # start + excess
     comp_web: float      # web depth in compression = yt - tf
@@ -49,16 +74,27 @@ class WebRevision:
     below_na: float      # web depth below the NA
     d_revised: float     # d - excess
     depth_steel: float
+    method: str = "amd1"
+    psi: float = 0.0     # ftw / fcw (Amendment 1)
+    k1: float = 0.0      # 1 + (fcw - ftw)/fyw
+    k2: float = 0.0      # 1 + ftw/fcw
 
 
-def web_revision(g: IGirder, ytop_steel: float) -> WebRevision | None:
-    hole = effective_web_hole(g, ytop_steel)
+def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1") -> WebRevision | None:
+    hole = effective_web_hole(g, ytop_steel, method)
     if hole is None:
         return None
     s, L = hole
     eps = epsilon(fy_of(g.grade, g.web_t))
-    dc = ytop_steel - L - g.t_top
     comp = ytop_steel - g.t_top
+    extra = {}
+    if method == "sp120":
+        dc = ytop_steel - L - g.t_top
+    else:
+        a = _amd1(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top)
+        dc = a["dc_eff"]
+        extra = {"psi": a["psi"], "k1": a["k1"], "k2": a["k2"]}
     return WebRevision(eps=eps, tw=g.web_t, d=g.web_d, limit_ratio=126 * eps, limit_depth=126 * eps * g.web_t,
                        excess=L, yt=ytop_steel, tf=g.t_top, dc=dc, start=s, end=s + L, comp_web=comp,
-                       lower_eff=0.6 * dc, below_na=g.web_d - comp, d_revised=g.web_d - L, depth_steel=g.depth)
+                       lower_eff=0.6 * dc, below_na=g.web_d - comp, d_revised=g.web_d - L, depth_steel=g.depth,
+                       method=method, **extra)

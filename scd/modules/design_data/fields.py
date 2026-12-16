@@ -40,6 +40,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("G", "Shear modulus G", "MPa", 1, 0, 1e6),
         ("nu", "Poisson's ratio", "", 1, 3, 0.5),
         ("steel_density", "Density", "kN/m³", 1, 2, 200),
+        ("web_method", "Slender web, effective width", None, None, None, None),
     ]),
     ("Studs, rebar and welds", [
         ("stud_fu", "Stud ultimate strength", "MPa", 1, 0, 2000),

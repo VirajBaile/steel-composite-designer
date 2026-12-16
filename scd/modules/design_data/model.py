@@ -48,6 +48,7 @@ class DesignData:
     G: float = 77000.0
     nu: float = 0.3
     steel_density: float = 78.54
+    web_method: str = "amd1"         # slender web: "amd1" = IRC:22 Amendment 1 Fig. 4b (Viraj, 2026-12-16); "sp120" = SP:120 Annex 2 / Excel
     # Studs, rebar, welds
     stud_fu: float = 495.0
     stud_fy: float = 385.0
@@ -82,6 +83,8 @@ class DesignData:
             e.append("Slab thickness must be greater than 0 mm.")
         if min(self.m_long, self.m_short) <= 0:
             e.append("Modular ratios must be greater than 0.")
+        if self.web_method not in ("amd1", "sp120"):
+            e.append("Slender web method must be amd1 or sp120.")
         if self.concrete_grade not in _concrete.GRADES:
             e.append(f"Unknown concrete grade '{self.concrete_grade}'.")
         if self.steel_grade not in is2062.GRADES:

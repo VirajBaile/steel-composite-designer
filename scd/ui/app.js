@@ -273,8 +273,9 @@ function pInfo() {
 function fieldHtml(fl, d) {
   const v = d[fl.name];
   if (fl.factor == null) {
-    const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : S.meta.steel_grades;
-    return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><select data-f="${fl.name}">${opts.map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select></div></div>`;
+    const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
+      ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']] : S.meta.steel_grades;
+    return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><select data-f="${fl.name}">${opts.map((o) => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${val === v ? ' selected' : ''}>${esc(txt)}</option>`; }).join('')}</select></div></div>`;
   }
   const shown = Number((v / fl.factor).toFixed(fl.decimals));
   return `<div class="field"><label>${esc(fl.label)}</label><div class="inp"><input type="number" step="any" data-f="${fl.name}" value="${shown}"><span class="u">${esc(fl.unit || '')}</span></div></div>`;
@@ -395,7 +396,17 @@ function webCard(r) {
   const w = r.web_rev;
   if (!w) return '';
   const L = (lab, f, v, un = 'mm', cls = '') => `<tr class="${cls}"><td>${lab}</td><td class="fm2">${f}</td><td><b>${v}</b> <span class="u">${un}</span></td></tr>`;
-  const steps = `<table class="tbl wtbl"><tbody>
+  const amd = w.method !== 'sp120', f3 = (x) => Number(x).toFixed(3);
+  const steps = amd ? `<table class="tbl wtbl"><tbody>
+    ${L('ε', `(250/${f0(r.class_table.summary[1].fy)})<sup>0.5</sup>`, f3(w.eps), '')}
+    ${L('Web depth in compression d<sub>c</sub> (gross section)', `y<sub>t</sub> − t<sub>f</sub> = ${f1(w.yt)} − ${f0(w.tf)}`, f1(w.comp_web))}
+    ${L('Stress ratio f<sub>tw</sub>/f<sub>cw</sub> (f<sub>cw</sub> = f<sub>yw</sub>)', `(d − d<sub>c</sub>)/d<sub>c</sub> = (${f1(w.d)} − ${f1(w.comp_web)}) / ${f1(w.comp_web)}`, f3(w.psi), '')}
+    ${L('Effective compression width d<sub>c(eff)</sub>', `120 ε t<sub>w</sub> / [(1 + (f<sub>cw</sub> − f<sub>tw</sub>)/f<sub>yw</sub>)(1 + f<sub>tw</sub>/f<sub>cw</sub>)] = 120 × ${f3(w.eps)} × ${f0(w.tw)} / (${f3(w.k1)} × ${f3(w.k2)})`, f1(w.dc))}
+    ${L('Ineffective width of web', `d<sub>c</sub> − d<sub>c(eff)</sub> = ${f1(w.comp_web)} − ${f1(w.dc)}`, f1(w.excess), 'mm', 'hl')}
+    ${L('Start of ineffective web from top of web', `0.4 d<sub>c(eff)</sub> = 0.4 × ${f1(w.dc)}`, f1(w.start))}
+    ${L('End of ineffective web from top of web', `${f1(w.start)} + ${f1(w.excess)}`, f1(w.end))}
+    ${L('Effective web just above the NA', `0.6 d<sub>c(eff)</sub>`, f1(w.lower_eff))}
+    </tbody></table>` : `<table class="tbl wtbl"><tbody>
     ${L('Limit for Semi-Compact web', `126 ε = 126 × (250/${f0(r.class_table.summary[1].fy)})<sup>0.5</sup>`, f2(w.limit_ratio), '')}
     ${L('Web depth limit for Semi-Compact', `126 ε t<sub>w</sub> = ${f2(w.limit_ratio)} × ${f0(w.tw)}`, f1(w.limit_depth))}
     ${L('Ineffective excess width of web', `d − 126 ε t<sub>w</sub> = ${f1(w.d)} − ${f1(w.limit_depth)}`, f1(w.excess), 'mm', 'hl')}
@@ -410,8 +421,8 @@ function webCard(r) {
     <tr><td>Total depth of section, composite</td><td><b>${f0(w.depth_steel + dc)}</b> <span class="u">mm</span></td></tr>
     <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
     <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
-  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">IRC:22-2015 cl. 603.1.3(4), Fig. 4b · IRC:SP:120-2018 Annexure 2</span></h2>
-    <p class="mut" style="margin:0 0 12px">The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.</p>
+  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">${amd ? 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, 2017)' : 'IRC:SP:120-2018 Annexure 2 (as the Excel design note)'}</span></h2>
+    <p class="mut" style="margin:0 0 12px">${amd ? 'The web is Slender. Per IRC:22 Amendment No. 1 the compression part of the web keeps d<sub>c(eff)</sub>: 0.4 d<sub>c(eff)</sub> next to the compression flange and 0.6 d<sub>c(eff)</sub> next to the neutral axis; the part in between is left out. Stresses from the gross section with the compression edge at yield. Switch to the SP:120 working under Design data.' : 'The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.'}</p>
     <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
 }
 function compCard(r, stages) {

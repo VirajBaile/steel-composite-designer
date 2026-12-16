@@ -7,6 +7,7 @@ from scd.project.model import Project
 
 def project() -> Project:
     p = Project.default()
+    p.design.web_method = "sp120"     # reproduces the Excel design note (IRC:SP:120 Annexure 2 web)
     p.forces = Forces([_loc("End span", "End", END, FATIGUE_END), _loc("Mid span", "Mid", MID, FATIGUE_MID)])
     # Excel 7A rows 260/263: deflections taken from the Midas model (PP83-PP84 column)
     p.checks.defl_ll = 63.0

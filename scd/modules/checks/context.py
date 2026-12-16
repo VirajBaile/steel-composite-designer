@@ -87,7 +87,7 @@ class Ctx:
 
 def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp: CheckInputs) -> Ctx:
     gross = steel_props(g)
-    hole = effective_web_hole(g, gross.ytop_girder)
+    hole = effective_web_hole(g, gross.ytop_girder, getattr(design, "web_method", "amd1"))
     conc = _concrete.concrete(design.concrete_grade)
     return Ctx(
         loc=loc, forces=forces, g=g, deck=deck, hole=hole,

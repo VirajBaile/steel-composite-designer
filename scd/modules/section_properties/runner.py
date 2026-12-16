@@ -46,7 +46,8 @@ def _stages(g: IGirder, deck: Deck, m_short: float, m_long: float, hole) -> list
     ]
 
 
-def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long: float) -> SectionReport:
+def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long: float,
+                      method: str = "amd1") -> SectionReport:
     original = _stages(g, deck, m_short, m_long, None)
     cls0, records = classify_section(g, composite=False)
     _, comp_recs = classify_section(g, composite=True)
@@ -56,27 +57,40 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
     records.append(tf_comp)
 
     ytop = original[0].props.ytop_girder
-    hole = effective_web_hole(g, ytop)
+    hole = effective_web_hole(g, ytop, method)
     cls = cls0
     if hole is not None:
         s, L = hole
         fy_w = fy_of(g.grade, g.web_t)
         eps = epsilon(fy_w)
         limit = 126 * eps * g.web_t
-        dc = ytop - L - g.t_top
-        records.append(CalcRecord(
-            key="effective_web", title="Effective web of slender section",
-            clause=cite("slender_web", "web_revision"),
-            formula="excess = d - 126e tw; dc = yt - excess - tf; strip from 0.4 dc below top of web",
-            values={"d": (g.web_d, "mm"), "126e tw": (limit, "mm"), "yt": (ytop, "mm"),
-                    "tf": (g.t_top, "mm"), "dc": (dc, "mm"), "0.4 dc": (s, "mm")},
-            result=L, unit="mm", verdict=Verdict.INFO,
-            note=f"Ineffective web {L:.1f} mm long, from {s:.1f} to {s + L:.1f} mm below top of web."))
+        w = web_revision(g, ytop, method)
+        if method == "sp120":
+            dc = ytop - L - g.t_top
+            records.append(CalcRecord(
+                key="effective_web", title="Effective web of slender section (IRC:SP:120 Annexure 2)",
+                clause=cite("slender_web", "web_revision"),
+                formula="excess = d - 126e tw; dc = yt - excess - tf; strip from 0.4 dc below top of web",
+                values={"d": (g.web_d, "mm"), "126e tw": (limit, "mm"), "yt": (ytop, "mm"),
+                        "tf": (g.t_top, "mm"), "dc": (dc, "mm"), "0.4 dc": (s, "mm")},
+                result=L, unit="mm", verdict=Verdict.INFO,
+                note=f"Ineffective web {L:.1f} mm long, from {s:.1f} to {s + L:.1f} mm below top of web."))
+        else:
+            records.append(CalcRecord(
+                key="effective_web", title="Effective web of slender section (IRC:22 Amendment 1, Fig. 4b)",
+                clause=cite("slender_web_amd1"),
+                formula="dc(eff) = 120 e tw / [(1 + (fcw - ftw)/fyw)(1 + ftw/fcw)]; removed = dc - dc(eff); strip from 0.4 dc(eff) below top of web",
+                values={"d": (g.web_d, "mm"), "tw": (g.web_t, "mm"), "e": (eps, ""), "yt": (ytop, "mm"), "tf": (g.t_top, "mm"),
+                        "dc": (w.comp_web, "mm"), "ftw/fcw": (w.psi, ""), "dc(eff)": (w.dc, "mm"), "0.4 dc(eff)": (s, "mm")},
+                result=L, unit="mm", verdict=Verdict.INFO,
+                note=(f"Ineffective web {L:.1f} mm long, from {s:.1f} to {s + L:.1f} mm below top of web. fcw = fyw at the "
+                      f"compression edge of the gross section, so ftw/fcw = {w.psi:.3f} is the ratio of the web depths in tension "
+                      "and compression.")))
         records.append(CalcRecord(
             key="class_web_revised", title="Web with effective depth",
-            clause=cite("slender_web", "classification"), formula="d_eff/tw = 126e",
-            values={"d_eff": (limit, "mm"), "tw": (g.web_t, "mm")},
-            result=limit / g.web_t, unit="", limit=126 * eps, verdict=Verdict.OK,
+            clause=cite("slender_web", "classification"), formula="d_eff/tw ≤ 126e",
+            values={"d_eff": (g.web_d - L, "mm"), "tw": (g.web_t, "mm")},
+            result=(g.web_d - L) / g.web_t, unit="", limit=126 * eps, verdict=Verdict.OK,
             note="Semi-Compact with the ineffective strip removed."))
         cls_tf = next(r for r in records if r.key == "class_top_flange")
         tf_class = SectionClass.SLENDER if cls_tf.verdict is Verdict.WARN else None
@@ -84,4 +98,4 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
     revised = _stages(g, deck, m_short, m_long, hole) if hole else original
     return SectionReport(label=label, girder=g, deck=deck, cls_original=cls0, cls=cls,
                          hole=hole, original=original, revised=revised, records=records,
-                         web_rev=web_revision(g, ytop), class_table=classification_table(g))
+                         web_rev=web_revision(g, ytop, method), class_table=classification_table(g))

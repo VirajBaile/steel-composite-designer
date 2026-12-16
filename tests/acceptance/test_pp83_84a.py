@@ -16,7 +16,7 @@ def _rows():
     p = load(SBD)
     out = []
     for name, g in p.sections.items():
-        rep = run_section_calcs(name, g, p.deck, p.m_short, p.m_long)
+        rep = run_section_calcs(name, g, p.deck, p.m_short, p.m_long, method="sp120")
         out += qa_rows(rep, {s: reference_mm(name, s) for s in STAGES})
     return out
 

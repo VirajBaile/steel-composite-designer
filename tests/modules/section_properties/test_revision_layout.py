@@ -47,7 +47,7 @@ def test_table_summary_mid():
 # --- revised web width (sheet 3A rows 395-420) ---
 
 def test_web_revision_mid_matches_excel():
-    r = web_revision(MID, steel_props(MID).ytop_girder)
+    r = web_revision(MID, steel_props(MID).ytop_girder, method="sp120")
     assert r.limit_ratio == pytest.approx(109.67, abs=0.01)
     assert r.limit_depth == pytest.approx(2193.378, abs=0.001)
     assert r.excess == pytest.approx(81.62, abs=0.01)
@@ -61,21 +61,21 @@ def test_web_revision_mid_matches_excel():
 
 
 def test_web_revision_end_matches_excel():
-    r = web_revision(END, steel_props(END).ytop_girder)
+    r = web_revision(END, steel_props(END).ytop_girder, method="sp120")
     assert (r.dc, r.start, r.end) == pytest.approx((1127.3, 450.9, 532.5), abs=0.1)
     assert (r.comp_web, r.below_na) == pytest.approx((1208.9, 1066.1), abs=0.1)
 
 
 def test_web_revision_none_when_not_slender():
     from scd.modules.section_properties.geometry import IGirder, Plate
-    assert web_revision(IGirder([Plate(600, 25)], 1500, 20, [Plate(800, 25)]), 800) is None
+    assert web_revision(IGirder([Plate(600, 25)], 1500, 20, [Plate(800, 25)]), 800, method="sp120") is None
 
 
 # --- component tables ---
 
 @pytest.mark.parametrize("i", [0, 1, 2])
 def test_components_add_up_to_stage(i):
-    rep = run_section_calcs("Mid", MID, DECK, 7.5, 15)
+    rep = run_section_calcs("Mid", MID, DECK, 7.5, 15, method="sp120")
     st = rep.revised[i]
     rows = st.components
     assert sum(r.A for r in rows) == pytest.approx(st.props.A, rel=1e-12)
@@ -84,7 +84,7 @@ def test_components_add_up_to_stage(i):
 
 
 def test_revised_mid_steel_component_names_and_values():  # Excel: bw1 534 x 20, A 1.1E+04 at y 2058
-    rep = run_section_calcs("Mid", MID, DECK, 7.5, 15)
+    rep = run_section_calcs("Mid", MID, DECK, 7.5, 15, method="sp120")
     rows = {r.name: r for r in rep.revised[0].components}
     assert list(rows) == ["Top flange 1", "Web above hole", "Web below hole", "Bottom flange 1", "Bottom flange 2"]
     w1 = rows["Web above hole"]
@@ -94,20 +94,20 @@ def test_revised_mid_steel_component_names_and_values():  # Excel: bw1 534 x 20,
 
 
 def test_composite_components_have_deck_row():
-    rep = run_section_calcs("End", END, DECK, 7.5, 15)
+    rep = run_section_calcs("End", END, DECK, 7.5, 15, method="sp120")
     deck = rep.original[1].components[-1]
     assert deck.name == "Deck slab / m" and deck.b == pytest.approx(300)
 
 
 def test_report_carries_web_revision_and_table():
-    rep = run_section_calcs("End", END, DECK, 7.5, 15)
+    rep = run_section_calcs("End", END, DECK, 7.5, 15, method="sp120")
     assert rep.web_rev.start == pytest.approx(450.9, abs=0.1)
     assert rep.class_table.overall[0] == "Slender"
 
 
 def test_slender_web_is_a_warning_not_a_failure():
     from scd.core.records import Verdict
-    recs = {r.key: r for r in run_section_calcs("Mid", MID, DECK, 7.5, 15).records}
+    recs = {r.key: r for r in run_section_calcs("Mid", MID, DECK, 7.5, 15, method="sp120").records}
     w = recs["class_web"]
     assert w.verdict is Verdict.WARN and w.verdict.value == "WARNING"
     assert "603.1.3(4)" in w.note and "Annexure 2" in w.note and "non-effective" in w.note

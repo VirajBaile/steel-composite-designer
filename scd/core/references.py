@@ -39,6 +39,7 @@ REFS: dict[str, Ref] = {
     "modular_ratio": Ref("IRC:22-2015", "cl. 604.3", "Modular ratio for short-term and long-term loading",
                          "IRC:SP:120 C.4.3, p.24"),
     # IRC:SP:120-2018 Explanatory handbook to IRC:22
+    "slender_web_amd1": Ref("IRC:22-2015", "cl. 603.1.3(4), Fig. 4b (Amendment No. 1, 2017)", "Effective width of a slender web", "Indian Highways Aug 2017, p.38"),
     "web_revision": Ref("IRC:SP:120-2018", "Annexure 2", "Calculation of effective width of web",
                         "IRC:SP:120 pp.93-95"),
     # IRC:24-2010 Steel road bridges

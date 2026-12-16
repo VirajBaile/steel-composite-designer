@@ -91,6 +91,7 @@ def test_section_add_rename_delete():
 def test_run_gives_results_matching_engine():
     s = Session()
     s.open_example()
+    s.project.design.web_method = "sp120"         # Excel design note working
     r = _js(s.run())
     mid = next(x for x in r["sections"] if x["label"] == "Mid")
     assert mid["revised"][0]["name"] == "Steel only"
@@ -138,6 +139,7 @@ def test_set_info():
 def test_run_carries_excel_style_layout():
     s = Session()
     s.open_example()
+    s.project.design.web_method = "sp120"         # Excel design note working
     mid = next(x for x in _js(s.run())["sections"] if x["label"] == "Mid")
     assert round(mid["web_rev"]["start"], 1) == 534.3
     assert mid["class_table"]["overall"] == ["Slender", "Slender"]

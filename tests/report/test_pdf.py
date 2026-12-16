@@ -11,7 +11,7 @@ def _project(logo=""):
 
 
 def _reports(p):
-    return [run_section_calcs(k, g, p.deck, p.m_short, p.m_long) for k, g in p.sections.items()]
+    return [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, method="sp120") for k, g in p.sections.items()]
 
 
 def test_pdf_contents(tmp_path):

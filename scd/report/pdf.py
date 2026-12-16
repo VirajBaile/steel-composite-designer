@@ -274,7 +274,23 @@ def _web_revision(r: SectionReport) -> list:
     if w is None:
         return []
     fyw = r.class_table.summary[1].fy
-    rows = [["Item", "Working", "Value"],
+    amd = w.method != "sp120"
+    if amd:
+        rows = [["Item", "Working", "Value"],
+                ["ε", f"√(250/{fyw:g})", f"{w.eps:.3f}"],
+                ["Web depth in compression dc (gross)", f"yt - tf = {w.yt:,.1f} - {w.tf:g}", f"{w.comp_web:,.1f} mm"],
+                ["Stress ratio ftw/fcw (fcw = fyw)", f"(d - dc)/dc = ({w.d:,.1f} - {w.comp_web:,.1f}) / {w.comp_web:,.1f}", f"{w.psi:.3f}"],
+                ["Effective compression width dc(eff)", f"120 e tw / [(1 + (fcw - ftw)/fyw)(1 + ftw/fcw)] = 120 x {w.eps:.3f} x {w.tw:g} / ({w.k1:.3f} x {w.k2:.3f})", f"{w.dc:,.1f} mm"],
+                ["Ineffective width of web", f"dc - dc(eff) = {w.comp_web:,.1f} - {w.dc:,.1f}", f"{w.excess:,.1f} mm"],
+                ["Start of ineffective web from top of web", f"0.4 dc(eff) = 0.4 x {w.dc:,.1f}", f"{w.start:,.1f} mm"],
+                ["End of ineffective web from top of web", f"{w.start:,.1f} + {w.excess:,.1f}", f"{w.end:,.1f} mm"],
+                ["Effective web just above the NA", "0.6 dc(eff)", f"{w.lower_eff:,.1f} mm"],
+                ["Total depth of section, steel only", "", f"{w.depth_steel:,.0f} mm"],
+                ["Total depth of section, composite", "", f"{w.depth_steel + r.deck.t + r.deck.haunch:,.0f} mm"],
+                ["Actual depth of web", "", f"{w.d:,.1f} mm"],
+                ["Revised depth of web", f"{w.d:,.1f} - {w.excess:,.1f}", f"{w.d_revised:,.1f} mm"]]
+    else:
+      rows = [["Item", "Working", "Value"],
             ["Limit for Semi-Compact web", f"126 ε = 126 × √(250/{fyw:g})", f"{w.limit_ratio:.2f}"],
             ["Web depth limit for Semi-Compact", f"126 e tw = {w.limit_ratio:.2f} x {w.tw:g}", f"{w.limit_depth:,.1f} mm"],
             ["Ineffective excess width of web", f"d - 126 e tw = {w.d:,.1f} - {w.limit_depth:,.1f}", f"{w.excess:,.1f} mm"],
@@ -290,6 +306,10 @@ def _web_revision(r: SectionReport) -> list:
     tb.setStyle(TableStyle([("ALIGN", (1, 1), (1, -1), "LEFT")]))
     return [KeepTogether([
         Paragraph("Revised web width", H2), _ref(*WEB_REFS),
+        Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, 2017) the compression "
+                  "part of the web keeps dc(eff): 0.4 dc(eff) next to the compression flange and 0.6 dc(eff) next to the "
+                  "neutral axis; the web between them is ineffective. fcw and ftw are taken from the gross section with the "
+                  "compression edge at yield.", BODY) if amd else
         Paragraph("The web is Slender, so the section is revised to Semi-Compact (IRC:SP:120-2018 Annexure 2): the "
                   "effective web is limited to the Semi-Compact depth 126 e tw. The effective width is split as in "
                   "IRC:22-2015 Fig. 4b into 0.4 dc from the top of the web and 0.6 dc above the elastic neutral axis; "
