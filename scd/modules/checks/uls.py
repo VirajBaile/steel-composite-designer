@@ -82,7 +82,8 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                            "d is the full web depth." if ctx.hole else ""),
                      basis=("IRC:22 cl. 603.3.3.2: Vd = Vn/γm0, Vn the smaller of plastic shear and shear buckling resistance.\n"
                            "IRC:24 cl. 509.4.1.1: Av = d tw for a welded I-section.\n"
-                           "IRC:SP:120 ex. 7.2(B), EN 1993-1-5 cl. 5: d is the full web depth; the effective web of IRC:22 cl. 603.1.3(4) is for bending only (revised web: switch in Check inputs).")))
+                           "IRC:SP:120 ex. 7.2(B), EN 1993-1-5 cl. 5: d = full web depth (switch in Check inputs).\n"
+                           "IRC:22 cl. 603.1.3(4): the effective web applies to bending only.")))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
                      "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1 − μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
@@ -94,9 +95,8 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                            + ("shear buckling must be checked (IRC:22 Table 2 note c)."
                               if s["d"] / s["tw"] > 67 * epsilon(s["fyw"]) else
                               "shear buckling need not govern (IRC:22 Table 2 note c); shown for completeness.")),
-                     basis="Simple post-critical method of IRC:24 cl. 509.4.2.2(a), allowed for webs with or without "
-                           "intermediate stiffeners provided there are stiffeners at the supports (IRC:SP:120 C.3.3.3.2). "
-                           "Kv = 4 + 5.35/(c/d)² for c/d < 1 and 5.35 + 4/(c/d)² for c/d ≥ 1; E = 200 000 MPa, μ = 0.3."))
+                     basis=("IRC:24 cl. 509.4.2.2(a): simple post-critical method, stiffeners at the supports (IRC:SP:120 C.3.3.3.2).\n"
+"Kv = 4 + 5.35/(c/d)² for c/d < 1; 5.35 + 4/(c/d)² for c/d ≥ 1; E = 200 000 MPa, μ = 0.3.")))
     recs[-1].result_sym = "Vd"
     if s["tf_ok"]:
         recs.append(info("shear_tension_field", "Shear buckling, tension field method", ("vertical_shear", "shear_steel"),
@@ -105,9 +105,8 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                           "sc": (s["tf_sc"], "mm"), "st": (s["tf_st"], "mm"), "wtf": (s["tf_wtf"], "mm"),
                           "fv": (s["tf_fv"], "MPa")},
                          s["Vd_tf"] / 1e3, "kN", note="Flange forces Nf from the governing ULS moment. Shown for information.",
-                         basis="IRC:24 cl. 509.4.2.2(b), usable only when 1.0 ≤ c/d ≤ 3.0 (IRC:SP:120 C.3.3.3.2). Vtf is "
-                               "never less than Vcr, so the design value Vd = min(Vp, Vcr)/γm0 below does not rely on "
-                               "tension field action and the end panel anchorage of IRC:24 cl. 509.5 is not needed."))
+                         basis=("IRC:24 cl. 509.4.2.2(b): tension field only for 1.0 ≤ c/d ≤ 3.0 (IRC:SP:120 C.3.3.3.2).\n"
+"Not relied on: Vd = min(Vp, Vcr)/γm0, so no end panel anchorage (IRC:24 cl. 509.5).")))
         recs[-1].result_sym = "Vd,tf"
     elif s["c"] > 0:
         recs.append(info("shear_tension_field", "Tension field method not used", ("vertical_shear",), "1.0 ≤ c/d ≤ 3.0",
@@ -117,14 +116,14 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
     recs.append(info("shear_vd", "Design shear strength Vd", ("vertical_shear",),
                      "Vd = min(Vp, Vcr) / γm0", {"Vp/γm0": (s["Vd_p"] / 1e3, "kN"), "Vcr/γm0": (s["Vd_cr"] / 1e3, "kN")},
                      s["Vd"] / 1e3, "kN",
-                     basis="Vn is governed by the smaller of web yielding and web buckling (IRC:22 cl. 603.3.3.2). "
-                           "Tension field strength is not relied on, so no end-post anchorage is required (IRC:24 cl. 509.5)."))
+                     basis=("IRC:22 cl. 603.3.3.2: Vn = smaller of web yielding and web buckling.\n"
+"IRC:24 cl. 509.5: no tension field relied on, so no end post anchorage.")))
     if s["c"] > 0:
         recs.append(info("shear_end_panel", "End panel anchorage", ("end_panel",),
                          "Required only if a panel relies on tension field action", {}, 0.0, "",
                          note="Not required: the shear design uses the simple post-critical method.",
-                         basis="IRC:24 cl. 509.5.1 and 509.5.2 apply to girders whose panels are designed using tension "
-                               "field action. Vd here is min(Vp, Vcr)/γm0, so no anchor forces Rtf, Mtf arise."))
+                         basis=("IRC:24 cl. 509.5.1, 509.5.2: end panel anchorage only for tension field design.\n"
+"Vd = min(Vp, Vcr)/γm0 here, so Rtf = Mtf = 0.")))
     for ctype in ("ULS", "Seismic", "Construction"):
         r = governing(ctx.rows(ctype), "Vz")
         if r is None:
@@ -137,11 +136,10 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
         recs.append(chk(f"shear_{ctype.lower()}", f"Vertical shear, {ctype} ({r.name})", ("vertical_shear",),
                         "V ≤ Vd", {"V": (abs(r.Vz), "kN"), "Vd": (s["Vd"] / 1e3, "kN")},
                         abs(r.Vz), "kN", s["Vd"] / 1e3,
-                        basis={"ULS": "Basic ULS combination (IRC:6 Table B.3) taken from the analysis; V ≤ Vd per "
-                                      "IRC:22 cl. 603.3.3.2.",
-                               "Seismic": "Seismic ULS combination (IRC:6 Table B.3) checked like the basic combination.",
-                               "Construction": "The steel girder alone carries the construction loads; the web is the "
-                                               "same, so the same Vd applies (IRC:22 cl. 603.3.3.1)."}[ctype]))
+                        basis={"ULS": "IRC:6 Table B.3: basic ULS combination from the analysis.\nIRC:22 cl. 603.3.3.2: V ≤ Vd.",
+                               "Seismic": "IRC:6 Table B.3: seismic ULS combination.\nIRC:22 cl. 603.3.3.2: V ≤ Vd.",
+                               "Construction": "IRC:22 cl. 603.3.3.1: steel girder alone in construction.\n"
+                                               "IRC:22 cl. 603.3.3.2: same web, same Vd."}[ctype]))
     ctx_cache = getattr(ctx, "_cache", {})
     ctx_cache["shear"] = s
     ctx._cache = ctx_cache
@@ -367,9 +365,8 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                      sb["Md_LT"] / 1e6, "kNm",
                      note="λLT < 0.4: lateral torsional buckling need not be checked (IRC:24 cl. 509.2.2(c))."
                      if sb["lam_LT"] < 0.4 else "",
-                     basis="IRC:24 cl. 509.2.2: αLT = 0.49 for welded sections (0.21 rolled). The top flange is laterally "
-                           "unsupported until the concrete hardens (IRC:SP:120 C.3.3.3.1), so the construction moment is "
-                           "checked against the smaller of Md and the LTB strength."))
+                     basis=("IRC:24 cl. 509.2.2: αLT = 0.49 welded (0.21 rolled); Md,LT = χLT βb Zp fy/γm0.\n"
+"IRC:SP:120 C.3.3.3.1: top flange laterally free until the concrete hardens; construction M ≤ min(Md, Md,LT).")))
     r1 = recs[-1]
     r1.result_sym = "Md,LT"
     lt = sb
@@ -420,8 +417,8 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                         "M ≤ Md,LT (reduced to Mdv if V > 0.6 Vd)",
                         {"M": (abs(M), "kNm"), "V": (Vc, "kN"), "0.6 Vd": (0.6 * Vd, "kN"), "Md,LT": (sb["Md_LT"] / 1e6, "kNm")},
                         abs(M), "kNm", min(hs["Mdv"], sb["Md_LT"] / 1e6), note=nt,
-                        basis="Construction combination of IRC:6 Table B.3 on the steel section alone. Where V > 0.6 Vd "
-                              "the moment capacity is reduced as IRC:24 cl. 509.2.1.3 and 510.2."))
+                        basis=("IRC:6 Table B.3: construction combination on the steel section alone.\n"
+"IRC:24 cl. 509.2.1.3, 510.2: moment capacity reduced where V > 0.6 Vd.")))
         recs[-1].result_sym, recs[-1].limit_sym = "M", ("Mdv" if hs["high"] else "Md,LT")
     cs = composite_strength(ctx)
     ccls = composite_class(ctx)
@@ -434,16 +431,15 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                      note=("Flanges and web are the same steel grade; fy differs only with plate thickness, so the "
                            "section is homogeneous: Rh = 1.0." if hyb else "Homogeneous section: Rh = 1.0.")
                           + " The plastic moment uses the least fy of the plates.",
-                     basis="IRC:22 cl. 603.4 and Annex I.4: Rh applies to hybrid sections with higher-grade flanges that "
-                           "cannot reach the plastic moment; for homogeneous sections Rh = 1.0 and it is not applied to "
-                           "Plastic or Compact sections."))
+                     basis=("IRC:22 cl. 603.4, Annex I.4: Rh for hybrid sections whose flanges cannot reach Mp.\n"
+"Homogeneous sections, or Plastic/Compact sections: Rh = 1.0.")))
     recs[-1].result_sym = "Rh"
     recs.append(info("shear_connection", "Degree of shear connection", ("partial_shear", "connector_full"),
                      "Full shear connection (Table I.1)", {}, 1.0, "",
                      note="Mp above assumes full shear connection; Module 8 checks the studs for it (cl. 606.4.1.1). "
                           "Partial shear connection (Annex I.1.2) is not used.",
-                     basis="IRC:22 Annex I.1.1: Table I.1 moments are for full shear connection; a design with fewer "
-                           "connectors needs the partial shear interaction of Annex I.1.2."))
+                     basis=("IRC:22 Annex I.1.1, Table I.1: moments for full shear connection.\n"
+"IRC:22 Annex I.1.2: fewer connectors need partial shear interaction.")))
     Ze_c = min(ctx.short.Zbot, ctx.short.Ztop_girder)
     Ze_fy_c = Ze_c * ctx.fy_min / i.gamma_m0 / 1e6
     for ctype in ("ULS", "Seismic"):

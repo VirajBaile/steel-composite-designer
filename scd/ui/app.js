@@ -1054,7 +1054,7 @@ function clauseLinks(clause, sep = '<br>') {
   return (clause || '').split(/;\s*/).map((c) => {
     const m = c.match(LIB_CODE), anyCode = /^(IRC|IS|EN|BS|AASHTO)\b/i.test(c);
     if (m) code = m[1]; else if (anyCode) code = '';
-    const cite = m ? c : (code && /^(cl\.|Annex|Table|Fig\.|Appendix|\d)/.test(c) ? `${code} ${c}` : '');
+    const cite = m ? (c.slice(m[0].length).trim() ? c : '') : (code && /^(cl\.|Annex|Table|Fig\.|Appendix|\d)/.test(c) ? `${code} ${c}` : '');
     return cite ? `<a class="cl" data-cite="${esc(cite)}" title="Open the clause">${esc(c)}</a>` : esc(c);
   }).join(sep);
 }
@@ -1118,7 +1118,10 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#clwin') && !$('#clwin').hidden) $('#clwin').hidden = true; });
 /* a click into the PDF takes the keyboard into the viewer, where Esc never reaches the page: take focus back when the
    pointer leaves the PDF, so Esc still closes the window (device QA v0.18.0) */
-document.addEventListener('mouseout', (e) => { if (e.target.classList && e.target.classList.contains('cw-pdf') && document.activeElement === e.target) { e.target.blur(); window.focus(); } });
+document.addEventListener('mouseover', () => {
+  const a = document.activeElement;
+  if (a && a.tagName === 'IFRAME' && a.classList.contains('cw-pdf')) { const h = $('#clwin .cw-h'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }
+});
 
 /* ---------------- 3 · design forces ---------------- */
 const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];

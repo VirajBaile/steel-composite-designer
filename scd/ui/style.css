@@ -546,3 +546,5 @@ html.dark .cw-amd{color:#3a2a00}
 .fl-c{display:flex;flex-wrap:wrap;gap:4px}
 .field.c123f{flex-direction:column;align-items:stretch}
 .field.c123f .inp.pk select.c123{width:100%;min-width:0;padding:5px 6px}
+.clwin.big.left{width:calc(100vw - 660px);min-width:440px}
+.cw-h:focus{outline:none}
