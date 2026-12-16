@@ -149,14 +149,14 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
     ex = _extra(ctx)
     temps = []                                   # calculated temperature difference cases (v0.17, Viraj)
     if i.temp_method == 1:
-        for case, nm in (("heating", "positive (heating)"), ("reverse", "reverse (cooling)")):
+        for case, nm in (("heating", "positive, heating"), ("reverse", "reverse, cooling")):
             t = temperature_stresses(ctx, case)
             temps.append(t)
-            recs.append(info(f"sls_temp_{case}", f"Temperature difference, {nm}", ("temperature", "temp_gradient"),
-                             "σr = E α T(z) restrained; F = Σ σr dA, M = Σ σr dA (y − yNA); "
+            recs.append(info(f"sls_temp_{case}", f"Temperature difference: {nm}", ("temperature", "temp_gradient"),
+                             "F = Σ σr dA with σr = E α T(z) (restrained); M = Σ σr dA (y − yNA); "
                              "σ = σr − F/A − M (y − yNA)/I (slab ÷ m short)",
                              {"h": (ctx.deck.t, "mm"), "T1": (t["T1"], "°C"), "h1": (t["h1"], "mm"), "h2": (H2, "mm"),
-                              "α": (ctx.alpha, "/°C"), "Ec": (ctx.Ecm, "MPa"), "Es": (ctx.Es, "MPa"),
+                              "α ×10⁶": (ctx.alpha * 1e6, "/°C"), "Ec": (ctx.Ecm, "MPa"), "Es": (ctx.Es, "MPa"),
                               "b": (ctx.b_restraint or ctx.deck.b_eff, "mm"),
                               "F": (t["F"] / 1e3, "kN"), "M": (t["M"] / 1e6, "kNm"),
                               "σ deck top": (t["deck_top"], "MPa"), "σ girder top": (t["girder_top"], "MPa"),
