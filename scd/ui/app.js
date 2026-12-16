@@ -399,10 +399,11 @@ function webCard(r) {
   const amd = w.method !== 'sp120', f3 = (x) => Number(x).toFixed(3);
   const steps = amd ? `<table class="tbl wtbl"><tbody>
     ${L('ε', `(250/${f0(r.class_table.summary[1].fy)})<sup>0.5</sup>`, f3(w.eps), '')}
-    ${L('Web depth in compression d<sub>c</sub> (gross section)', `y<sub>t</sub> − t<sub>f</sub> = ${f1(w.yt)} − ${f0(w.tf)}`, f1(w.comp_web))}
-    ${L('Stress ratio f<sub>tw</sub>/f<sub>cw</sub> (f<sub>cw</sub> = f<sub>yw</sub>)', `(d − d<sub>c</sub>)/d<sub>c</sub> = (${f1(w.d)} − ${f1(w.comp_web)}) / ${f1(w.comp_web)}`, f3(w.psi), '')}
+    ${L('Web depth in compression, gross section', `y<sub>t</sub> − t<sub>f</sub> = ${f1(w.yt)} − ${f0(w.tf)}`, f1(w.dc_gross))}
+    ${L('Stress ratio f<sub>tw</sub>/f<sub>cw</sub> (f<sub>cw</sub> = f<sub>yw</sub>)', `(d − d<sub>c</sub>)/d<sub>c</sub> = (${f1(w.d)} − ${f1(w.dc_gross)}) / ${f1(w.dc_gross)}`, f3(w.psi), '')}
     ${L('Effective compression width d<sub>c(eff)</sub>', `120 ε t<sub>w</sub> / [(1 + (f<sub>cw</sub> − f<sub>tw</sub>)/f<sub>yw</sub>)(1 + f<sub>tw</sub>/f<sub>cw</sub>)] = 120 × ${f3(w.eps)} × ${f0(w.tw)} / (${f3(w.k1)} × ${f3(w.k2)})`, f1(w.dc))}
-    ${L('Ineffective width of web', `d<sub>c</sub> − d<sub>c(eff)</sub> = ${f1(w.comp_web)} − ${f1(w.dc)}`, f1(w.excess), 'mm', 'hl')}
+    ${L('Web in compression, effective section (iterated)', `y<sub>t,eff</sub> − t<sub>f</sub> = ${f1(w.yt_eff)} − ${f0(w.tf)}`, f1(w.comp_web))}
+    ${L('Ineffective width of web', `${f1(w.comp_web)} − d<sub>c(eff)</sub> = ${f1(w.comp_web)} − ${f1(w.dc)}`, f1(w.excess), 'mm', 'hl')}
     ${L('Start of ineffective web from top of web', `0.4 d<sub>c(eff)</sub> = 0.4 × ${f1(w.dc)}`, f1(w.start))}
     ${L('End of ineffective web from top of web', `${f1(w.start)} + ${f1(w.excess)}`, f1(w.end))}
     ${L('Effective web just above the NA', `0.6 d<sub>c(eff)</sub>`, f1(w.lower_eff))}
@@ -422,7 +423,7 @@ function webCard(r) {
     <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
     <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
   return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">${amd ? 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, 2017)' : 'IRC:SP:120-2018 Annexure 2 (as the Excel design note)'}</span></h2>
-    <p class="mut" style="margin:0 0 12px">${amd ? 'The web is Slender. Per IRC:22 Amendment No. 1 the compression part of the web keeps d<sub>c(eff)</sub>: 0.4 d<sub>c(eff)</sub> next to the compression flange and 0.6 d<sub>c(eff)</sub> next to the neutral axis; the part in between is left out. Stresses from the gross section with the compression edge at yield. Switch to the SP:120 working under Design data.' : 'The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.'}</p>
+    <p class="mut" style="margin:0 0 12px">${amd ? 'The web is Slender. Per IRC:22 Amendment No. 1 the compression part of the web keeps d<sub>c(eff)</sub>: 0.4 d<sub>c(eff)</sub> next to the compression flange and 0.6 d<sub>c(eff)</sub> next to the neutral axis of the effective section (found by iteration); the part in between is left out. Stresses from the gross section with the compression edge at yield. Switch to the SP:120 working under Design data.' : 'The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.'}</p>
     <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
 }
 function compCard(r, stages) {

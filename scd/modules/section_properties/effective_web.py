@@ -51,8 +51,27 @@ def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
 
 
 def effective_web_hole(g: IGirder, ytop_steel: float, method: str = "amd1") -> tuple[float, float] | None:
-    """ytop_steel: steel-only distance from the neutral axis to top of steel (gross section)."""
-    return ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method)
+    """ytop_steel: steel-only distance from the neutral axis to top of steel (gross section).
+
+    Amendment 1: dc(eff) from the gross-section stresses; 0.4 dc(eff) below the compression flange and 0.6 dc(eff)
+    above the neutral axis of the EFFECTIVE section (Fig. 4b), found by iteration as the hole moves the axis down.
+    """
+    first = ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method)
+    if first is None or method == "sp120":
+        return first
+    from .stages import steel_props
+    s, L = first
+    dce = s / 0.4
+    for _ in range(100):
+        yt_eff = steel_props(g, (s, L)).ytop_girder
+        L_new = (yt_eff - g.t_top) - dce               # compression web of the effective section less dc(eff)
+        if L_new <= 0 or s + L_new > g.web_d:
+            break
+        if abs(L_new - L) < 1e-6:
+            L = L_new
+            break
+        L = L_new
+    return s, L
 
 
 @dataclass
@@ -69,7 +88,7 @@ class WebRevision:
     dc: float            # effective web in compression (dc(eff) for Amendment 1)
     start: float         # 0.4 dc below top of web
     end: float           # start + excess
-    comp_web: float      # web depth in compression = yt - tf
+    comp_web: float      # web depth in compression = yt - tf (effective section for Amendment 1)
     lower_eff: float     # 0.6 dc, effective web above the NA
     below_na: float      # web depth below the NA
     d_revised: float     # d - excess
@@ -78,6 +97,8 @@ class WebRevision:
     psi: float = 0.0     # ftw / fcw (Amendment 1)
     k1: float = 0.0      # 1 + (fcw - ftw)/fyw
     k2: float = 0.0      # 1 + ftw/fcw
+    dc_gross: float = 0.0  # web depth in compression, gross section (for the stress ratio)
+    yt_eff: float = 0.0    # NA to top of steel, effective section
 
 
 def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1") -> WebRevision | None:
@@ -93,7 +114,10 @@ def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1") -> WebRevi
     else:
         a = _amd1(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top)
         dc = a["dc_eff"]
-        extra = {"psi": a["psi"], "k1": a["k1"], "k2": a["k2"]}
+        from .stages import steel_props
+        yt_eff = steel_props(g, hole).ytop_girder
+        extra = {"psi": a["psi"], "k1": a["k1"], "k2": a["k2"], "dc_gross": a["Dc"], "yt_eff": yt_eff}
+        comp = yt_eff - g.t_top                       # compression web of the effective section
     return WebRevision(eps=eps, tw=g.web_t, d=g.web_d, limit_ratio=126 * eps, limit_depth=126 * eps * g.web_t,
                        excess=L, yt=ytop_steel, tf=g.t_top, dc=dc, start=s, end=s + L, comp_web=comp,
                        lower_eff=0.6 * dc, below_na=g.web_d - comp, d_revised=g.web_d - L, depth_steel=g.depth,

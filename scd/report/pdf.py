@@ -278,10 +278,11 @@ def _web_revision(r: SectionReport) -> list:
     if amd:
         rows = [["Item", "Working", "Value"],
                 ["ε", f"√(250/{fyw:g})", f"{w.eps:.3f}"],
-                ["Web depth in compression dc (gross)", f"yt - tf = {w.yt:,.1f} - {w.tf:g}", f"{w.comp_web:,.1f} mm"],
-                ["Stress ratio ftw/fcw (fcw = fyw)", f"(d - dc)/dc = ({w.d:,.1f} - {w.comp_web:,.1f}) / {w.comp_web:,.1f}", f"{w.psi:.3f}"],
+                ["Web depth in compression dc (gross)", f"yt - tf = {w.yt:,.1f} - {w.tf:g}", f"{w.dc_gross:,.1f} mm"],
+                ["Stress ratio ftw/fcw (fcw = fyw)", f"(d - dc)/dc = ({w.d:,.1f} - {w.dc_gross:,.1f}) / {w.dc_gross:,.1f}", f"{w.psi:.3f}"],
                 ["Effective compression width dc(eff)", f"120 e tw / [(1 + (fcw - ftw)/fyw)(1 + ftw/fcw)] = 120 x {w.eps:.3f} x {w.tw:g} / ({w.k1:.3f} x {w.k2:.3f})", f"{w.dc:,.1f} mm"],
-                ["Ineffective width of web", f"dc - dc(eff) = {w.comp_web:,.1f} - {w.dc:,.1f}", f"{w.excess:,.1f} mm"],
+                ["Web in compression, effective section (iterated)", f"yt,eff - tf = {w.yt_eff:,.1f} - {w.tf:g}", f"{w.comp_web:,.1f} mm"],
+                ["Ineffective width of web", f"{w.comp_web:,.1f} - dc(eff) = {w.comp_web:,.1f} - {w.dc:,.1f}", f"{w.excess:,.1f} mm"],
                 ["Start of ineffective web from top of web", f"0.4 dc(eff) = 0.4 x {w.dc:,.1f}", f"{w.start:,.1f} mm"],
                 ["End of ineffective web from top of web", f"{w.start:,.1f} + {w.excess:,.1f}", f"{w.end:,.1f} mm"],
                 ["Effective web just above the NA", "0.6 dc(eff)", f"{w.lower_eff:,.1f} mm"],
@@ -308,7 +309,7 @@ def _web_revision(r: SectionReport) -> list:
         Paragraph("Revised web width", H2), _ref(*WEB_REFS),
         Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, 2017) the compression "
                   "part of the web keeps dc(eff): 0.4 dc(eff) next to the compression flange and 0.6 dc(eff) next to the "
-                  "neutral axis; the web between them is ineffective. fcw and ftw are taken from the gross section with the "
+                   "neutral axis of the effective section (iterated); the web between them is ineffective. fcw and ftw are taken from the gross section with the "
                   "compression edge at yield.", BODY) if amd else
         Paragraph("The web is Slender, so the section is revised to Semi-Compact (IRC:SP:120-2018 Annexure 2): the "
                   "effective web is limited to the Semi-Compact depth 126 e tw. The effective width is split as in "

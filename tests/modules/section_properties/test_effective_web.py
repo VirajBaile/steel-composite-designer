@@ -54,11 +54,13 @@ def test_web_exactly_at_limit_class_and_hole_agree(tw, grade):
 def test_amendment1_effective_web_is_the_default():
     """IRC:22 Amendment 1 cl. 603.1.3(4), Fig. 4b (Viraj, 2026-12-16): dc(eff) = 120 e tw / [(1 + (fcw-ftw)/fyw)(1 + ftw/fcw)]
     with fcw = fyw, ftw/fcw = web depth in tension / in compression. Hand check, End: e = 0.8704, tw 20,
-    dc = 1208.9, ftw/fcw = 0.882 -> dc(eff) = 992.7, removed 216.2 mm (independent QA got 216)."""
+    dc = 1208.9, ftw/fcw = 0.882 -> dc(eff) = 992.7. 0.6 dc(eff) sits above the NA of the effective section, found by
+    iteration: removed 263.9 mm End, 584.9 mm Mid (independent QA: about 264 / 585)."""
     from scd.modules.section_properties.effective_web import web_revision
-    for g, removed in ((END, 216.2), (MID, 484.4)):
+    for g, removed in ((END, 263.9), (MID, 584.9)):
         yt = steel_props(g).ytop_girder
         s, L = effective_web_hole(g, yt)
         assert L == pytest.approx(removed, abs=0.1)
         w = web_revision(g, yt)
         assert w.method == "amd1" and s == pytest.approx(0.4 * w.dc) and w.dc + L == pytest.approx(w.comp_web)
+        assert w.comp_web == pytest.approx(steel_props(g, (s, L)).ytop_girder - g.t_top)        # effective-section NA
