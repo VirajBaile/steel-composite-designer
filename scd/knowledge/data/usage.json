@@ -1,0 +1,1210 @@
+{
+ "generated_by": "tools/knowledge/trace_usage.py",
+ "example": "scd/examples/pp83_84a.sbd",
+ "modules": {
+  "section_properties": {
+   "ref_keys": [
+    "class_composite_flange",
+    "class_steel",
+    "classification",
+    "connector_spacing",
+    "slender_web",
+    "steel",
+    "web_revision"
+   ],
+   "records": {
+    "class_bottom_flange": {
+     "title": "Bottom flange outstand (tension)",
+     "ref_keys": [
+      "class_steel",
+      "classification"
+     ]
+    },
+    "class_top_flange": {
+     "title": "Top flange outstand (compression)",
+     "ref_keys": [
+      "class_steel",
+      "classification"
+     ]
+    },
+    "class_top_flange_composite": {
+     "title": "Top flange outstand, composite stage",
+     "ref_keys": [
+      "class_composite_flange",
+      "connector_spacing"
+     ]
+    },
+    "class_web": {
+     "title": "Web (neutral axis at mid-depth)",
+     "ref_keys": [
+      "class_steel",
+      "classification"
+     ]
+    },
+    "class_web_revised": {
+     "title": "Web with effective depth",
+     "ref_keys": [
+      "classification",
+      "slender_web"
+     ]
+    },
+    "effective_web": {
+     "title": "Effective web of slender section",
+     "ref_keys": [
+      "slender_web",
+      "web_revision"
+     ]
+    }
+   }
+  },
+  "uls_flexure": {
+   "ref_keys": [
+    "bending_steel",
+    "high_shear_steel",
+    "lateral_buckling",
+    "ltb_length",
+    "ltb_mcr",
+    "ltb_strength",
+    "partial_factors",
+    "plastic_moment",
+    "semi_compact_mp",
+    "shear_bending"
+   ],
+   "records": {
+    "flex_construction": {
+     "title": "Construction stage moment, Construction (Construction)",
+     "ref_keys": [
+      "bending_steel",
+      "high_shear_steel",
+      "ltb_strength"
+     ]
+    },
+    "flex_seismic": {
+     "title": "Sagging moment, Seismic (Seismic envelope)",
+     "ref_keys": [
+      "plastic_moment",
+      "shear_bending"
+     ]
+    },
+    "flex_uls": {
+     "title": "Sagging moment, ULS (ULS envelope)",
+     "ref_keys": [
+      "plastic_moment",
+      "shear_bending"
+     ]
+    },
+    "ltb_mcr": {
+     "title": "Elastic critical moment Mcr",
+     "ref_keys": [
+      "ltb_length",
+      "ltb_mcr"
+     ]
+    },
+    "ltb_md": {
+     "title": "Bending strength with lateral torsional buckling",
+     "ref_keys": [
+      "lateral_buckling",
+      "ltb_strength"
+     ]
+    },
+    "plastic_mp": {
+     "title": "Plastic moment of resistance, composite section",
+     "ref_keys": [
+      "partial_factors",
+      "plastic_moment",
+      "semi_compact_mp"
+     ]
+    },
+    "steel_md": {
+     "title": "Design bending strength, steel section (construction)",
+     "ref_keys": [
+      "bending_steel"
+     ]
+    }
+   }
+  },
+  "uls_shear": {
+   "ref_keys": [
+    "end_panel",
+    "shear_area",
+    "shear_steel",
+    "vertical_shear"
+   ],
+   "records": {
+    "shear_buckling": {
+     "title": "Shear buckling, simple post-critical method",
+     "ref_keys": [
+      "shear_steel",
+      "vertical_shear"
+     ]
+    },
+    "shear_construction": {
+     "title": "Vertical shear, Construction (Construction)",
+     "ref_keys": [
+      "vertical_shear"
+     ]
+    },
+    "shear_end_panel": {
+     "title": "End panel anchorage",
+     "ref_keys": [
+      "end_panel"
+     ]
+    },
+    "shear_plastic": {
+     "title": "Plastic shear resistance",
+     "ref_keys": [
+      "shear_area",
+      "shear_steel",
+      "vertical_shear"
+     ]
+    },
+    "shear_seismic": {
+     "title": "Vertical shear, Seismic (Seismic envelope)",
+     "ref_keys": [
+      "vertical_shear"
+     ]
+    },
+    "shear_tension_field": {
+     "title": "Shear buckling, tension field method",
+     "ref_keys": [
+      "shear_steel",
+      "vertical_shear"
+     ]
+    },
+    "shear_uls": {
+     "title": "Vertical shear, ULS (ULS envelope)",
+     "ref_keys": [
+      "vertical_shear"
+     ]
+    },
+    "shear_vd": {
+     "title": "Design shear strength Vd",
+     "ref_keys": [
+      "vertical_shear"
+     ]
+    }
+   }
+  },
+  "sls": {
+   "ref_keys": [
+    "conc_stress",
+    "deflection",
+    "shrinkage",
+    "sls_stages",
+    "sls_stress"
+   ],
+   "records": {
+    "defl_ll": {
+     "title": "Deflection under live load and impact",
+     "ref_keys": [
+      "deflection"
+     ]
+    },
+    "defl_stages": {
+     "title": "Deflection by stage",
+     "ref_keys": [
+      "deflection",
+      "sls_stages"
+     ]
+    },
+    "defl_total": {
+     "title": "Total deflection",
+     "ref_keys": [
+      "deflection"
+     ]
+    },
+    "sls_combined": {
+     "title": "Combined bending and shear stress",
+     "ref_keys": [
+      "sls_stress"
+     ]
+    },
+    "sls_concrete": {
+     "title": "Compressive stress in the deck slab",
+     "ref_keys": [
+      "conc_stress"
+     ]
+    },
+    "sls_girder_bot": {
+     "title": "Bending stress, bottom of steel girder",
+     "ref_keys": [
+      "sls_stress"
+     ]
+    },
+    "sls_girder_top": {
+     "title": "Bending stress, top of steel girder",
+     "ref_keys": [
+      "sls_stress"
+     ]
+    },
+    "sls_shear": {
+     "title": "Shear stress in the web",
+     "ref_keys": [
+      "sls_stress"
+     ]
+    },
+    "sls_shrinkage": {
+     "title": "Differential shrinkage",
+     "ref_keys": [
+      "shrinkage",
+      "sls_stages"
+     ]
+    },
+    "sls_stage": {
+     "title": "Stresses by stage, Rare (DL + SIDL + LL)",
+     "ref_keys": [
+      "sls_stages"
+     ]
+    }
+   }
+  },
+  "fatigue": {
+   "ref_keys": [
+    "fatigue_limits",
+    "fatigue_strength",
+    "low_fatigue",
+    "sls_stages"
+   ],
+   "records": {
+    "fat_exempt": {
+     "title": "Low fatigue: is assessment required?",
+     "ref_keys": [
+      "low_fatigue"
+     ]
+    },
+    "fat_limit": {
+     "title": "Normal stress range limit",
+     "ref_keys": [
+      "fatigue_limits"
+     ]
+    },
+    "fat_limit_shear": {
+     "title": "Shear stress range limit",
+     "ref_keys": [
+      "fatigue_limits"
+     ]
+    },
+    "fat_normal": {
+     "title": "Fatigue, normal stress range in the bottom flange",
+     "ref_keys": [
+      "fatigue_limits",
+      "fatigue_strength"
+     ]
+    },
+    "fat_range": {
+     "title": "Fatigue stress range, bottom flange",
+     "ref_keys": [
+      "low_fatigue",
+      "sls_stages"
+     ]
+    },
+    "fat_shear": {
+     "title": "Fatigue, shear stress range in the web",
+     "ref_keys": [
+      "fatigue_limits",
+      "fatigue_strength"
+     ]
+    }
+   }
+  },
+  "shear_studs": {
+   "ref_keys": [
+    "class_composite_flange",
+    "connector_detailing",
+    "connector_fatigue",
+    "connector_full",
+    "connector_sls",
+    "connector_spacing",
+    "connector_static",
+    "connector_uls",
+    "transverse_reinf",
+    "transverse_shear"
+   ],
+   "records": {
+    "conn_dia": {
+     "title": "Stud diameter against flange thickness",
+     "ref_keys": [
+      "connector_detailing"
+     ]
+    },
+    "conn_edge_max": {
+     "title": "Edge distance for flange restraint",
+     "ref_keys": [
+      "class_composite_flange",
+      "connector_spacing"
+     ]
+    },
+    "conn_edge_min": {
+     "title": "Clear edge distance, flange edge to stud",
+     "ref_keys": [
+      "connector_detailing"
+     ]
+    },
+    "conn_hmin": {
+     "title": "Stud height",
+     "ref_keys": [
+      "connector_detailing"
+     ]
+    },
+    "conn_max": {
+     "title": "Maximum spacing",
+     "ref_keys": [
+      "connector_spacing"
+     ]
+    },
+    "conn_min": {
+     "title": "Minimum spacing",
+     "ref_keys": [
+      "connector_spacing"
+     ]
+    },
+    "conn_qu": {
+     "title": "Ultimate static strength of one stud, Qu",
+     "ref_keys": [
+      "connector_static"
+     ]
+    },
+    "conn_sl1": {
+     "title": "Spacing for ultimate longitudinal shear SL1, ULS (ULS envelope)",
+     "ref_keys": [
+      "connector_uls"
+     ]
+    },
+    "conn_sl2": {
+     "title": "Spacing for full shear connection SL2",
+     "ref_keys": [
+      "connector_full"
+     ]
+    },
+    "conn_spacing": {
+     "title": "Connector spacing provided",
+     "ref_keys": [
+      "connector_full",
+      "connector_sls",
+      "connector_uls"
+     ]
+    },
+    "conn_sr": {
+     "title": "Spacing for fatigue SR",
+     "ref_keys": [
+      "connector_fatigue",
+      "connector_sls"
+     ]
+    },
+    "conn_trans_0": {
+     "title": "Transverse shear, plane a-a, through the slab",
+     "ref_keys": [
+      "transverse_shear"
+     ]
+    },
+    "conn_trans_1": {
+     "title": "Transverse shear, plane b-b, around the studs",
+     "ref_keys": [
+      "transverse_shear"
+     ]
+    },
+    "conn_trans_min": {
+     "title": "Minimum transverse reinforcement",
+     "ref_keys": [
+      "transverse_reinf",
+      "transverse_shear"
+     ]
+    }
+   }
+  },
+  "stiffeners": {
+   "ref_keys": [
+    "bearing_design",
+    "bearing_stiffener",
+    "compression",
+    "eff_length_stiff",
+    "fillet_weld",
+    "int_stiff_buckling",
+    "int_stiffener",
+    "ltb_length",
+    "stiff_connection",
+    "stiff_outstand",
+    "stiff_spacing",
+    "torsional_stiffener",
+    "web_crippling",
+    "web_thk_flange",
+    "web_thk_service"
+   ],
+   "records": {
+    "brg_bearing": {
+     "title": "Bearing strength of stiffeners",
+     "ref_keys": [
+      "bearing_design",
+      "bearing_stiffener"
+     ]
+    },
+    "brg_buckling": {
+     "title": "Buckling of bearing stiffeners",
+     "ref_keys": [
+      "bearing_stiffener",
+      "compression",
+      "eff_length_stiff"
+     ]
+    },
+    "brg_outstand": {
+     "title": "Bearing stiffener outstand",
+     "ref_keys": [
+      "stiff_outstand"
+     ]
+    },
+    "brg_torsion": {
+     "title": "Torsional restraint at the support",
+     "ref_keys": [
+      "ltb_length",
+      "torsional_stiffener"
+     ]
+    },
+    "brg_web": {
+     "title": "Local capacity of the web at the support",
+     "ref_keys": [
+      "web_crippling"
+     ]
+    },
+    "stiff_int_buckling": {
+     "title": "Buckling of intermediate stiffener",
+     "ref_keys": [
+      "compression",
+      "eff_length_stiff",
+      "int_stiff_buckling"
+     ]
+    },
+    "stiff_int_is": {
+     "title": "Minimum stiffness of intermediate stiffeners",
+     "ref_keys": [
+      "int_stiffener"
+     ]
+    },
+    "stiff_int_outstand": {
+     "title": "Intermediate stiffener outstand",
+     "ref_keys": [
+      "stiff_outstand"
+     ]
+    },
+    "stiff_int_weld": {
+     "title": "Weld of intermediate stiffener to web",
+     "ref_keys": [
+      "fillet_weld",
+      "stiff_connection"
+     ]
+    },
+    "web_thk_flange": {
+     "title": "Web thickness, compression flange buckling",
+     "ref_keys": [
+      "web_thk_flange"
+     ]
+    },
+    "web_thk_service": {
+     "title": "Web thickness, serviceability",
+     "ref_keys": [
+      "stiff_spacing",
+      "web_thk_service"
+     ]
+    }
+   }
+  },
+  "welds": {
+   "ref_keys": [
+    "fillet_weld",
+    "weld_shear_flow",
+    "weld_size",
+    "weld_strength"
+   ],
+   "records": {
+    "weld_bot": {
+     "title": "Fillet weld, web to bottom flange, ULS (ULS envelope)",
+     "ref_keys": [
+      "fillet_weld",
+      "weld_shear_flow",
+      "weld_strength"
+     ]
+    },
+    "weld_bot_min": {
+     "title": "Minimum fillet size, web to bottom flange",
+     "ref_keys": [
+      "weld_size"
+     ]
+    },
+    "weld_top": {
+     "title": "Fillet weld, web to top flange, ULS (ULS envelope)",
+     "ref_keys": [
+      "fillet_weld",
+      "weld_shear_flow",
+      "weld_strength"
+     ]
+    },
+    "weld_top_min": {
+     "title": "Minimum fillet size, web to top flange",
+     "ref_keys": [
+      "weld_size"
+     ]
+    }
+   }
+  },
+  "splice": {
+   "ref_keys": [
+    "bolt_area",
+    "bolt_bearing",
+    "bolt_edge",
+    "bolt_factors",
+    "bolt_holes",
+    "bolt_pitch",
+    "bolt_shear",
+    "flange_splice",
+    "hsfg",
+    "hsfg_slip",
+    "large_grip",
+    "long_joint",
+    "sls_stages",
+    "splice_flange_509",
+    "web_splice"
+   ],
+   "records": {
+    "sp_bottom_area": {
+     "title": "Bottom flange: area of cover plates",
+     "ref_keys": [
+      "flange_splice",
+      "splice_flange_509"
+     ]
+    },
+    "sp_bottom_con": {
+     "title": "Bottom flange bolts, construction stage, bare steel (Construction)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "flange_splice",
+      "hsfg"
+     ]
+    },
+    "sp_bottom_edge_max": {
+     "title": "Bottom flange: maximum edge distance",
+     "ref_keys": [
+      "bolt_edge"
+     ]
+    },
+    "sp_bottom_edge_min": {
+     "title": "Bottom flange: minimum edge distance",
+     "ref_keys": [
+      "bolt_edge",
+      "bolt_holes"
+     ]
+    },
+    "sp_bottom_pitch_max": {
+     "title": "Bottom flange: maximum pitch",
+     "ref_keys": [
+      "bolt_pitch"
+     ]
+    },
+    "sp_bottom_pitch_min": {
+     "title": "Bottom flange: minimum pitch",
+     "ref_keys": [
+      "bolt_pitch"
+     ]
+    },
+    "sp_bottom_plates": {
+     "title": "Bottom flange: cover plate sizes from the bolt layout",
+     "ref_keys": [
+      "flange_splice"
+     ]
+    },
+    "sp_bottom_slip": {
+     "title": "Bottom flange: slip resistance per bolt (SLS)",
+     "ref_keys": [
+      "bolt_factors",
+      "hsfg",
+      "hsfg_slip"
+     ]
+    },
+    "sp_bottom_sls": {
+     "title": "Bottom flange bolts, service (rare), no slip (DL + SIDL + LL)",
+     "ref_keys": [
+      "hsfg",
+      "hsfg_slip",
+      "sls_stages"
+     ]
+    },
+    "sp_bottom_uls": {
+     "title": "Bottom flange bolts, ULS (ULS envelope)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "flange_splice",
+      "hsfg"
+     ]
+    },
+    "sp_bottom_value": {
+     "title": "Bottom flange: bolt value after slip (ULS)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "hsfg",
+      "large_grip",
+      "long_joint"
+     ]
+    },
+    "sp_set": {
+     "title": "Splice details used: set 1 (Splice I in Check inputs)",
+     "ref_keys": [
+      "bolt_area"
+     ]
+    },
+    "sp_top_area": {
+     "title": "Top flange: area of cover plates",
+     "ref_keys": [
+      "flange_splice",
+      "splice_flange_509"
+     ]
+    },
+    "sp_top_con": {
+     "title": "Top flange bolts, construction stage, bare steel (Construction)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "flange_splice",
+      "hsfg"
+     ]
+    },
+    "sp_top_edge_max": {
+     "title": "Top flange: maximum edge distance",
+     "ref_keys": [
+      "bolt_edge"
+     ]
+    },
+    "sp_top_edge_min": {
+     "title": "Top flange: minimum edge distance",
+     "ref_keys": [
+      "bolt_edge",
+      "bolt_holes"
+     ]
+    },
+    "sp_top_pitch_max": {
+     "title": "Top flange: maximum pitch",
+     "ref_keys": [
+      "bolt_pitch"
+     ]
+    },
+    "sp_top_pitch_min": {
+     "title": "Top flange: minimum pitch",
+     "ref_keys": [
+      "bolt_pitch"
+     ]
+    },
+    "sp_top_plates": {
+     "title": "Top flange: cover plate sizes from the bolt layout",
+     "ref_keys": [
+      "flange_splice"
+     ]
+    },
+    "sp_top_slip": {
+     "title": "Top flange: slip resistance per bolt (SLS)",
+     "ref_keys": [
+      "bolt_factors",
+      "hsfg",
+      "hsfg_slip"
+     ]
+    },
+    "sp_top_sls": {
+     "title": "Top flange bolts, service (rare), no slip (DL + SIDL + LL)",
+     "ref_keys": [
+      "hsfg",
+      "hsfg_slip",
+      "sls_stages"
+     ]
+    },
+    "sp_top_uls": {
+     "title": "Top flange bolts, ULS (ULS envelope)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "flange_splice",
+      "hsfg"
+     ]
+    },
+    "sp_top_value": {
+     "title": "Top flange: bolt value after slip (ULS)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "hsfg",
+      "large_grip",
+      "long_joint"
+     ]
+    },
+    "sp_web_area": {
+     "title": "Web: area of splice plates",
+     "ref_keys": [
+      "splice_flange_509",
+      "web_splice"
+     ]
+    },
+    "sp_web_con": {
+     "title": "Web bolts, construction stage, bare steel (Construction)",
+     "ref_keys": [
+      "hsfg",
+      "hsfg_slip",
+      "web_splice"
+     ]
+    },
+    "sp_web_depth": {
+     "title": "Web: splice plate depth fits the web",
+     "ref_keys": [
+      "web_splice"
+     ]
+    },
+    "sp_web_edge_max": {
+     "title": "Web: maximum edge distance",
+     "ref_keys": [
+      "bolt_edge"
+     ]
+    },
+    "sp_web_edge_min": {
+     "title": "Web: minimum edge distance",
+     "ref_keys": [
+      "bolt_edge",
+      "bolt_holes"
+     ]
+    },
+    "sp_web_pitch_max": {
+     "title": "Web: maximum pitch",
+     "ref_keys": [
+      "bolt_pitch"
+     ]
+    },
+    "sp_web_pitch_min": {
+     "title": "Web: minimum pitch",
+     "ref_keys": [
+      "bolt_pitch"
+     ]
+    },
+    "sp_web_slip": {
+     "title": "Web: slip resistance per bolt (SLS)",
+     "ref_keys": [
+      "bolt_factors",
+      "hsfg",
+      "hsfg_slip"
+     ]
+    },
+    "sp_web_sls": {
+     "title": "Web bolts, service (rare), no slip (DL + SIDL + LL)",
+     "ref_keys": [
+      "hsfg",
+      "hsfg_slip",
+      "web_splice"
+     ]
+    },
+    "sp_web_uls": {
+     "title": "Web bolts, ULS (ULS envelope)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "hsfg",
+      "web_splice"
+     ]
+    },
+    "sp_web_value": {
+     "title": "Web: bolt value after slip (ULS)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear",
+      "hsfg",
+      "large_grip",
+      "long_joint"
+     ]
+    }
+   }
+  },
+  "tension_flange": {
+   "ref_keys": [
+    "bending_steel",
+    "high_shear_steel",
+    "holes_tension",
+    "lateral_buckling",
+    "ltb_length",
+    "ltb_mcr",
+    "ltb_strength",
+    "partial_factors",
+    "plastic_moment",
+    "semi_compact_mp",
+    "shear_bending"
+   ],
+   "records": {
+    "tf_flex_construction": {
+     "title": "Net flange: Construction stage moment, Construction (Construction)",
+     "ref_keys": [
+      "bending_steel",
+      "high_shear_steel",
+      "ltb_strength"
+     ]
+    },
+    "tf_flex_seismic": {
+     "title": "Net flange: Sagging moment, Seismic (Seismic envelope)",
+     "ref_keys": [
+      "plastic_moment",
+      "shear_bending"
+     ]
+    },
+    "tf_flex_uls": {
+     "title": "Net flange: Sagging moment, ULS (ULS envelope)",
+     "ref_keys": [
+      "plastic_moment",
+      "shear_bending"
+     ]
+    },
+    "tf_ltb_mcr": {
+     "title": "Net flange: Elastic critical moment Mcr",
+     "ref_keys": [
+      "ltb_length",
+      "ltb_mcr"
+     ]
+    },
+    "tf_ltb_md": {
+     "title": "Net flange: Bending strength with lateral torsional buckling",
+     "ref_keys": [
+      "lateral_buckling",
+      "ltb_strength"
+     ]
+    },
+    "tf_plastic_mp": {
+     "title": "Net flange: Plastic moment of resistance, composite section",
+     "ref_keys": [
+      "partial_factors",
+      "plastic_moment",
+      "semi_compact_mp"
+     ]
+    },
+    "tf_ratio": {
+     "title": "Holes in the tension (bottom) flange at the splice",
+     "ref_keys": [
+      "holes_tension"
+     ]
+    },
+    "tf_section": {
+     "title": "Effective bottom flange width at the splice",
+     "ref_keys": [
+      "holes_tension"
+     ]
+    },
+    "tf_steel_md": {
+     "title": "Net flange: Design bending strength, steel section (construction)",
+     "ref_keys": [
+      "bending_steel"
+     ]
+    }
+   }
+  },
+  "cross_girder": {
+   "ref_keys": [
+    "bearing_design",
+    "bearing_stiffener",
+    "bending_steel",
+    "class_steel",
+    "compression",
+    "eff_length_stiff",
+    "high_shear_steel",
+    "int_stiffener",
+    "load_factors",
+    "ltb_mcr",
+    "ltb_strength",
+    "shear_area",
+    "shear_steel",
+    "slender_web",
+    "stiff_outstand",
+    "web_crippling"
+   ],
+   "records": {
+    "cg_eff_flange": {
+     "title": "Effective flange width (slender outstand)",
+     "ref_keys": [
+      "class_steel",
+      "slender_web"
+     ]
+    },
+    "cg_js_bearing": {
+     "title": "Bearing strength of jacking stiffeners",
+     "ref_keys": [
+      "bearing_design",
+      "bearing_stiffener"
+     ]
+    },
+    "cg_js_buckling": {
+     "title": "Buckling of jacking stiffeners",
+     "ref_keys": [
+      "bearing_stiffener",
+      "compression",
+      "eff_length_stiff"
+     ]
+    },
+    "cg_js_is": {
+     "title": "Minimum stiffness of jacking stiffeners",
+     "ref_keys": [
+      "int_stiffener"
+     ]
+    },
+    "cg_js_outstand": {
+     "title": "Jacking stiffener outstand",
+     "ref_keys": [
+      "stiff_outstand"
+     ]
+    },
+    "cg_js_web": {
+     "title": "Local capacity of the cross girder web over the jack",
+     "ref_keys": [
+      "web_crippling"
+     ]
+    },
+    "cg_m_jack": {
+     "title": "Bending, jacking",
+     "ref_keys": [
+      "bending_steel",
+      "high_shear_steel",
+      "ltb_strength"
+     ]
+    },
+    "cg_m_svc": {
+     "title": "Bending, in service",
+     "ref_keys": [
+      "bending_steel",
+      "high_shear_steel",
+      "ltb_strength"
+     ]
+    },
+    "cg_md": {
+     "title": "Design bending strength with lateral torsional buckling",
+     "ref_keys": [
+      "bending_steel",
+      "ltb_mcr",
+      "ltb_strength"
+     ]
+    },
+    "cg_section": {
+     "title": "End cross girder section",
+     "ref_keys": [
+      "class_steel"
+     ]
+    },
+    "cg_v_jack": {
+     "title": "Shear, jacking",
+     "ref_keys": [
+      "load_factors",
+      "shear_steel"
+     ]
+    },
+    "cg_v_svc": {
+     "title": "Shear, in service",
+     "ref_keys": [
+      "load_factors",
+      "shear_steel"
+     ]
+    },
+    "cg_vd": {
+     "title": "Design shear strength of the end cross girder",
+     "ref_keys": [
+      "shear_area",
+      "shear_steel"
+     ]
+    }
+   }
+  },
+  "bracing": {
+   "ref_keys": [
+    "bolt_bearing",
+    "bolt_shear",
+    "compression_design",
+    "geometry",
+    "lateral_bracing",
+    "load_factors",
+    "restraint_force",
+    "slenderness",
+    "tension_rupture",
+    "tension_yield",
+    "wind_load"
+   ],
+   "records": {
+    "br_diag_bolts": {
+     "title": "Diagonal: end bolts (bearing type)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear"
+     ]
+    },
+    "br_diag_comp": {
+     "title": "Diagonal: compression (buckling)",
+     "ref_keys": [
+      "compression_design",
+      "slenderness"
+     ]
+    },
+    "br_diag_force": {
+     "title": "Force in each diagonal",
+     "ref_keys": [
+      "geometry"
+     ]
+    },
+    "br_diag_gusset": {
+     "title": "Diagonal: gusset plate",
+     "ref_keys": [
+      "tension_rupture",
+      "tension_yield"
+     ]
+    },
+    "br_diag_ten_r": {
+     "title": "Diagonal: tension, rupture of net section",
+     "ref_keys": [
+      "tension_rupture"
+     ]
+    },
+    "br_diag_ten_y": {
+     "title": "Diagonal: tension, yielding of gross section",
+     "ref_keys": [
+      "tension_yield"
+     ]
+    },
+    "br_forces": {
+     "title": "Lateral force on each cross frame",
+     "ref_keys": [
+      "lateral_bracing",
+      "load_factors",
+      "restraint_force",
+      "wind_load"
+     ]
+    },
+    "br_gs_bolts": {
+     "title": "Gusset to connection stiffener: bolts (single shear)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear"
+     ]
+    },
+    "br_top_bolts": {
+     "title": "Top lateral member: end bolts (bearing type)",
+     "ref_keys": [
+      "bolt_bearing",
+      "bolt_shear"
+     ]
+    },
+    "br_top_comp": {
+     "title": "Top lateral member: compression (buckling)",
+     "ref_keys": [
+      "compression_design",
+      "slenderness"
+     ]
+    },
+    "br_top_gusset": {
+     "title": "Top lateral member: gusset plate",
+     "ref_keys": [
+      "tension_rupture",
+      "tension_yield"
+     ]
+    },
+    "br_top_ten_r": {
+     "title": "Top lateral member: tension, rupture of net section",
+     "ref_keys": [
+      "tension_rupture"
+     ]
+    },
+    "br_top_ten_y": {
+     "title": "Top lateral member: tension, yielding of gross section",
+     "ref_keys": [
+      "tension_yield"
+     ]
+    },
+    "br_type": {
+     "title": "Cross-frame type and connection",
+     "ref_keys": [
+      "lateral_bracing"
+     ]
+    }
+   }
+  },
+  "seismic_stopper": {
+   "ref_keys": [
+    "bending_steel",
+    "fillet_weld",
+    "high_shear_steel",
+    "load_factors",
+    "seismic_coeff",
+    "seismic_restrainer",
+    "shear_area",
+    "shear_steel",
+    "weld_combined"
+   ],
+   "records": {
+    "st_force": {
+     "title": "Seismic force on the span",
+     "ref_keys": [
+      "seismic_coeff",
+      "seismic_restrainer"
+     ]
+    },
+    "st_long_m": {
+     "title": "Longitudinal stopper: bending at the base",
+     "ref_keys": [
+      "bending_steel",
+      "high_shear_steel"
+     ]
+    },
+    "st_long_v": {
+     "title": "Longitudinal stopper: shear",
+     "ref_keys": [
+      "load_factors",
+      "seismic_coeff",
+      "shear_area",
+      "shear_steel"
+     ]
+    },
+    "st_long_weld": {
+     "title": "Longitudinal stopper: fillet weld to the girder",
+     "ref_keys": [
+      "fillet_weld",
+      "weld_combined"
+     ]
+    },
+    "st_trans_m": {
+     "title": "Transverse stopper: bending at the base",
+     "ref_keys": [
+      "bending_steel",
+      "high_shear_steel"
+     ]
+    },
+    "st_trans_v": {
+     "title": "Transverse stopper: shear",
+     "ref_keys": [
+      "load_factors",
+      "seismic_coeff",
+      "shear_area",
+      "shear_steel"
+     ]
+    },
+    "st_trans_weld": {
+     "title": "Transverse stopper: fillet weld to the girder",
+     "ref_keys": [
+      "fillet_weld",
+      "weld_combined"
+     ]
+    }
+   }
+  },
+  "design_data": {
+   "ref_keys": [
+    "concrete",
+    "eff_width",
+    "fillet_weld",
+    "geometry",
+    "modular_ratio",
+    "steel"
+   ],
+   "records": {}
+  },
+  "forces": {
+   "ref_keys": [
+    "composite_section",
+    "modular_ratio"
+   ],
+   "records": {}
+  }
+ }
+}

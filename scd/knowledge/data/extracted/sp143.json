@@ -1,0 +1,3280 @@
+{
+ "code": "IRC:SP:143-2024",
+ "source": "Steel Bridge Book Bank/IRC SP 143 2024.pdf",
+ "generated_by": "tools/knowledge/extract.py",
+ "nodes": [
+  {
+   "id": "SP143:1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "1",
+   "title": "Introduction",
+   "pdf_page": 9,
+   "page": null,
+   "excerpt": "1. INTRODUCTION",
+   "cites": []
+  },
+  {
+   "id": "SP143:1.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "1.1",
+   "title": "Steel-concrete composite box girders offer advantageous structural solution over other",
+   "pdf_page": 9,
+   "page": null,
+   "untitled": true,
+   "parent": "SP143:1",
+   "excerpt": "1.1. Steel-concrete composite box girders offer advantageous structural solution over other superstructure types in terms of span range and torsional stiffness. It is often economical in span ranges encountered in flyove…",
+   "cites": []
+  },
+  {
+   "id": "SP143:1.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "1.2",
+   "title": "Accordingly, the Steel and Composite Structure Committee (B-5) undertook the preparation",
+   "pdf_page": 9,
+   "page": null,
+   "untitled": true,
+   "parent": "SP143:1",
+   "excerpt": "1.2. Accordingly, the Steel and Composite Structure Committee (B-5) undertook the preparation of draft Guidelines on Steel Concrete Composite Box Girder Superstructure for Road Bridges during the year 2015-2017 which car…",
+   "cites": []
+  },
+  {
+   "id": "SP143:2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "2",
+   "title": "Scope",
+   "pdf_page": 11,
+   "page": null,
+   "excerpt": "2. SCOPE This document provides the guideline for design of rectangular or trapezoidal, closed or open (tub), simply supported or continuous, straight or curved steel concrete composite box girder superstructures. The su…",
+   "cites": [
+    {
+     "kind": "annex",
+     "number": "III",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "3.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 3.1",
+   "title": "Cross Sectional Arrangements",
+   "pdf_page": 13,
+   "page": "5",
+   "parent": "SP143:2",
+   "excerpt": "Fig. 3.2 shows the typical components of two single cell steel concrete box girder showing the individual components that are required to be designed and detailed. , lz, ~, Reinforced g j . Lo r acin g Concrete ie p B In…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "3.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 3.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 3.2",
+   "title": "Components of Box Girder Superstructure",
+   "pdf_page": 13,
+   "page": "5",
+   "excerpt": "5 IRC:SP: 143-2024 and bottom flanges. Although Box girder cross section consists of two webs, connecting top r top flange, webs normal to the the webs are inclined to form a trapezoidal section with large , often stiffe…",
+   "cites": []
+  },
+  {
+   "id": "SP143:3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "3",
+   "title": "Salient Features of Steel Concrete Composite Box Girder Superstructure",
+   "pdf_page": 14,
+   "page": null,
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "3.1",
+   "title": "Behaviour of Box Girder Superstructure",
+   "pdf_page": 14,
+   "page": null,
+   "excerpt": "3.1 Behaviour of Box Girder Superstructure In I-beam girders, global analysis determines the bending moments and shears in the main beams due to the applied loading. However, when box girders are used, additional effects…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "3.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ],
+   "parent": "SP143:3"
+  },
+  {
+   "id": "SP143:Fig. 3.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 3.3",
+   "title": "Structural Behavior of a Box Girder",
+   "pdf_page": 15,
+   "page": null,
+   "parent": "SP143:3.1",
+   "excerpt": "IRC:SP: 143-2024",
+   "cites": []
+  },
+  {
+   "id": "SP143:4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4",
+   "title": "Dimensioning Guidelines",
+   "pdf_page": 16,
+   "page": null,
+   "excerpt": "4. DIMENSIONING GUIDELINES design, detailing | and Appropriate care taken during preliminary design stage, considering detailing construction issues, would result in an economical superstructure with ease of design, and …",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.1",
+   "title": "Span to Depth Ratio",
+   "pdf_page": 16,
+   "page": null,
+   "parent": "SP143:4",
+   "excerpt": "4.1 Span to Depth Ratio For road bridges, the span-to-depth ratio for the composite box girder bridges will normally be around 25 for girders in simply supported spans and around 35 in continuous span girders. It is poss…",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.2",
+   "title": "Minimum Width and Spacing",
+   "pdf_page": 16,
+   "page": null,
+   "parent": "SP143:4",
+   "excerpt": "4.2 Minimum Width and Spacing The width of the bottom flange in each girder is dictated by the overall roadway width, number of girders and viability of transportation of fabricated pieces. A minimum width of 1.2 m is us…",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.3",
+   "title": "Bottom Flange",
+   "pdf_page": 16,
+   "page": null,
+   "parent": "SP143:4",
+   "excerpt": "4.3 Bottom Flange In continuous box girders, the bottom flange undergoes highest compressive stress due to flexure at supports. In case of wide bottom flange subjected to compression, longitudinal stiffeners may also be …",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.4",
+   "title": "Webs",
+   "pdf_page": 17,
+   "page": null,
+   "parent": "SP143:4",
+   "excerpt": "4.4 Webs Straight box girder bridges experience torsion due to unsymmetrical load and skew spans, whereas horizontally curved box girders experience torsion even under symme tric loading. The webs in box girders experien…",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.5",
+   "title": "Steel Top Flanges",
+   "pdf_page": 17,
+   "page": null,
+   "parent": "SP143:4",
+   "excerpt": "4.5 Steel Top Flanges The steel top flange of the box-girder provides connection to reinforced concrete deck through shear studs, to mobilise composite girder action. The top flange is primarily designed to carry longitu…",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.6",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.6",
+   "title": "Internal Intermediate Diaphragms",
+   "pdf_page": 17,
+   "page": null,
+   "parent": "SP143:4",
+   "excerpt": "4.6 Internal Intermediate Diaphragms ’s Torsional flow Torsion of the box section that do not act in the same pattern as the St Venant 3 (c). The internal intermediate IRC:SP:143-2024 distortions and minimize associated …",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.7",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.7",
+   "title": "External Intermediate Diaphragms",
+   "pdf_page": 18,
+   "page": "10",
+   "parent": "SP143:4",
+   "excerpt": "4.7 External Intermediate Diaphragms The external intermediate diaphragms are provided to tie the box girders together to minimize differential deformations. Such differential deformation, in the absence of the intermedi…",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.8",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.8",
+   "title": "Internal Diaphragms at Supports",
+   "pdf_page": 18,
+   "page": "10",
+   "parent": "SP143:4",
+   "excerpt": "4.8 Internal Diaphragms at Supports Internal diaphragms at piers and end supports are generally full depth plate girder sections with access hole in the web. These diaphragms may be supported by one or two bearings. Two …",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.9",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.9",
+   "title": "External Diaphragms at Supports",
+   "pdf_page": 19,
+   "page": "11",
+   "parent": "SP143:4",
+   "excerpt": "4.9 External Diaphragms at Supports In case double bearings are used and the individual girders are prope rly anchored to adequately carry the torsional reaction, external diaphragms at supports connecting adjacent box g…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "4.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 4.1",
+   "title": "External End Diaphragm Forces",
+   "pdf_page": 19,
+   "page": "11",
+   "parent": "SP143:4.9",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:4.10",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "4.10",
+   "title": "Top Flange Lateral Bracing",
+   "pdf_page": 19,
+   "page": "11",
+   "parent": "SP143:4",
+   "excerpt": "4.10 Top Flange Lateral Bracing Until the top concrete slab hardens, the tub type box girder behaves as an open section with poor torsional stiffness and laterally unsupported top flange under compression... In order to …",
+   "cites": []
+  },
+  {
+   "id": "SP143:5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5",
+   "title": "Methods of Analysis",
+   "pdf_page": 20,
+   "page": "12",
+   "excerpt": "5. METHODS OF ANALYSIS applied should be The box girder is essentially a thin-walled structure and analysis procedure longitudinal able to estimate the effects of torsion and distortion besides the effects due to ds avai…",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 5.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 5.1",
+   "title": "Simple Beam Model",
+   "pdf_page": 20,
+   "page": "12",
+   "parent": "SP143:5",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:5.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.1",
+   "title": "Simple Beam Theory",
+   "pdf_page": 20,
+   "page": "12",
+   "parent": "SP143:5",
+   "excerpt": "5.1 Simple Beam Theory The | composite| box gird7 er is modelled as a simple linear beam along the centroid of the cross section. The live load is applied as concentrated or uniformly distributed load, as desired. The ri…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "5.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:5.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.2",
+   "title": "Grillage Analysis",
+   "pdf_page": 21,
+   "page": "13",
+   "parent": "SP143:5",
+   "excerpt": "5.2 Grillage Analysis The basis of most commonly used computer models for I-beam and slab bridges is the grillage analogy. In this analogy the structure is idealized as several longitudinal and transverse beam elements i…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "5.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 5.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 5.2",
+   "title": "Grillage Model",
+   "pdf_page": 21,
+   "page": "13",
+   "parent": "SP143:5.2",
+   "excerpt": "Provided that distortional effects are not significant, composite box girders can also be analysed by this method. The box girder is modelled as a series of beam elements along its centreline. Its section properties (ben…",
+   "cites": []
+  },
+  {
+   "id": "SP143:5.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.3",
+   "title": "Finite Element Analysis (FEA)",
+   "pdf_page": 22,
+   "page": "14",
+   "parent": "SP143:5",
+   "excerpt": "5.3 Finite Element Analysis (FEA) In the finite element method, the entire structure is modelled using finite number of flat shells or solid elements corresponding to top flange, webs and bottom flange and beam elements,…",
+   "cites": []
+  },
+  {
+   "id": "SP143:5.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.4",
+   "title": "Torsion, Distortion and Warping",
+   "pdf_page": 22,
+   "page": "14",
+   "excerpt": "",
+   "cites": [],
+   "parent": "SP143:5"
+  },
+  {
+   "id": "SP143:5.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.4.1",
+   "title": "Torsion and Distortion",
+   "pdf_page": 22,
+   "page": "14",
+   "excerpt": "5.4.1 Torsion and Distortion The general case of an eccentric load applied to a box girder is in effect a combination of three components - bending, 2 torsion and dist ! ortion. As a first step, the force can be sep arat…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "5.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ],
+   "parent": "SP143:5.4"
+  },
+  {
+   "id": "SP143:Fig. 5.3(a)",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 5.3(a)",
+   "title": "Separation of an Eccentrically Applied Load into Two Components",
+   "pdf_page": 23,
+   "page": "15",
+   "parent": "SP143:5.4.1",
+   "excerpt": "O/2 Q/2 Torsion Distortion | 08 4D oB 4D OB OB 4D 4D",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 5.3(b)",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 5.3(b)",
+   "title": "Separation of Force Couple into Torsion and Distortion Components",
+   "pdf_page": 23,
+   "page": "15",
+   "excerpt": "The first two components, vertical bending loads and a torsional shear flow, are externally applied forces, and they must be resisted in turn at the supports or bearings. The third component, distortional forces, compris…",
+   "cites": []
+  },
+  {
+   "id": "SP143:5.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.4.2",
+   "title": "Torsion and Torsional Warping",
+   "pdf_page": 23,
+   "page": "15",
+   "excerpt": "5.4.2 Torsion and Torsional Warping The theoretical behaviour of a thin-walled box section subject to pure torsion is described in standard texts. For a single cell box, the torque is resisted by a shear flow which acts …",
+   "cites": [],
+   "parent": "SP143:5.4"
+  },
+  {
+   "id": "SP143:Fig. 5.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 5.4",
+   "title": "Warping of a Rectangular Box Subject to Pure Torsion",
+   "pdf_page": 23,
+   "page": "15",
+   "parent": "SP143:5.4.2",
+   "excerpt": "15 IRC:SP: 143-2024 produces warping of non-symmetric However, this pure torsion ofa thin-walled section also on, that is free to warp at its ends. cross-section. As shown in Fig. 5.4 for a rectangular box secti there is…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "5.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:5.4.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "5.4.3",
+   "title": "Distortion",
+   "pdf_page": 24,
+   "page": "16",
+   "excerpt": "5.4.3 Distortion When torsion is applied directly around the perimeter of a box section, by forces exactly equal to the shear flow in each of the sides of the box, there is no tendency for the cross section to change its…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "5.5",
+     "code": "IRC:SP:143-2024"
+    }
+   ],
+   "parent": "SP143:5.4"
+  },
+  {
+   "id": "SP143:Fig. 5.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 5.5",
+   "title": "Distortional Displacements in a Box Girder",
+   "pdf_page": 24,
+   "page": "16",
+   "parent": "SP143:5.4.3",
+   "excerpt": "et distortional behaviour depends on interaction between these two forms of bending. The aie has been demonstrated to be analogous to that of a beam on an elastic foundation ( ), and this analogy is frequently used to ev…",
+   "cites": []
+  },
+  {
+   "id": "SP143:6",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6",
+   "title": "Longitudinal Bending",
+   "pdf_page": 25,
+   "page": null,
+   "excerpt": "6. LONGITUDINAL BENDING",
+   "cites": []
+  },
+  {
+   "id": "SP143:6.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.1",
+   "title": "General",
+   "pdf_page": 25,
+   "page": null,
+   "parent": "SP143:6",
+   "excerpt": "6.1 General Longitudinal bending analysis of closed steel box composite structure or steel tub composite structure shall be checked for two stages, namely construction Stage and service stage. During construction stage R…",
+   "cites": []
+  },
+  {
+   "id": "SP143:6.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.2",
+   "title": "Effective Width Models for Global Analysis",
+   "pdf_page": 25,
+   "page": null,
+   "parent": "SP143:6",
+   "excerpt": "6.2 Effective Width Models for Global Analysis The effects of shear lag and of plate buckling on the stiffness of members and joints shall be taken into account in the global analysis. The effects of shear lag of flanges…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "503.6",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:6.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.3",
+   "title": "Effective Cross Section",
+   "pdf_page": 26,
+   "page": "18",
+   "parent": "SP143:6",
+   "excerpt": "6.3 Effective Cross Section n of the combined effect of shear In calculating longitudinal stresses, account should be take lag and plate buckling. based on the effective areas of The effective cross-sectional properties …",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "6.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "6.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "6.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "603.2.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 6.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 6.1",
+   "title": "Effective Cross Sect",
+   "pdf_page": 26,
+   "page": "18",
+   "parent": "SP143:6.3",
+   "excerpt": "ion 18 IRC:SP:143-2024 Gross cross section Effective cross section",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 6.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 6.2",
+   "title": "Class 4 Cross Sections - Axial Force",
+   "pdf_page": 27,
+   "page": null,
+   "excerpt": "Gross cross section Effective cross section",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 6.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 6.3",
+   "title": "Class 4 Cross Section - Bending Moment",
+   "pdf_page": 27,
+   "page": null,
+   "excerpt": "where, G centroid of the gross cross section, G’ centroid of the effective cross section, 1 Centroidal Axis of the gross cross section, 2 Centroidal Axis of the effective cross section 3 Ineffective zone",
+   "cites": []
+  },
+  {
+   "id": "SP143:6.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.4",
+   "title": "Effective Span",
+   "pdf_page": 27,
+   "page": null,
+   "parent": "SP143:6",
+   "excerpt": "6.4 Effective Span Refer Fig. 6(b) of IRC:22",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "6",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:6.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.5",
+   "title": "Compression Flange Buckling Requirement",
+   "pdf_page": 27,
+   "page": null,
+   "parent": "SP143:6",
+   "excerpt": "6.5 Compression Flange Buckling Requirement Refer Clause 509.6.1.2 of IRC: 24",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "509.6.1.2",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:6.6",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.6",
+   "title": "Lateral Torsional Buckling of Box Girder",
+   "pdf_page": 27,
+   "page": null,
+   "parent": "SP143:6",
+   "excerpt": "6.6 Lateral Torsional Buckling of Box Girder The value of Act for overall lateral buckling of a beam of rectangular or trapezoidal box section, uniform within the half-wavelength of buckling of the compression flange, sh…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "509.3",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "figure",
+     "number": "6.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 6.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 6.4",
+   "title": "Limiting Moment of Resistance Mr\"!",
+   "pdf_page": 29,
+   "page": "21",
+   "parent": "SP143:6.6",
+   "excerpt": "The bending resistance Mg is given by: Ma = Mr/ (Ym Ys) for compact and non-compact section where, Ym = 1.05 and yp = 1.1 The mode of buckling is of importance during construction particularly for open top sections. If t…",
+   "cites": []
+  },
+  {
+   "id": "SP143:6.7",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.7",
+   "title": "Design for Ultimate Limit State",
+   "pdf_page": 29,
+   "page": "21",
+   "parent": "SP143:6",
+   "excerpt": "6.7 Design for Ultimate Limit State For laterally supported box girders during construction, Refer Clause 509.2 & 509.2.1 of IRC:24. The moment of resistance of a composite box girder can be calculated as per the Annexur…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "509.2",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "annex",
+     "number": "I",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:6.8",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.8",
+   "title": "Design for Serviceability Limit State",
+   "pdf_page": 29,
+   "page": "21",
+   "parent": "SP143:6",
+   "excerpt": "6.8 Design for Serviceability Limit State Refer Clause 604 of IRC:22",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:6.9",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "6.9",
+   "title": "Design for Fatigue Limit State",
+   "pdf_page": 29,
+   "page": "21",
+   "parent": "SP143:6",
+   "excerpt": "6.9 Design for Fatigue Limit State Refer Clause 605 of IRC:22. 21 IRC:SP: 143-2024",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "605",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:7",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "7",
+   "title": "Shear",
+   "pdf_page": 30,
+   "page": "22",
+   "excerpt": "7, SHEAR Refer Clause 509.4 of IRC:24. 8 MEMBERS SUBJECTED TO COMBINED FORCES Refer Clause 510 of IRC:24. 9, TORSION, DISTORTION AND WARPING 9, TORSION, DISTORTION AND WARPING",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "509.4",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "510",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9",
+   "title": "Torsion, Distortion and Warping",
+   "pdf_page": 30,
+   "page": "22",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.1",
+   "title": "General",
+   "pdf_page": 30,
+   "page": "22",
+   "excerpt": "9.1 General The traditional methods for evaluating torsional and distortional actions inbox girders are described here. With FEM analysis using 2D elements, the displacements and stresses can be estimated more readily. H…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ],
+   "parent": "SP143:9"
+  },
+  {
+   "id": "SP143:9.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.2",
+   "title": "Restraint Of Torsional Warping In Box Girders",
+   "pdf_page": 30,
+   "page": "22",
+   "excerpt": "9.2 RESTRAINT OF TORSIONAL WARPING IN BOX GIRDERS",
+   "cites": [],
+   "parent": "SP143:9"
+  },
+  {
+   "id": "SP143:9.2.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.2.1",
+   "title": "General",
+   "pdf_page": 30,
+   "page": "22",
+   "parent": "SP143:9.2",
+   "excerpt": "9.2.1 General When an increment of torque, 7, is applied at a section of a box girder (other than at a free end) the resulting maximum longitudinal stress at this section due to restr aint of torsional warping, Ow, may b…",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.2.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.2.2",
+   "title": "Stresses at the Junction between the",
+   "pdf_page": 30,
+   "page": "22",
+   "parent": "SP143:9.2",
+   "excerpt": "9.2.2 Stresses at the Junction between the Bottom Flange and Web At the junc| tion betw . een the bottom flang e and a web, at the secti on where an increment of torque, 7, is applied: Orws > DT / Ir: 22 IRC:SP:143-2024 …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9.2.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.2.3",
+   "title": "Stresses at the Junction between the Top Flange and the Web",
+   "pdf_page": 31,
+   "page": "23",
+   "untitled": true,
+   "parent": "SP143:9.2",
+   "excerpt": "9.2.3 Stresses at the Junction between the Top Flange and the Web At the junction between the top flange and a web, at the section where an increment of torque T is applied: where: Bc is the Width of Flange Projection be…",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.2.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.2.4",
+   "title": "Distribution of Stresses",
+   "pdf_page": 31,
+   "page": "23",
+   "parent": "SP143:9.2",
+   "excerpt": "9.2.4 Distribution of Stresses At a distance x from the section where an increment of torque is applied: = e~(2x/BRB) Orw.x — ITw of torsional warping The distribution across the section of the longitudinal stress due to…",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 9.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 9.1",
+   "title": "Distribution of Torsional Warping Stresses",
+   "pdf_page": 32,
+   "page": "24",
+   "parent": "SP143:9.2.4",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3",
+   "title": "Restraint of Distortional Warping",
+   "pdf_page": 32,
+   "page": "24",
+   "excerpt": "9.3 Restraint of Distortional Warping",
+   "cites": [],
+   "parent": "SP143:9"
+  },
+  {
+   "id": "SP143:9.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.1",
+   "title": "General",
+   "pdf_page": 32,
+   "page": "24",
+   "parent": "SP143:9.3",
+   "excerpt": "9.3.1 General When torque is applied to a box girder other than at a cross frame or a diaphragm, the resulting longitudinal stress due to restraint of distortional warping opw may be calculated in accordance with Clause …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "9.3.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9.3.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.2",
+   "title": "Corner stresses",
+   "pdf_page": 32,
+   "page": "24",
+   "parent": "SP143:9.3",
+   "excerpt": "9.3.2 Corner stresses The distortional warping stress Opw may be calculated as follows. a) Ata junction between a flange and a web, under a uniformly distributed applied torque Tup per unit length of span: peDW ~ uae 4,5…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "9.4.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9.3.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.3",
+   "title": "Distribution of Distortional Warping Stress",
+   "pdf_page": 33,
+   "page": null,
+   "parent": "SP143:9.3",
+   "excerpt": "9.3.3 Distribution of Distortional Warping Stress to be distributed over the Stress due to restraint of distortional warping should be assumed of the flange projection beyond cross-section as shown in Fig. 9.2. In Fig. 9…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "9.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 9.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 9.2",
+   "title": "Longitudinal Stresses due to Distortional Warping",
+   "pdf_page": 34,
+   "page": "26",
+   "parent": "SP143:9.3.3",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.3.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.4",
+   "title": "Effective Diaphragm and Cross Frames",
+   "pdf_page": 34,
+   "page": "26",
+   "parent": "SP143:9.3",
+   "excerpt": "9.3.4 Effective Diaphragm and Cross Frames",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.3.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.4.1",
+   "title": "General",
+   "pdf_page": 34,
+   "page": "26",
+   "parent": "SP143:9.3.4",
+   "excerpt": "9.3.4.1 General To be effective for the purposes of this clause, a cross frame or a diaphragm should be such as to satisfy the conditions given in Clause 9.3.4.2 and Clause 9.3.4.3, where the load effects mentioned shoul…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.3.4.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "9.3.4.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9.3.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.4.2",
+   "title": "Strength",
+   "pdf_page": 34,
+   "page": "26",
+   "parent": "SP143:9.3.4",
+   "excerpt": "9.3.4.2 Strength a) A plate diaphragm should be capable of resisting a shear stress Tp given by: to = T/2BDtp where: tp is the thickness of the diaphragm plate; B is the average of the widths at the top and bottom flange…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "9.3.4.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9.3.4.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.3.4.3",
+   "title": "Stiffness",
+   "pdf_page": 35,
+   "page": null,
+   "parent": "SP143:9.3.4",
+   "excerpt": "9.3.4.3 Stiffness A cross frame or a diaphragm should have a dimensionless stiffness, S' not less than the value obtained from Table 9.1. where: ~ Giqi46ck S= —*?~' 2ApLp is for plated diaphragm; EAp6ck . = ise is for a …",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "9.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "9.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 9.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 9.3",
+   "title": "System of Diagonal Forces",
+   "pdf_page": 35,
+   "page": null,
+   "parent": "SP143:9.3.4.3",
+   "excerpt": "2/ IRC:SP:143-2024 ; Lo= V(D2 + B2), the length of the diagonal Ly is the length of the brace; , given by BD; Ap is the surface area of the plated diaphragm e; Ay is the area of the cross-section of the brac vet Seen 4BD…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "9.2.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Table 9.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "table",
+   "number": "Table 9.1",
+   "title": "Diaphragm Stiffness, S",
+   "pdf_page": 36,
+   "page": "28",
+   "excerpt": "Single Torque Uniformly distributed torque meee ae wore =) 10 10 eS)—_) | 50 100 eas 1000 100 200 200 2000 10000 2 00",
+   "cites": []
+  },
+  {
+   "id": "SP143:9.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.4",
+   "title": "Transverse Distortional Bending Stresses",
+   "pdf_page": 36,
+   "page": "28",
+   "excerpt": "9.4 Transverse Distortional Bending Stresses",
+   "cites": [],
+   "parent": "SP143:9"
+  },
+  {
+   "id": "SP143:9.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.4.1",
+   "title": "General",
+   "pdf_page": 36,
+   "page": "28",
+   "parent": "SP143:9.4",
+   "excerpt": "9.4.1 General When loads are applied to a box girder other than at a cross frame or a diaphragm, the resulting transverse bending stresses in the walls of a box should be calculated on the basis of linear elastic theory.…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "9.3.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:9.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "9.4.2",
+   "title": "Corner Stresses",
+   "pdf_page": 36,
+   "page": "28",
+   "parent": "SP143:9.4",
+   "excerpt": "9.4.2 Corner Stresses The transverse bending stress o>, may be calculated as follows. a) At a junction between a transverse stiffener on a web and a transverse stiffener or cross beam on a flange, under a uniformly distr…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "9.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 9.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 9.4",
+   "title": "Transverse Distortional Moments",
+   "pdf_page": 38,
+   "page": "30",
+   "parent": "SP143:9.4.2",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:10",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "10",
+   "title": "Shear Connectors",
+   "pdf_page": 38,
+   "page": "30",
+   "excerpt": "10.SHEAR CONNECTORS The design and detailing of Shear Connectors shall be as per Clause 606 of IRC-22",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "606",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11",
+   "title": "Diaphragms",
+   "pdf_page": 38,
+   "page": "30",
+   "excerpt": "11. DIAPHRAGMS",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.1",
+   "title": "General",
+   "pdf_page": 38,
+   "page": "30",
+   "parent": "SP143:11",
+   "excerpt": "11.1 General Diaphragms in general should be designed using finite element analysis, for which specialist literature may be followed. The design methods of Clause 11.5 & 11.6 use strength provisions that are compatible o…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.5",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.7",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.11",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2",
+   "title": "Limitations",
+   "pdf_page": 39,
+   "page": "31",
+   "parent": "SP143:11",
+   "excerpt": "11.2. Limitations",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.1",
+   "title": "Box Girders",
+   "pdf_page": 39,
+   "page": "31",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.1 Box Girders Box girders should be of nominally rectangular cross-section or of nominally trapezoidal cross- section with webs in single planes inclined at less than 20° from the vertical, and when unstiffened, sho…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.2",
+   "title": "Diaphragms and Bearings",
+   "pdf_page": 39,
+   "page": "31",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.2 Diaphragms and Bearings The plane of the diaphragm should be within +5° to the normal to the axis of the girder in elevation, within +10° in plan, and within +5° of a vertical plane. The diaphragm should be in a s…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 11.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.1",
+   "title": "Geometric Notation for Diaphragms",
+   "pdf_page": 39,
+   "page": "31",
+   "parent": "SP143:11.2.2",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.3",
+   "title": "Cross Beams and Cantilevers",
+   "pdf_page": 39,
+   "page": "31",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.3 Cross Beams and Cantilevers cross beams and/or Where the deck projects beyond the box web and is supported on such members should provide cantilevers which are in the plane of a diaphragm, the flanges o! 31 IRC:SP…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.7",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.2.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.4",
+   "title": "Starter Plates",
+   "pdf_page": 40,
+   "page": "32",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.4 Starter Plates to the box walls, they should either Where starter plates are to be used to connect a diaphragm be: connected by double cover a) positioned in the plane of the diaphragm and be butt-welded or plates…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.5",
+   "title": "Stiffeners to Diaphragms ~",
+   "pdf_page": 40,
+   "page": "32",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.5 Stiffeners to Diaphragms ~ _ All stiffeners to plate diaphragms should be in accordance with the following: a) Unless a more advanced method of analysis is carried out in order to prevent torsional buckling of sti…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.6",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.6",
+   "title": "Plating in Diaphragms",
+   "pdf_page": 40,
+   "page": "32",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.6 Plating in Diaphragms The thickness of plating in an unstiffened diaphragm should be uniform throughout",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.7",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.7",
+   "title": "Openings in Unstiffened Diaphragms",
+   "pdf_page": 40,
+   "page": "32",
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.7 Openings in Unstiffened Diaphragms Openings in unstiffened diaphragms should be in accordance with the following: 32 IRC:SP:143-2024 a) Daly one circular opening may be provided on each side of the veron a centrel…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.8",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.8",
+   "title": "Openings in Stiffened Diaphragms",
+   "pdf_page": 41,
+   "page": null,
+   "parent": "SP143:11.2",
+   "excerpt": "11.2.8 Openings in Stiffened Diaphragms",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.8.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.8.1",
+   "title": "Position of Openings",
+   "pdf_page": 41,
+   "page": null,
+   "parent": "SP143:11.2.8",
+   "excerpt": "11.2.8.1 Position of Openings not be With the exception of openings permitted in Clause 11.2.8.4, openings should positioned within the areas shown shaded in Fig. 11.2(a) and Fig. 11.2(b)",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.8.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.2.8.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.8.2",
+   "title": "Unstiffened Openings",
+   "pdf_page": 41,
+   "page": null,
+   "parent": "SP143:11.2.8",
+   "excerpt": "11.2.8.2 Unstiffened Openings exceeding the least of: Unstiffened openings should be circular and of diameter not Oty; 04/20; bye *b/20. LJ UJ IRC:SP:143-2024 except when: e fyp © ~ 2¥mo 11.2.8.3(a), (b) and (c); for whi…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 11.2(b)",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.2(b)",
+   "title": "Openings in Stiffened",
+   "pdf_page": 42,
+   "page": "34",
+   "parent": "SP143:11.2.8.2",
+   "excerpt": "Diaphragms — Single Central Bea ring and Positioning of Bearings 34 IRC:SP:143-2024",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.2.8.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.8.3",
+   "title": "Stiffened Openings",
+   "pdf_page": 43,
+   "page": "35",
+   "parent": "SP143:11.2.8",
+   "excerpt": "11.2.8.3 Stiffened Openings Stiffened openings should: a) be framed on all sides by stiffeners; b) have circular corners of radius at least one-quarter of the least dimension of the hole, with no re-entrant corners; c) b…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.2.8.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.2.8.4",
+   "title": "Cut-outs for Longitudinal Stiffeners",
+   "pdf_page": 43,
+   "page": "35",
+   "parent": "SP143:11.2.8",
+   "excerpt": "11.2.8.4 Cut-outs for Longitudinal Stiffeners Cut-outs for longitudinal stiffeners should be in accordance with Clause 11.2.7(c)",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.7",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.3",
+   "title": "Loading on Diaphragms",
+   "pdf_page": 43,
+   "page": "35",
+   "parent": "SP143:11",
+   "excerpt": "11.3 Loading on Diaphragms",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.3.1",
+   "title": "Derivation",
+   "pdf_page": 43,
+   "page": "35",
+   "parent": "SP143:11.3",
+   "excerpt": "11.3.1 Derivation The load effects in diaphragms and associated parts of box girders should be derived from global analysis undertaken in accordance with the following: a) Effects of deformed geometry of the structure: a…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "507",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.3.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.3.2",
+   "title": "Effects to be Considered",
+   "pdf_page": 45,
+   "page": "37",
+   "parent": "SP143:11.3",
+   "excerpt": "11.3.2 Effects to be Considered Diaphragms should be designed to resist, with due account being taken of any lack of symmetry in the cross-section or in the bearing arrangement, the combined effects of the following: a) …",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4",
+   "title": "Effective Sections",
+   "pdf_page": 46,
+   "page": "38",
+   "parent": "SP143:11",
+   "excerpt": "11.4 Effective Sections",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.1",
+   "title": "General",
+   "pdf_page": 46,
+   "page": "38",
+   "parent": "SP143:11.4",
+   "excerpt": "11.4.1 General For determining the stresses in a diaphragm, the effective elastic section modulus and effective area of a vertical cross-section, and the effective vertical and horizontal shear areas, should be derived i…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.2",
+   "title": "Vertical Sections",
+   "pdf_page": 46,
+   "page": "38",
+   "parent": "SP143:11.4",
+   "excerpt": "11.4.2 Vertical Sections",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.2.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.2.1",
+   "title": "General",
+   "pdf_page": 46,
+   "page": "38",
+   "parent": "SP143:11.4.2",
+   "excerpt": "11.4.2.1 General The determination of the effective area Ae and the effective section modulu s W. of a vertical cross-section mo of a diaphragm, should be based on effective areas of box flan ges and diaphragm plate as g…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.2.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.4.2.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.2.2",
+   "title": "Effective Flange Width",
+   "pdf_page": 46,
+   "page": "38",
+   "parent": "SP143:11.4.2",
+   "excerpt": "11.4.2.2 Effective Flange Width In calculating an effective area of a box flange, an effective width should be determined separately for each side of the diaphragm and should not exceed any ofthe following: a) one-quarte…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.2.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.2.3",
+   "title": "Effective Flange Area",
+   "pdf_page": 47,
+   "page": null,
+   "parent": "SP143:11.4.2",
+   "excerpt": "11.4.2.3 Effective Flange Area The effective area of a box flange should be determined as follows. The effective area of steel plate on each side of the diaphragm should be taken as Ketibe; where: tris the flange thickne…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.2.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.4.2.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.2.4",
+   "title": "Diaphragm Plate",
+   "pdf_page": 47,
+   "page": null,
+   "parent": "SP143:11.4.2",
+   "excerpt": "11.4.2.4 Diaphragm Plate opening Holes within the vertical section of adiaphragm should be deducted. When a stiffened 10tpép is provided, diaphragm plating extending within the framing stiffeners by more than should be i…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.2.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.2.5",
+   "title": "Inclined Webs",
+   "pdf_page": 48,
+   "page": "40",
+   "parent": "SP143:11.4.2",
+   "excerpt": "11.4.2.5 Inclined Webs part of the webs should be included in the In the case of box girders with incli ned webs, no vertical section of a diaphragm",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.3",
+   "title": "Shear Area",
+   "pdf_page": 48,
+   "page": "40",
+   "parent": "SP143:11.4",
+   "excerpt": "11.4.3 Shear Area and Ane should be taken as the net areas The effective vertical and horizontal shear areas Ave plating only. ofa vertical and horizontal cross-section, respectively, of diaphragm",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.4",
+   "title": "Diaphragm Stiffeners",
+   "pdf_page": 48,
+   "page": "40",
+   "parent": "SP143:11.4",
+   "excerpt": "11.4.4 Diaphragm Stiffeners a) The effective section of a stiffener on a diaphragm should be taken to comprise the stiffener with widths of diaphragm plate on each side of the stiffener where available, not exceeding the…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.4.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.4.5",
+   "title": "Diaphragm/Web Junction",
+   "pdf_page": 48,
+   "page": "40",
+   "parent": "SP143:11.4",
+   "excerpt": "11.4.5 Diaphragm/Web Junction The effective section of this part should be taken to comprise a) below, plus b), c), or d) as appropriate: a) a width of web plating each side of the diaphragm (where available) of up to 16…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.2.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 11.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.3",
+   "title": "Coefficient K, for Plate Panels under Direct Compression '*!",
+   "pdf_page": 49,
+   "page": "41",
+   "parent": "SP143:11.4.5",
+   "excerpt": "The value of K, to be used is the higher of the values obtained using either: a) curve | or 2 as relevant, with A = b/(tres); b) curve 3, with A = a/(tres); where: a is the panel dimension in the direction of stress cons…",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 11.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.4",
+   "title": "Reference Point and Notation for Unstiffened Diaphragms",
+   "pdf_page": 50,
+   "page": "42",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5",
+   "title": "Unstiffened Diaphragms",
+   "pdf_page": 50,
+   "page": "42",
+   "parent": "SP143:11",
+   "excerpt": "11.5 Unstiffened Diaphragms",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.5.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.1",
+   "title": "General",
+   "pdf_page": 50,
+   "page": "42",
+   "parent": "SP143:11.5",
+   "excerpt": "11.5.1 General Unstiffened diaphragms in accordance with Clause 11.2.1 to 11.2.4, 11.2.6 and 11.2.7, should be designed to meet the yield criteria of Clause 11.5.4 and the buckling criterion of Clause 11.5.5 using refere…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.5",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.3",
+   "title": "Web/flange junctions should additionally be in accordance with Clause 11.7.3",
+   "pdf_page": 50,
+   "page": "42",
+   "untitled": true,
+   "parent": "SP143:11.5",
+   "excerpt": "11.5.3. Web/flange junctions should additionally be in accordance with Clause 11.7.3",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.7.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2",
+   "title": "Reference Values of In-Plane Stresses",
+   "pdf_page": 50,
+   "page": "42",
+   "parent": "SP143:11.5",
+   "excerpt": "11.5.2 Reference Values of In-Plane Stresses",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.5.2.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2.1",
+   "title": "General",
+   "pdf_page": 50,
+   "page": "42",
+   "parent": "SP143:11.5.2",
+   "excerpt": "11.5.2.1 General The stresses in an unstiffened diaphragm, resulting from the load effects given in Clause 11.3, should be determined at the reference point indicated in Fig. 11.4, in accordance with Clause 11.5.2.2 to C…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.2.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2.2",
+   "title": "Vertical Stresses",
+   "pdf_page": 50,
+   "page": "42",
+   "parent": "SP143:11.5.2",
+   "excerpt": "11.5.2.2 Vertical Stresses The reference value of the in-plane vertical stress 6. should be taken as follows: a) for a diaphragm with a single central bearing: Op, = 4 Ry (1 + 4e / ty) 0.77 (724) Gi - Xwa) tp Izp , b) fo…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.3.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.2.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2.3",
+   "title": "Horizontal Stresses",
+   "pdf_page": 51,
+   "page": "43",
+   "parent": "SP143:11.5.2",
+   "excerpt": "11.5.2.3 Horizontal Stresses The reference value of the in-plane horizontal stress op2 should be taken as: Peelers ctae toht)s, where: K, is a factor to allow for the effects of boundary shears and should be taken as 2.0…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.7",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.2.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2.4",
+   "title": "Shear Stresses",
+   "pdf_page": 52,
+   "page": "44",
+   "parent": "SP143:11.5.2",
+   "excerpt": "11.5.2.4 Shear Stresses Stresses",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.5.2.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2.4.1",
+   "title": "Reference Value of In-Plane Shear",
+   "pdf_page": 52,
+   "page": "44",
+   "parent": "SP143:11.5.2.4",
+   "excerpt": "11.5.2.4.1 Reference Value of In-Plane Shear e value of the in-plane shear stress R Except as required by Clause 11.5.2.4.2, the referenc should be taken as follows: tp= (2+ Ry Qo tag a tae ae Avea Ahe where: R,, Oy and …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.5.2.4.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.2.7",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.2.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.2.4.2",
+   "title": "Diaphragms on Twin Symmetrical Bearings",
+   "pdf_page": 52,
+   "page": "44",
+   "parent": "SP143:11.5.2.4",
+   "excerpt": "11.5.2.4.2 Diaphragms on Twin Symmetrical Bearings In addition to the values, derived from Clause 11.5.2.4.1, in the case of diaphragms on twin symmetrical bearings where there is a change in slope of the bottom flange, …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.5.2.4.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.4",
+   "title": "Yielding of Diaphragm Plate",
+   "pdf_page": 53,
+   "page": "45",
+   "parent": "SP143:11.5",
+   "excerpt": "11.5.4 Yielding of Diaphragm Plate The value of op: and V(or2” + 3t”) should not exceed the lesser of: fyp / YMo, OF 45 IRC:SP: 143-2024 e.|1,2 — Ge TL?) YMo 1,25KEt, where: as derived in Clause 11.5.2.2, 11.5.2.3 and Or…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.5.2.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.5.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.5.5",
+   "title": "Buckling of Diaphragm Plate |",
+   "pdf_page": 54,
+   "page": "46",
+   "parent": "SP143:11.5",
+   "excerpt": "11.5.5 Buckling of Diaphragm Plate | The value of SR, + T/p should not exceed 0,7KEt,° / (D ym1); where: /, and K are as derived in Clause 11.5.3; ty is the thickness of the diaphragm plate; Dis as defined in Fig. 11.4; …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.5.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6",
+   "title": "Stiffened Diaphragms",
+   "pdf_page": 54,
+   "page": "46",
+   "parent": "SP143:11",
+   "excerpt": "11.6 Stiffened Diaphragms",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.1",
+   "title": "General",
+   "pdf_page": 54,
+   "page": "46",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.1 General a) Diaphragms in accordance with Clause 11.2.1 to 11.2.6 and 11.2.8 and stiffened by an orthogonal system of stiffeners, generally as indicated in Fig. 11.1, should be designed such that the diaphragm plat…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.5",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.6",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.7",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.7.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2",
+   "title": "Stresses in Diaphragm Plates",
+   "pdf_page": 55,
+   "page": "47",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.2 Stresses in Diaphragm Plates",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.2.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.1",
+   "title": "General",
+   "pdf_page": 55,
+   "page": "47",
+   "parent": "SP143:11.6.2",
+   "excerpt": "11.6.2.1 General Relevant stress components should be calculated at the corners of each plate panel, using the appropriate section properties obtained from Clause 11.4, in accordance with Clause 11.6.2.2 to 11.6.2.4. Whe…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.2.8",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.2.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.2",
+   "title": "Vertical Stresses",
+   "pdf_page": 55,
+   "page": "47",
+   "parent": "SP143:11.6.2",
+   "excerpt": "11.6.2.2 Vertical Stresses Vertical stresses op; may be neglected with the exception of those due to: a) achange in slope of the main girder flange; and b) local wheel loads applied above the diaphragm, which should be c…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.2.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.3",
+   "title": "Horizontal Stresses",
+   "pdf_page": 56,
+   "page": "48",
+   "parent": "SP143:11.6.2",
+   "excerpt": "11.6.2.3 Horizontal Stresses",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.2.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.3.1",
+   "title": "General",
+   "pdf_page": 56,
+   "page": "48",
+   "parent": "SP143:11.6.2.3",
+   "excerpt": "11.6.2.3.1 General Horizontal stresses op2 should be calculated under the action of the following Clauses (Clause 11.6.2.3.2 and 11.6.2.3.3)",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.2.3.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.2.3.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.3.2",
+   "title": "The in-plane primary moment on the diaphragm",
+   "pdf_page": 56,
+   "page": "48",
+   "untitled": true,
+   "parent": "SP143:11.6.2.3",
+   "excerpt": "11.6.2.3.2 The in-plane primary moment on the diaphragm The in-plane moment M should be taken as: QFy l M= (Ky Qy as 2Qr)Yw = Kn QcVe = aA e yi) ae RyYp Le (“#4+); where (as shown in Fig. 11.5): Q, is the total vertical …",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11.5",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.2.7",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.2.3.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.3.3",
+   "title": "The horizontal component of girder shear when the webs are inclined",
+   "pdf_page": 57,
+   "page": "49",
+   "untitled": true,
+   "parent": "SP143:11.6.2.3",
+   "excerpt": "11.6.2.3.3 The horizontal component of girder shear when the webs are inclined a) The horizontal stress 62g from this component should be taken as: O2q = Qy tan B / Ae; where: Q, is as defined in Clause 11.6.2.3.2; Acis …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.2.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 11.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.5",
+   "title": "Load Effects and Notation for Stif",
+   "pdf_page": 57,
+   "page": "49",
+   "parent": "SP143:11.6.2.3.3",
+   "excerpt": "49 IRC:SP:143-2024",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.2.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.4",
+   "title": "Shear Stresses",
+   "pdf_page": 58,
+   "page": "50",
+   "parent": "SP143:11.6.2",
+   "excerpt": "11.6.2.4 Shear Stresses the action of the shear flow q at the section",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.2.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.2.4.1",
+   "title": "Shear stresses should be calculated under",
+   "pdf_page": 58,
+   "page": "50",
+   "parent": "SP143:11.6.2.4",
+   "excerpt": "11.6.2.4.1 Shear stresses should be calculated under the diap hrag m unde r cons ider atio n. This shea r flow g should be taken as constant over the of follows: net depth or width of the diaphragm, and as ing stiffener:…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.5.2.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.4.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.4.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3",
+   "title": "Stresses in Diaphragm Stiffeners",
+   "pdf_page": 59,
+   "page": "51",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.3 Stresses in Diaphragm Stiffeners",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.1",
+   "title": "General",
+   "pdf_page": 59,
+   "page": "51",
+   "parent": "SP143:11.6.3",
+   "excerpt": "11.6.3.1 General Stresses in stiffeners should be determined in accordance with Clause 11.6.3.2 to 11.6.3.4, using the appropriate effective stiffener sections obtained from Clause 11.4.4. The stiffener types: bearing, s…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.3.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.2",
+   "title": "Vertical Stresses in Bearing Stiffeners",
+   "pdf_page": 59,
+   "page": "51",
+   "parent": "SP143:11.6.3",
+   "excerpt": "11.6.3.2 Vertical Stresses in Bearing Stiffeners a) The vertical stress ols in a bearing stiffener should be taken as: Ois = Ps / Ase; where: P; is the total vertical force in the group of bearing stiffeners; Ase is the …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.3.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.3",
+   "title": "Bending Stresses in Bearing Stiffeners",
+   "pdf_page": 60,
+   "page": "52",
+   "parent": "SP143:11.6.3",
+   "excerpt": "11.6.3.3 Bending Stresses in Bearing Stiffeners to an out- of-plane moment should",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.3.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.3.1",
+   "title": "The bending stress os in a bearing stiffener due",
+   "pdf_page": 60,
+   "page": "52",
+   "untitled": true,
+   "parent": "SP143:11.6.3.3",
+   "excerpt": "11.6.3.3.1 The bending stress os in a bearing stiffener due be taken as: Obs = MszZ / lyse} where: of bearing stiffeners; M, is the proportion of the out-of-plane moment carried by the group eration from the centroidal 7…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3.3.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.3.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.4",
+   "title": "Equivalent Stress for Buckling Check",
+   "pdf_page": 60,
+   "page": "52",
+   "parent": "SP143:11.6.3",
+   "excerpt": "11.6.3.4 Equivalent Stress for Buckling Check",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.3.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.4.1",
+   "title": "General",
+   "pdf_page": 60,
+   "page": "52",
+   "parent": "SP143:11.6.3.4",
+   "excerpt": "11.6.3.4.1 General The equivalent axial stress os-eto be used in the buckling check of all stiffeners, should be taken as the maximum value within the middle-third of the length |; of the stiffener, calculated from: 1 qt…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.6",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.3.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.4.2",
+   "title": "For Bearing Stiffeners",
+   "pdf_page": 61,
+   "page": null,
+   "parent": "SP143:11.6.3.4",
+   "excerpt": "11.6.3.4.2 For Bearing Stiffeners Oa=Ols TO1sT; 61s and jst are as derived in Clause 11.6.3.2: Og = 02s; Amax 18 the maximum spacing of vertical stiffeners which would ensure the adequacy of the diaphragm plate and any h…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.3.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.3.4.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.4.3",
+   "title": "For all Intermediate Stiffeners",
+   "pdf_page": 61,
+   "page": null,
+   "parent": "SP143:11.6.3.4",
+   "excerpt": "11.6.3.4.3 For all Intermediate Stiffeners dmax 1S one-half of the sum of the panel widths on each side of the stiffener. Where the widths vary over the length |, the average value of the middle-third should be used; T i…",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 11.6",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.6",
+   "title": "Parameters for the Design",
+   "pdf_page": 61,
+   "page": null,
+   "parent": "SP143:11.6.3.4.3",
+   "excerpt": "IRC:SP: 143-2024 feners only",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.3.4.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.4.4",
+   "title": "For Horizontal Intermediate Stif",
+   "pdf_page": 62,
+   "page": "54",
+   "parent": "SP143:11.6.3.4",
+   "excerpt": "11.6.3.4.4 For Horizontal Intermediate Stif Oa= Op2; Oq =T. rs only",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.3.4.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.3.4.5",
+   "title": "For Vertical Intermediate Stiffene",
+   "pdf_page": 62,
+   "page": "54",
+   "parent": "SP143:11.6.3.4",
+   "excerpt": "11.6.3.4.5 For Vertical Intermediate Stiffene Oa= 0; Gq =T + O25 + (G2bmax - O2bmin)/ 12; Clause 11.6.2.3, Oopmax and 62bmin are the maximum and minimum values of o2p derived as in within the length |, and taken as posit…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.2.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.4",
+   "title": "Yielding of Diaphragm Plate",
+   "pdf_page": 62,
+   "page": "54",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.4 Yielding of Diaphragm Plate Plate panels between stiffeners, or between stiffeners and the box walls, should be designed such that at all points in every panel: 2 2 2 2 fyp\\\". where: Op! =Oistoisr for parts of pla…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.5",
+   "title": "Buckling of Diaphragm Plate",
+   "pdf_page": 62,
+   "page": "54",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.5 Buckling of Diaphragm Plate",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.5.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.5.1",
+   "title": "Plate panels need not be checked for buckling provided that",
+   "pdf_page": 62,
+   "page": "54",
+   "untitled": true,
+   "parent": "SP143:11.6.5",
+   "excerpt": "11.6.5.1 Plate panels need not be checked for buckling provided that a) the cross-section of the girder is nominally rectangular; b) the ratio of the depth of the diaphragm D to the minimum plate thickness tp is less tha…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.2.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.5",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.5.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.5.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.9",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.6",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.6",
+   "title": "Yielding of Diaphragm Stiffeners",
+   "pdf_page": 63,
+   "page": "55",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.6 Yielding of Diaphragm Stiffeners",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.6.6.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.6.1",
+   "title": "A Bearing Stiffener Section should be Designed such that, at any Point along its",
+   "pdf_page": 63,
+   "page": "55",
+   "untitled": true,
+   "parent": "SP143:11.6.6",
+   "excerpt": "11.6.6.1 A Bearing Stiffener Section should be Designed such that, at any Point along its Length: O1s + Oist + Obs < fys / Ymo; where: 61; and ojsr are as defined in Clause 11.6.3.2; Obs 1S as defined in Clause 11.6.3.3;…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.6.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "507",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.6.7",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.6.7",
+   "title": "Buckling ofDiaphragm Stiffeners",
+   "pdf_page": 64,
+   "page": "56",
+   "parent": "SP143:11.6",
+   "excerpt": "11.6.7 Buckling ofDiaphragm Stiffeners the middle-third of the length of The stiffener section should be such that, at any point within the stiffener: Ose Obs - me + pce < ee fis fys YM1 where: Ose is as defined in Claus…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.6.3.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.6",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.7",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.7",
+   "title": "Diaphragm/Web Junctions",
+   "pdf_page": 64,
+   "page": "56",
+   "parent": "SP143:11",
+   "excerpt": "11.7 Diaphragm/Web Junctions",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.7.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.7.1",
+   "title": "General",
+   "pdf_page": 64,
+   "page": "56",
+   "parent": "SP143:11.7",
+   "excerpt": "11.7.1 General The diaphragm/web junction should be designed as a stiffener to the box web, spanning between box flanges, unsupported in the plane of the diaphragm, and with effective section derived as in Clause 11.4.5",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.4.5",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.7.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.7.2",
+   "title": "Loading Effects to be Considered",
+   "pdf_page": 64,
+   "page": "56",
+   "parent": "SP143:11.7",
+   "excerpt": "11.7.2 Loading Effects to be Considered The junction should withstand the effects of the following. a) All loads transmitted to the diaphragm from the cross beams and/or cantilevers in the plane of the diaphragm. Such lo…",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.7.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.7.3",
+   "title": "Strength of Diaphragm/Web Junction",
+   "pdf_page": 65,
+   "page": null,
+   "parent": "SP143:11.7",
+   "excerpt": "11.7.3 Strength of Diaphragm/Web Junction",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.7.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.7.3.1",
+   "title": "The maximum stress at any point on the cross-section",
+   "pdf_page": 65,
+   "page": null,
+   "untitled": true,
+   "parent": "SP143:11.7.3",
+   "excerpt": "11.7.3.1 The maximum stress at any point on the cross-section of the junction, at any section in its length, should not exceed: fys /YMO where: fys is the nominal yield strength of the junction section. I 1.7.3.2 The eff…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.7.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.5",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.6",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.7.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.7.4",
+   "title": "Junction Restraint Provided by Diaphragm Stiffeners",
+   "pdf_page": 65,
+   "page": null,
+   "parent": "SP143:11.7",
+   "excerpt": "11.7.4 Junction Restraint Provided by Diaphragm Stiffeners Diaphragm/Web Junctions should be designed in accordance with Clause 11.7.1 to 11.7.3, except that full width horizontal stiffeners in the diaphragm may be assum…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.7.1",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.7.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.8",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.8",
+   "title": "Continuity of Cross Beams and Can",
+   "pdf_page": 66,
+   "page": "58",
+   "parent": "SP143:11",
+   "excerpt": "11.8 Continuity of Cross Beams and Can",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.8.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.8.1",
+   "title": "General",
+   "pdf_page": 66,
+   "page": "58",
+   "parent": "SP143:11.8",
+   "excerpt": "11.8.1 General When continuity of crossbeams and cantilevers is provided in the plane of a diaphragm, in with accordance with Clause 11.2.3, that portion within the box walls should be in accordance the following. the tr…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.4.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "507",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.7",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9",
+   "title": "Buckling of Panels in Diaphragms",
+   "pdf_page": 66,
+   "page": "58",
+   "parent": "SP143:11",
+   "excerpt": "11.9 Buckling of Panels in Diaphragms",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.9.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.1",
+   "title": "General",
+   "pdf_page": 66,
+   "page": "58",
+   "parent": "SP143:11.9",
+   "excerpt": "11.9.1 General This section may be used for verification of panels taking into accoun t buckling. It may only 58 IRC:SP:143-2024 be used subject to the limitations in Clause 11.2, Clause 11.6.5.2, and 11.6.5.3. In partic…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.5.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.2",
+   "title": "Restraint of Panels",
+   "pdf_page": 67,
+   "page": "59",
+   "parent": "SP143:11.9",
+   "excerpt": "11.9.2 Restraint of Panels Effective panel restraint should be defined in Clause 11.5.3 for calculation of the buckling coefficients Ki, Kg, Ky and K2 required in Clause 11.9.3",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.5.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.9.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.3",
+   "title": "Buckling Coefficients",
+   "pdf_page": 67,
+   "page": "59",
+   "parent": "SP143:11.9",
+   "excerpt": "11.9.3 Buckling Coefficients 11.9.3.1 The coefficients Ki, Kg, Ky and K2 should be obtained from Clause 11.9.3.2, 11.9.3.3, 11.9.3.1 The coefficients Ki, Kg, Ky and K2 should be obtained from Clause 11.9.3.2, 11.9.3.3, 1…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.9.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.9.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.8",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9.3.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.3.3",
+   "title": "The shear coefficient K, should be taken from",
+   "pdf_page": 68,
+   "page": "60",
+   "untitled": true,
+   "parent": "SP143:11.9.3",
+   "excerpt": "11.9.3.3 The shear coefficient K, should be taken from unless: Z 7 < 35 (1+(2) ); when _ 2) 435 ooo[1+(2) | Ka a & typ ; where: tp and fyp are as defined in Clause 11.9.3.2; a and b are defined in Fig. 11.8 (b)",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.9.3.2",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.8",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9.3.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.3.4",
+   "title": "The bending coefficient Ky should be taken from Fig. 11.8 (c)",
+   "pdf_page": 68,
+   "page": "60",
+   "untitled": true,
+   "parent": "SP143:11.9.3",
+   "excerpt": "11.9.3.4 The bending coefficient Ky should be taken from Fig. 11.8 (c)",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11.8",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9.3.5",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.3.5",
+   "title": "Transverse coefficient K2 should be taken as the greater of the values obtained as",
+   "pdf_page": 68,
+   "page": "60",
+   "untitled": true,
+   "parent": "SP143:11.9.3",
+   "excerpt": "11.9.3.5 Transverse coefficient K2 should be taken as the greater of the values obtained as follows: either: a) from Fig. 10.8 (a) using curve | or 2 as appropriate, with: Fed ty |W250’ unless A is less than 24, when; ‘ …",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "10.8",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "figure",
+     "number": "11.8",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:11.9.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.9.4",
+   "title": "Interaction Buckling Criterion",
+   "pdf_page": 69,
+   "page": "61",
+   "parent": "SP143:11.9",
+   "excerpt": "11.9.4 Interaction Buckling Criterion The following condition should be satisfied for each panel: Me +mM, +3m, <1 m, = Vm, +m, for positive values of (mi + m); Mm, = —/—m, +m, for negative values of (m: + mz); 2 A 5) 3 r…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11.7",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.6.2.4",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "11.9.3.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 11.7",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.7",
+   "title": "Stresses on Panels",
+   "pdf_page": 69,
+   "page": "61",
+   "parent": "SP143:11.9.4",
+   "excerpt": "61 IRC:SP: 143-2024 NOTE 1 NOTE 2 For stresses shown as follows For stresses shown as follows - — oN —e a lb 3 = $ Ka is the greater value of Ke obtained Ko is the greater value of Ke obtained from curve | or 2, as appro…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11.8",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:Fig. 11.8(b)",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.8(b)",
+   "title": "Values of K,'°!",
+   "pdf_page": 71,
+   "page": "63",
+   "excerpt": "63 IRC:SP:143-2024",
+   "cites": []
+  },
+  {
+   "id": "SP143:Fig. 11.8(c)",
+   "code": "IRC:SP:143-2024",
+   "kind": "figure",
+   "number": "Fig. 11.8(c)",
+   "title": "Values of Ky '*!",
+   "pdf_page": 72,
+   "page": "64",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP143:11.10",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "11.10",
+   "title": "Plate Girder Type End Cross Girder / Diaphragm",
+   "pdf_page": 72,
+   "page": "64",
+   "parent": "SP143:11",
+   "excerpt": "11.10 Plate Girder Type End Cross Girder / Diaphragm For multi-girder spans, generally the end cross girder is placed on the bearings. It also acts as end diaphragm of the individual box girders. It can be designed as a …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "11.2.7",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:12",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12",
+   "title": "Cross Frames",
+   "pdf_page": 72,
+   "page": "64",
+   "excerpt": "12. CROSS FRAMES",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.1",
+   "title": "General",
+   "pdf_page": 72,
+   "page": "64",
+   "parent": "SP143:12",
+   "excerpt": "12.1 General This section provides guidance on the design of ring or braced intermediate cross frames provided in box girders to restrict distortion of the cross-section or to control the effects due to distortional warp…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "12.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:12.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.2",
+   "title": "Limitations",
+   "pdf_page": 72,
+   "page": "64",
+   "parent": "SP143:12",
+   "excerpt": "12.2 Limitations",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.2.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.2.1",
+   "title": "Girder Layout",
+   "pdf_page": 72,
+   "page": "64",
+   "parent": "SP143:12.2",
+   "excerpt": "12.2.1 Girder Layout Girders should be nominally symmetric (i.e. ignoring cross fall or super elevation), of rectangular or trapezoidal cross-section, and with webs in single planes inclined at less than 20° from the ver…",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.2.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.2.2",
+   "title": "Cross Frames",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.2",
+   "excerpt": "12.2.2 Cross Frames The cross frames should be in a single plane, within 5° of the normal to the axis of the girder in elevation, within +10° in plan, and within +5° of a vertical plane",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.2.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.2.3",
+   "title": "Corner Stiffening",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.2",
+   "excerpt": "12.2.3 Corner Stiffening Each corner of the cross frame (i.e. at the intersections of flange and we b of main box) should be stiffened as necessary to withstand the bending moments acting at the corner. In the absence of…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "12.4.1",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:12.2.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.2.4",
+   "title": "Stiffeners",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.2",
+   "excerpt": "12.2.4 Stiffeners Where distortion due to torque applied to a girder between cross frames is to be resisted by the box walls, the cross frames should have dimensionless stiffness of at least that defined in Clause 9.3.4.…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "9.3.4.3",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:12.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.3",
+   "title": "Ring Cross Frames",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12",
+   "excerpt": "12.3 Ring Cross Frames",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.3.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.3.1",
+   "title": "Effective Section of Transverse Members",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.3",
+   "excerpt": "12.3.1 Effective Section of Transverse Members The effective section of transverse members may be taken as the gross area comprising the stiffener plus a width of plate equal to 15et but not more than the actual dimensio…",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.3.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.3.2",
+   "title": "Strength of Ring Cross Frame Members",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.3",
+   "excerpt": "12.3.2 Strength of Ring Cross Frame Members Components of ring cross frames attached to the web or flange plates of main beams should satisfy the strength provisions of transverse members/stiffeners as appropriate",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.4",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.4",
+   "title": "Braced Cross Frames",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12",
+   "excerpt": "12.4 Braced Cross Frames",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.4.1",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.4.1",
+   "title": "General",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.4",
+   "excerpt": "12.4.1 General Braced cross frames should be designed to satisfy the provisions of Clause 12.3, Clause 12.4.2 and 12.4.3",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "12.3",
+     "code": "IRC:SP:143-2024"
+    },
+    {
+     "kind": "clause",
+     "number": "12.4.2",
+     "code": "IRC:SP:143-2024"
+    }
+   ]
+  },
+  {
+   "id": "SP143:12.4.2",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.4.2",
+   "title": "Design Forces and Moments to be Considered",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.4",
+   "excerpt": "12.4.2 Design Forces and Moments to be Considered Additional account should be taken of bending moments induced by eccentricities at connections, incomplete triangulation and application of loading other than at points o…",
+   "cites": []
+  },
+  {
+   "id": "SP143:12.4.3",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "12.4.3",
+   "title": "Design of Braced Cross Frame Members",
+   "pdf_page": 73,
+   "page": "65",
+   "parent": "SP143:12.4",
+   "excerpt": "12.4.3 Design of Braced Cross Frame Members The design of compression and tension members of braced cross frames, not attached to the web or flange plate of main beams, should be in accordance with Clause 506 & 507 of IR…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "506",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:13",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "13",
+   "title": "Design of Stiffeners",
+   "pdf_page": 74,
+   "page": "66",
+   "excerpt": "13. DESIGN OF STIFFENERS Refer Clause 509.7 of IRC:24. stiffeners shall be as follows: Additionally, the minimum requirements for longitudinal as follows: The requirements concerning torsional buckling are torsional buck…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "509.7",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP143:14",
+   "code": "IRC:SP:143-2024",
+   "kind": "clause",
+   "number": "14",
+   "title": "References",
+   "pdf_page": 75,
+   "page": "67",
+   "excerpt": "14. REFERENCES The following Codes and other publications may be referred to for further information on this topic. ik IRC:24 “Standard Specifications and Code of Practice for Road Bridges, Steel Road Bridges (Limit Stat…",
+   "cites": []
+  }
+ ]
+}

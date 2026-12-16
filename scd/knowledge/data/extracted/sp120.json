@@ -1,0 +1,2604 @@
+{
+ "code": "IRC:SP:120-2018",
+ "source": "Steel Bridge Book Bank/22.1 IRC SP 120 - 2018 - EXPLAINATORY HANDBOOK TO IRC 22.pdf",
+ "generated_by": "tools/knowledge/extract.py",
+ "nodes": [
+  {
+   "id": "SP120:C.1.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.0",
+   "title": "General Overview",
+   "pdf_page": 13,
+   "page": "3",
+   "excerpt": "C.1.0 General Overview",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.1",
+   "title": "Introduction",
+   "pdf_page": 13,
+   "page": "3",
+   "parent": "SP120:C.1.0",
+   "excerpt": "C.1.1 Introduction The existing IRC:22, which was published in 1986 by the Indian Roads Congress, is the document which gives the standard specifications and code of practices for design of road bridges so far as composi…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.2",
+   "title": "Steel in Bridges",
+   "pdf_page": 14,
+   "page": "4",
+   "parent": "SP120:C.1.0",
+   "excerpt": "C.1.2 Steel in Bridges – General Overview History of mankind suggests that human communities have always felt the necessity of development of infrastructure since long time back in order to aid itself, in its endeavour t…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.3",
+   "title": "Advantage of Steel as Construction Material",
+   "pdf_page": 14,
+   "page": "4",
+   "parent": "SP120:C.1.0",
+   "excerpt": "C.1.3 Advantage of Steel as Construction Material While studying the advantages of steel bridges over other materials of constructions like mainly the concrete ones (both RCC and PSC), the two main aspects to be kept in …",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.4",
+   "title": "Steel",
+   "pdf_page": 15,
+   "page": "5",
+   "parent": "SP120:C.1.0",
+   "excerpt": "C.1.4 Steel – Concrete Composite Construction The global resurgence of steel in construction both in bridges and in other structures has in no way lessened the importance of concrete as a construction material. It has be…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.5",
+   "title": "Advantage of Steel-Concrete Composite Construction",
+   "pdf_page": 15,
+   "page": "5",
+   "parent": "SP120:C.1.0",
+   "excerpt": "C.1.5 Advantage of Steel-Concrete Composite Construction There are many advantages associated with steel concrete composite construction. Some of these are listed below: 1) The most synergetic utilisation of steel and co…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.6",
+   "title": "Design Approach for Steel",
+   "pdf_page": 16,
+   "page": "6",
+   "parent": "SP120:C.1.0",
+   "excerpt": "C.1.6 Design Approach for Steel – Concrete Composite Girders Steel-concrete composite girders has been widely adopted for moderately longer spans in urban flyovers, such as the mandatory or obligatory spans in the form o…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.6.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.6.1",
+   "title": "Design methodology",
+   "pdf_page": 17,
+   "page": "7",
+   "parent": "SP120:C.1.6",
+   "excerpt": "C.1.6.1 Design methodology The design loading of Steel-Concrete Composite Girders follows the sequence of construction. The girders are designed for both construction stage loading considering wet concrete at which stage…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.6.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.6.2",
+   "title": "Code provisions",
+   "pdf_page": 19,
+   "page": "9",
+   "parent": "SP120:C.1.6",
+   "excerpt": "C.1.6.2 Code provisions There are various code provisions including loading and design procedures, which provides the basic guidelines for the design of a bridge girder for all bridges made of concrete, steel or composit…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.6.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.6.3",
+   "title": "Transportation and erection of composite box girders",
+   "pdf_page": 19,
+   "page": "9",
+   "parent": "SP120:C.1.6",
+   "excerpt": "C.1.6.3 Transportation and erection of composite box girders A very interesting aspect of composite girder design is the fact that sometimes some of its design parameters are determined or considered based on its actual …",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.6.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.6.4",
+   "title": "Durability consideration",
+   "pdf_page": 20,
+   "page": "10",
+   "parent": "SP120:C.1.6",
+   "excerpt": "C.1.6.4 Durability consideration Natural weathering or corrosion of steel is the most common phenomenon observed, which leads ultimately to reduction in the thickness of the steel elements. Painting the steel with corros…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.1.6.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.1.6.5",
+   "title": "Vibration",
+   "pdf_page": 20,
+   "page": "10",
+   "parent": "SP120:C.1.6",
+   "excerpt": "C.1.6.5 Vibration The effect of excessive vibration of a bridge superstructure due to imposed loading is a serviceability limit states. Composite decks are usually too stiff to be susceptible to wind-excited oscillations…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.2.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.0",
+   "title": "General",
+   "pdf_page": 21,
+   "page": "11",
+   "irc22": "600.0",
+   "excerpt": "C.2.0 General Cl. 600.0",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "600.0",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.2.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.1",
+   "title": "Scope of IRC:22",
+   "pdf_page": 21,
+   "page": "11",
+   "irc22": "600.1",
+   "parent": "SP120:C.2.0",
+   "excerpt": "C.2.1 Scope of IRC:22 Cl. 600.1 & Cl. 600.2 This code applies to all constructions in bridges which are mainly steel-concrete composite in nature as have been emphasized in the first two clauses of the code, i.e. clause …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "600.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "600.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.2.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.2",
+   "title": "Terminology & Definitions and Symbols",
+   "pdf_page": 21,
+   "page": "11",
+   "irc22": "600.3",
+   "parent": "SP120:C.2.0",
+   "excerpt": "C.2.2 Terminology & Definitions and Symbols Cl. 600.3 & Cl. 600.4 The clause relevant for definitions of terminologies which are associated with design of steel-concrete composite girders as well as Limit States Method o…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "600.3",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "600.4",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.2.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.3",
+   "title": "Limit States Method",
+   "pdf_page": 21,
+   "page": "11",
+   "irc22": "601",
+   "parent": "SP120:C.2.0",
+   "excerpt": "C.2.3 Limit States Method – Definitions & Applicability Cl. 601 According to this method a structure or part of it is considered unfit for use when it exceeds the limit states, beyond which it infringes one of the criter…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "601",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "2.1",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 2.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 2.1",
+   "title": "Statistical Meaning of Safety",
+   "pdf_page": 22,
+   "page": "12",
+   "parent": "SP120:C.2.3",
+   "excerpt": "Similarly, the variation in the maximum loads and therefore load effects (such as bending moment) which different structural elements (all nominally the same) might encounter in their service life can have a distribution…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.2.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.3.1",
+   "title": "General methodology of analysis",
+   "pdf_page": 23,
+   "page": "13",
+   "irc22": "601.1",
+   "parent": "SP120:C.2.3",
+   "excerpt": "C.2.3.1 General methodology of analysis Cl. 601.1 As clearly stated normal elastic method is valid for analysis of the structure after considering load history, sequence of concrete casting and development of composite s…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "601.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.2.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.3.2",
+   "title": "Limit states",
+   "pdf_page": 23,
+   "page": "13",
+   "irc22": "601.2",
+   "parent": "SP120:C.2.3",
+   "excerpt": "C.2.3.2 Limit states Cl. 601.2 Limit States are the various conditions in which a structure would be considered to have failed to fulfil the purpose for which it is built. In general two cases of limit states are conside…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "601.2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "2.1",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Table 2.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "table",
+   "number": "Table 2.1",
+   "title": "Types of Limit States",
+   "pdf_page": 23,
+   "page": "13",
+   "parent": "SP120:C.2.3.2",
+   "excerpt": "Ultimate Limit State Serviceability Limit State • Strength (yield, buckling) • Stress in Steel and Concrete and Steel • Stability against overturning • Deflection and sway • Fracture due to fatigue • Concrete crack width…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.2.3.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.3.3",
+   "title": "Design loads (design actions and their combinations)",
+   "pdf_page": 23,
+   "page": "13",
+   "irc22": "601.3",
+   "parent": "SP120:C.2.3",
+   "excerpt": "C.2.3.3 Design loads (design actions and their combinations) Cl. 601.3 For load factors and load combinations references have to be made to IRC:6. 13 IRC:SP:120-2018",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "601.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.2.3.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.3.4",
+   "title": "Material strength & partial safety factor for material",
+   "pdf_page": 24,
+   "page": "14",
+   "irc22": "601.4",
+   "parent": "SP120:C.2.3",
+   "excerpt": "C.2.3.4 Material strength & partial safety factor for material Cl. 601.4 In Limit States Method of Design, the factored loads, in different combinations, are applied to the structure to determine the load effects. The la…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "601.4",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "2.2",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "table",
+     "number": "1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Table 2.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "table",
+   "number": "Table 2.2",
+   "title": "Material safety factors (γm)",
+   "pdf_page": 24,
+   "page": "14",
+   "parent": "SP120:C.2.3.4",
+   "excerpt": "Material Partial Safety Factor (γm) Ultimate Limit Structural Steel against Yield Stress 1.10 Structural Steel against Ultimate stress 1.25 Steel Reinforcement (γs) against yield stress 1.15 Shear Connectors against yiel…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.2.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.2.4",
+   "title": "Materials and Properties",
+   "pdf_page": 24,
+   "page": "14",
+   "irc22": "602",
+   "parent": "SP120:C.2.0",
+   "excerpt": "C.2.4 Materials and Properties Cl. 602 The above clause gives the materials and their properties, which have discussed in details in Appendix-III. 14 IRC:SP:120-2018 CHAPTER 3 Major Design Provisions with Explanations",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "602",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "annex",
+     "number": "III",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.0",
+   "title": "Design for Ultimate Limit States",
+   "pdf_page": 25,
+   "page": "15",
+   "irc22": "603",
+   "excerpt": "C.3.0 Design for Ultimate Limit States Cl.603 A typical composite girder section is as given in Fig. 1 of the code. The location of the neutral axis and the permissible moment corresponding to various locations of NA has…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "1",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "annex",
+     "number": "I",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.1",
+   "title": "General Conditions of Design for Ultimate Limit States",
+   "pdf_page": 25,
+   "page": "15",
+   "irc22": "603.1",
+   "parent": "SP120:C.3.0",
+   "excerpt": "C.3.1 General Conditions of Design for Ultimate Limit States Cl. 603.1 As clearly explained in the stipulation itself, elastic theory assuming concrete to be un-cracked and un-reinforced shall be used for analysis of the…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "603.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.1.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.1.1",
+   "title": "Section classifications",
+   "pdf_page": 25,
+   "page": "15",
+   "irc22": "603.1.1",
+   "parent": "SP120:C.3.1",
+   "excerpt": "C.3.1.1 Section classifications Cl. 603.1.1 The plate elements of a cross section may buckle locally due to compressive stresses. The local buckling can be avoided before the limit state is achieved by limiting the width…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.1.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "5",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "table",
+     "number": "2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 3.1",
+   "title": "Section Classification based on Moment-Rotation Characteristics",
+   "pdf_page": 26,
+   "page": "16",
+   "parent": "SP120:C.3.1.1",
+   "excerpt": "16 IRC:SP:120-2018",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.3.1.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.1.2",
+   "title": "General rules of composite sections classifications",
+   "pdf_page": 27,
+   "page": "17",
+   "irc22": "603.1.2",
+   "parent": "SP120:C.3.1",
+   "excerpt": "C.3.1.2 General rules of composite sections classifications Cl. 603.1.2 1) A composite section should be classified according to the least favourable class of steel elements in compression. -----This takes into account t…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.1.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.1.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.1.3",
+   "title": "Classification of composite section without concrete encasement",
+   "pdf_page": 27,
+   "page": "17",
+   "untitled": true,
+   "irc22": "603.1.3",
+   "parent": "SP120:C.3.1",
+   "excerpt": "C.3.1.3 Classification of composite section without concrete encasement Cl. 603.1.3 1) A steel compression flange, which is restrained against buckling by effective attachment to a concrete slab by shear connectors, may …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.1.3",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "5",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "4a",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "4b",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.1.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.1.4",
+   "title": "Types of elements",
+   "pdf_page": 28,
+   "page": "18",
+   "irc22": "603.1.4",
+   "parent": "SP120:C.3.1",
+   "excerpt": "C.3.1.4 Types of elements Cl. 603.1.4 The elements of a section have been classified into three type’s namely internal elements, outstand elements and tapered elements. These have been defined individually and explained …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.1.4",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "5",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "table",
+     "number": "2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.2",
+   "title": "Effective Width of Concrete Slab",
+   "pdf_page": 28,
+   "page": "18",
+   "irc22": "603.2",
+   "parent": "SP120:C.3.0",
+   "excerpt": "C.3.2 Effective Width of Concrete Slab Cl. 603.2 A composite beam acts with the concrete slab as its flange. The bending stress in the concrete flange is found to vary along the breadth of the flange as in Fig. 3.2, due …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "3.2",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "603.2.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 3.2",
+   "title": "Use of Effective Width to allow for Shear Lag",
+   "pdf_page": 28,
+   "page": "18",
+   "parent": "SP120:C.3.2",
+   "excerpt": "18 IRC:SP:120-2018 As per IRC:22, the effective width on either side of the steel web is given as (Ref: Fig. 3.3 below), Lo B1 B2 beff 1   or 8 2 2 and the total width of the slab which is effective is as given in clau…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "3.3",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.2.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.2.1",
+   "title": "Effective width of simply supported girder",
+   "pdf_page": 29,
+   "page": "19",
+   "irc22": "603.2.1",
+   "parent": "SP120:C.3.2",
+   "excerpt": "C.3.2.1 Effective width of simply supported girder Cl. 603.2.1 1. Inner Beams Eqn. 3.2 of IRC:22 gives the equation for simply supported beams for inner beams where the spacing of beams are unequal and Eqn. 3.3 gives the…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.2.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 3.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 3.3",
+   "title": "Effective Widths for Composite Beams",
+   "pdf_page": 29,
+   "page": "19",
+   "parent": "SP120:C.3.2.1",
+   "excerpt": "2. Outer Edge Beams Equation for outer edge beams is Lo B beff  X  1X 8 2 L B L Where, o  1 and X  B0  0 8 2 8",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.3.2.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.2.2",
+   "title": "Effective width of continuous girder",
+   "pdf_page": 29,
+   "page": "19",
+   "irc22": "603.2.2",
+   "parent": "SP120:C.3.2",
+   "excerpt": "C.3.2.2 Effective width of continuous girder Cl. 603.2.2 Effective width for continuous girders is same as that for simply supported girders. The only difference is that the effective length required for width calculatio…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.2.2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "3.4",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 3.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 3.4",
+   "title": "Value of L0 for Continuous Beam",
+   "pdf_page": 30,
+   "page": "20",
+   "parent": "SP120:C.3.2.2",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.3.2.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.2.3",
+   "title": "Effective cross section for strength calculation",
+   "pdf_page": 30,
+   "page": "20",
+   "irc22": "603.2.3",
+   "parent": "SP120:C.3.2",
+   "excerpt": "C.3.2.3 Effective cross section for strength calculation Cl. 603.2.3 Since concrete is strong in compression and steel in tension, for positive moment under simply supported condition, full compression in concrete flange…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.2.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3",
+   "title": "Analysis of Structures",
+   "pdf_page": 30,
+   "page": "20",
+   "irc22": "603.3",
+   "parent": "SP120:C.3.0",
+   "excerpt": "C.3.3 Analysis of Structures Cl. 603.3",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.1",
+   "title": "Elastic analysis",
+   "pdf_page": 30,
+   "page": "20",
+   "irc22": "603.3.1",
+   "parent": "SP120:C.3.3",
+   "excerpt": "C.3.3.1 Elastic analysis Cl. 603.3.1 Individual members shall be assumed to remain elastic under the action of the factored design loads for all limit states. The effect of haunch or any variation of the cross-section al…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "annex",
+     "number": "I",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.2",
+   "title": "Plastic analysis",
+   "pdf_page": 31,
+   "page": "21",
+   "irc22": "603.3.2",
+   "parent": "SP120:C.3.3",
+   "excerpt": "C.3.3.2 Plastic analysis Cl. 603.3.2 The clause itself is self-explanatory",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.3",
+   "title": "Design of structure",
+   "pdf_page": 31,
+   "page": "21",
+   "irc22": "603.3.3",
+   "parent": "SP120:C.3.3",
+   "excerpt": "C.3.3.3 Design of structure Cl. 603.3.3 The sections of a girder as discussed earlier (section, C.3.1.1) need to be classified as plastic, compact, or semi-compact based on the local buckling criteria. This depends on th…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.3",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "604.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.3.1",
+   "title": "Design of structure [effect of lateral buckling on moment]",
+   "pdf_page": 31,
+   "page": "21",
+   "untitled": true,
+   "irc22": "603.3.3.1",
+   "parent": "SP120:C.3.3.3",
+   "excerpt": "C.3.3.3.1 Design of structure [effect of lateral buckling on moment] Cl. 603.3.3.1 1) At construction stage, the top flange may buckle laterally closer to mid span in both simply supported and continuous girders. This is…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.3.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.3.2",
+   "title": "Design against vertical shear",
+   "pdf_page": 31,
+   "page": "21",
+   "irc22": "603.3.3.2",
+   "parent": "SP120:C.3.3.3",
+   "excerpt": "C.3.3.3.2 Design against vertical shear Cl. 603.3.3.2 Design against vertical shear should ensure basically that the factored design shear force, V should be less than the design shear strength of the girder, which has b…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.3.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.3.3.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.3.3",
+   "title": "Reduction of bending stress under high shear force",
+   "pdf_page": 32,
+   "page": "22",
+   "irc22": "603.3.3.3",
+   "parent": "SP120:C.3.3.3",
+   "excerpt": "C.3.3.3.3 Reduction of bending stress under high shear force Cl. 603.3.3.3 The external shear ‘V’ varies along the longitudinal axis ‘x’ of the beam with bending moment as V = dM/dX. While the beam is in the elastic stag…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.3.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 3.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 3.5",
+   "title": "Combined Bending and Shear in Beams",
+   "pdf_page": 33,
+   "page": "23",
+   "parent": "SP120:C.3.3.3.3",
+   "excerpt": "1. Plastic or Compact Section   M dv  M d   M d  M fd  1.2 z e f y  m0 , Where, β = (2 V/Vd - 1)2 Md = plastic design moment of the whole section disregarding high shear force effect considering web buckling effe…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.3.3.3.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.3.3.4",
+   "title": "Design against longitudinal shear",
+   "pdf_page": 33,
+   "page": "23",
+   "irc22": "603.3.3.4",
+   "parent": "SP120:C.3.3.3",
+   "excerpt": "C.3.3.3.4 Design against longitudinal shear Cl. 603.3.3.4 Longitudinal shear between steel and concrete is taken up by the shear connectors and as such this need to be referred to the stipulations laid down in Clause 606…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.3.3.4",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "606",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.3.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.3.4",
+   "title": "Hybrid Sections",
+   "pdf_page": 33,
+   "page": "23",
+   "irc22": "603.4",
+   "parent": "SP120:C.3.0",
+   "excerpt": "C.3.4 Hybrid Sections Cl. 603.4 This clause is self-explanatory. 23 IRC:SP:120-2018 CHAPTER: 4 Design for Serviceability Limit States",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "603.4",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.0",
+   "title": "Design for Serviceability Limit States",
+   "pdf_page": 34,
+   "page": "24",
+   "irc22": "604",
+   "excerpt": "C.4.0 Design for Serviceability Limit States Cl.604",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.1",
+   "title": "General Conditions for Serviceability Check",
+   "pdf_page": 34,
+   "page": "24",
+   "irc22": "604.1",
+   "parent": "SP120:C.4.0",
+   "excerpt": "C.4.1 General Conditions for Serviceability Check Cl.604.1 As discussed earlier, deflection, vibration, and stress check, etc. are the major serviceability checks. Normal elastic analysis to be adopted for finding out de…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "601.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.1.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.1.1",
+   "title": "Method of construction",
+   "pdf_page": 34,
+   "page": "24",
+   "irc22": "604.1.1",
+   "parent": "SP120:C.4.1",
+   "excerpt": "C.4.1.1 Method of construction Cl.604.1.1 Method of construction controls the stress and strain in the constituents of composite construction. 1. Un-propped construction 2. Propped construction Though the difference in t…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604.1.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.2",
+   "title": "Negative Moments",
+   "pdf_page": 34,
+   "page": "24",
+   "irc22": "604.2",
+   "parent": "SP120:C.4.0",
+   "excerpt": "C.4.2 Negative Moments Cl.604.2 Check for negative moment needs to be done as mentioned in section C.3.1, where it has been discussed in detail",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.3",
+   "title": "Stresses and Deflections",
+   "pdf_page": 34,
+   "page": "24",
+   "irc22": "604.3",
+   "parent": "SP120:C.4.0",
+   "excerpt": "C.4.3 Stresses and Deflections Cl.604.3 For composite girders, to check for serviceability against stresses and deflection the width of concrete effective as compression flange is a function of the modular ratio, m, whic…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.3.1",
+   "title": "Limiting stresses for serviceability check",
+   "pdf_page": 34,
+   "page": "24",
+   "irc22": "604.3.1",
+   "parent": "SP120:C.4.3",
+   "excerpt": "C.4.3.1 Limiting stresses for serviceability check Cl.604.3.1 For Structural Steel : -- The various nominal stresses shall be followed as indicated below based on general practices: 24 IRC:SP:120-2018 The nominal Stress …",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "604.3.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.4.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.3.2",
+   "title": "Limit of deflection and camber",
+   "pdf_page": 35,
+   "page": "25",
+   "irc22": "604.3.2",
+   "parent": "SP120:C.4.3",
+   "excerpt": "C.4.3.2 Limit of deflection and camber 604.3.2 Limiting deflection under the effect of short-term loading like live and impact load only is 1/800 of the span. In case of all loads taken together including dead load, supe…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.4.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.4",
+   "title": "Control of Cracking in Concrete",
+   "pdf_page": 35,
+   "page": "25",
+   "irc22": "604.4",
+   "parent": "SP120:C.4.0",
+   "excerpt": "C.4.4 Control of Cracking in Concrete 604.4 As required in the clause, the measures for control of cracking of concrete slab in the negative moment region should be suitably adopted. Minimum reinforcement for concrete in…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.4.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.4.5",
+   "title": "Temperature Effect",
+   "pdf_page": 35,
+   "page": "25",
+   "irc22": "604.5",
+   "parent": "SP120:C.4.0",
+   "excerpt": "C.4.5 Temperature Effect 604.5 The clause reference is self-explanatory. 25 IRC:SP:120-2018 CHAPTER 5 Design for Fatigue Limit States",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.5.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.5.0",
+   "title": "Design for Fatigue Limit",
+   "pdf_page": 36,
+   "page": "26",
+   "irc22": "605.0",
+   "excerpt": "C.5.0 Design for Fatigue Limit 605.0 The concept of stress range has been introduced for the first time in this code in tune with whatever has been introduced in code of practice or general steel construction (i.e. IS:80…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.5.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.5.1",
+   "title": "General",
+   "pdf_page": 36,
+   "page": "26",
+   "irc22": "605.1",
+   "parent": "SP120:C.5.0",
+   "excerpt": "C.5.1 General 605.1 The term FATIGUE is inherently associated with structures, which experience variation in stresses in their cross section due to loads, which occur intermittently like in bridge girders. These loads ma…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.5.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.5.2",
+   "title": "Fatigue Design",
+   "pdf_page": 36,
+   "page": "26",
+   "irc22": "605.2",
+   "parent": "SP120:C.5.0",
+   "excerpt": "C.5.2 Fatigue Design 605.2 Curve, defining the relationship between the numbers of stress cycles to failure (Nsc) at a constant stress range (Sc), during fatigue loading on a specific detail category of a structure is th…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.5.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.5.3",
+   "title": "Fatigue Strength Calculation",
+   "pdf_page": 37,
+   "page": "27",
+   "irc22": "605.3",
+   "parent": "SP120:C.5.0",
+   "excerpt": "C.5.3 Fatigue Strength Calculation 605.3 The fatigue strength of a detail category for both normal and shear stress range shall be obtained from the equation as given below and shall be corrected by capacity reduction fa…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "7a",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "7b",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "4",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "7a",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.5.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.5.4",
+   "title": "Fatigue Assessment",
+   "pdf_page": 38,
+   "page": "28",
+   "irc22": "605.4",
+   "parent": "SP120:C.5.0",
+   "excerpt": "C.5.4 Fatigue Assessment 605.4 The design fatigue load shall be lesser than the fatigue strength and thus, f fd   r f f /  mft  fd   r  f /  mft Where, μr = correction factor (discussed in Sec C.5.2) γmft = parti…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.5.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.5.5",
+   "title": "Exemption from Fatigue Assessment",
+   "pdf_page": 38,
+   "page": "28",
+   "irc22": "605.5",
+   "parent": "SP120:C.5.0",
+   "excerpt": "C.5.5 Exemption from Fatigue Assessment 605.5 The above clause which is self-explanatory, lays down the conditions under which no fatigue assessment is required. 28 IRC:SP:120-2018 CHAPTER 6 Shear Connectors",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.0",
+   "title": "Shear Conector",
+   "pdf_page": 39,
+   "page": "29",
+   "irc22": "606.0",
+   "excerpt": "C.6.0 Shear Conector 606.0",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.1",
+   "title": "Provisions and Design of Shear Connectors",
+   "pdf_page": 39,
+   "page": "29",
+   "untitled": true,
+   "irc22": "606.1",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.1 Provisions and Design of Shear Connectors 606.1 Shear connectors are required at the interface of steel and concrete for all types of Composite members, including slab to steel beam connection between structural st…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.2",
+   "title": "Longitudinal Shear",
+   "pdf_page": 39,
+   "page": "29",
+   "irc22": "606.2",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.2 Longitudinal Shear 606.2 Fatigue assessment is a limit state of serviceability; hence stresses should be calculated on the basis of elastic theory using appropriate sectional properties based on effective widths an…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.3",
+   "title": "Design Strength of Shear Connectors",
+   "pdf_page": 39,
+   "page": "29",
+   "irc22": "606.3",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.3 Design Strength of Shear Connectors 606.3 Shear connectors are to be checked for ultimate limit states and fatigue limit states. Strength of flexible shear connectors for ultimate limit state and fatigue limit stat…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "7",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.3.1",
+   "title": "Ultimate strength of shear connectors",
+   "pdf_page": 39,
+   "page": "29",
+   "irc22": "606.3.1",
+   "parent": "SP120:C.6.3",
+   "excerpt": "C.6.3.1 Ultimate strength of shear connectors 606.3.1 The ultimate strength of shear connectors, both static load and for fatigue has been discussed in this clause. Ultimate strength of shear connectors Design ultimate s…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.3.2",
+   "title": "Fatigue strength of shear connectors",
+   "pdf_page": 40,
+   "page": "30",
+   "irc22": "606.3.2",
+   "parent": "SP120:C.6.3",
+   "excerpt": "C.6.3.2 Fatigue strength of shear connectors 606.3.2 As discussed earlier the fatigue strength of shear connectors need to be determined from Fig. 7b of the code using the relevant S-N curve. The strength shall be determ…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "7b",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "table",
+     "number": "8",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.4",
+   "title": "Spacing and Design of Shear Connectors",
+   "pdf_page": 40,
+   "page": "30",
+   "irc22": "606.4",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.4 Spacing and Design of Shear Connectors 606.4 The spacing of shear connectors for a steel-concrete composite beam is governed by the minimum of the spacing calculated separately considering ultimate limit sates and …",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.4.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.4.1",
+   "title": "Ultimate limit strength",
+   "pdf_page": 40,
+   "page": "30",
+   "irc22": "606.4.1",
+   "parent": "SP120:C.6.4",
+   "excerpt": "C.6.4.1 Ultimate limit strength 606.4.1 The longitudinal shear at the interface of steel and concrete is given as, V . Aec .Y  VL      I  dl,ll Spacing of Shear connectors is given as, S L1  Qu VL [the notation…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "7",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.4.1.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.4.1.1",
+   "title": "Full shear connection",
+   "pdf_page": 40,
+   "page": "30",
+   "irc22": "606.4.1.1",
+   "parent": "SP120:C.6.4.1",
+   "excerpt": "C.6.4.1.1 Full shear connection 606.4.1.1 Force in the shear connectors also arise at the interface shear between steel and concrete due to bending. The maximum longitudinal shear force at steel concrete interface due to…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.4.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.4.2",
+   "title": "Serviceability limit strength (limit state of fatigue)",
+   "pdf_page": 41,
+   "page": "31",
+   "irc22": "606.4.2",
+   "parent": "SP120:C.6.4",
+   "excerpt": "C.6.4.2 Serviceability limit strength (limit state of fatigue) 606.4.2 Longitudinal shear due to fatigue is given as, V . A .Y  Vr    R ec  {V , A , Y and I, are as explained in the code}  I  r ec VR = The differ…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "8",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.5",
+   "title": "Partial Shear Connection",
+   "pdf_page": 41,
+   "page": "31",
+   "irc22": "606.5",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.5 Partial Shear Connection 606.5 Sometimes due to problem of accommodating shear connectors uniformly or to achieve economy, partial shear connections are provided between steel beam and concrete slab. Then the shear…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.6",
+   "title": "Detailing of Shear Connectors",
+   "pdf_page": 41,
+   "page": "31",
+   "irc22": "606.6",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.6 Detailing of Shear Connectors 606.6 The dimensional detail of shear connectors that may be used for ensuring composite action has been shown in detail in Fig. 8 of IRC:22 and has been explained below: 1) The diamet…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "8",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "606.11",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.7",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.7",
+   "title": "Detailing of Haunches",
+   "pdf_page": 42,
+   "page": "32",
+   "irc22": "606.7",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.7 Detailing of Haunches 606.7 The dimensions of reinforced concrete haunches that may be provided between top of steel girder and soffit of concrete slab shall be as given in Fig. 9 of IRC:22",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "9",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.8",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.8",
+   "title": "Cover to Shear Connectors",
+   "pdf_page": 42,
+   "page": "32",
+   "irc22": "606.8",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.8 Cover to Shear Connectors 606.8 The detail of the clear cover that shall be provided for shear connectors within concrete slab has been presented in Fig. 10 of IRC:22",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "10",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.9",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.9",
+   "title": "Limiting Criteria for Spacing of Shear Connectors",
+   "pdf_page": 42,
+   "page": "32",
+   "irc22": "606.9",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.9 Limiting Criteria for Spacing of Shear Connectors 606.9 In a composite beam since the concrete slab is in contact with the steel member below, the compression flange of semi-compact section (class 3) used as the st…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.6.10",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.10",
+   "title": "Transverse Shear Check",
+   "pdf_page": 43,
+   "page": "33",
+   "irc22": "606.10",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.10 Transverse Shear Check 606.10 Transverse shear strength of concrete slab along with the transverse reinforcement in slab ensures load transfer between concrete slab and steel beam through the shear connectors. The…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "11",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.6.11",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.6.11",
+   "title": "Transverse Reinforcements",
+   "pdf_page": 43,
+   "page": "33",
+   "irc22": "606.11",
+   "parent": "SP120:C.6.0",
+   "excerpt": "C.6.11 Transverse Reinforcements 606.11 Planes which are critical for longitudinal shear failure, in the process of transfer of longitudinal shear between slab and steel girder, are of four main types, as shown in Fig.12…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "12",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "12a",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "12b",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "12c",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "13",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.0",
+   "title": "Composite Columns",
+   "pdf_page": 44,
+   "page": "34",
+   "irc22": "607.0",
+   "excerpt": "C.7.0 Composite Columns 607.0",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.1",
+   "title": "General Overview",
+   "pdf_page": 44,
+   "page": "34",
+   "irc22": "607.1",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.1 General Overview 607.1 A steel-concrete composite column is a compression member, comprising of either a concrete encased hot-rolled steel section or a concrete filled tubular section of hot-rolled steel and is gen…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "14",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "14",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.2",
+   "title": "Construction Particular",
+   "pdf_page": 44,
+   "page": "34",
+   "irc22": "607.2",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.2 Construction Particular 607.2 In fully encased steel sections, the steel section shall be unpainted. It ensures adequate friction between concrete and steel section to generate composite action 34 IRC:SP:120-2018 t…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "13",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.3",
+   "title": "Members Under Axial Compression",
+   "pdf_page": 45,
+   "page": "35",
+   "irc22": "607.3",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.3 Members Under Axial Compression 607.3 Typical cross section of Composite columns is as already indicated in Fig. 14a and 14b above. The design methodology is different for column types shown in Fig. 14a from that s…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "14a",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "14b",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.3.1",
+   "title": "General design philosophy",
+   "pdf_page": 45,
+   "page": "35",
+   "irc22": "607.3.1",
+   "parent": "SP120:C.7.3",
+   "excerpt": "C.7.3.1 General design philosophy 607.3.1 This clause has been explained in detail in the code itself",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.3.2",
+   "title": "Design guidelines",
+   "pdf_page": 45,
+   "page": "35",
+   "irc22": "607.3.2",
+   "parent": "SP120:C.7.3",
+   "excerpt": "C.7.3.2 Design guidelines 607.3.2 1) The maximum cover to longitudinal reinforcements has been stipulated as indicated in the clause above to ensure proper composite behaviour. 2) The maximum reinforcement has also been …",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.4",
+   "title": "Local Buckling of Steel Sections",
+   "pdf_page": 45,
+   "page": "35",
+   "irc22": "607.4",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.4 Local Buckling of Steel Sections 607.4 The equations for determining the plastic resistance of an encased steel section or concrete filled rectangular/square or circular tubular section Pp is valid provided that lo…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.5",
+   "title": "Short Compression Members",
+   "pdf_page": 45,
+   "page": "35",
+   "irc22": "607.5",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.5 Short Compression Members 607.5 Short compression members are those whose slenderness ratios are lesser than the prescribed limit (i.e.   0.2 within which no lateral buckling will take place with the application …",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.6",
+   "title": "Effective Flexural Stiffness",
+   "pdf_page": 46,
+   "page": "36",
+   "irc22": "607.6",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.6 Effective Flexural Stiffness 607.6 The effective flexural stiffness for slender columns, which fail due to lateral buckling, varies with the nature of the load. For short term loading, the effect of load eccentrici…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "10",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.7",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.7",
+   "title": "Resistance of Member Subjected to Axial Compression",
+   "pdf_page": 47,
+   "page": "37",
+   "irc22": "607.7",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.7 Resistance of Member Subjected to Axial Compression 607.7 The limiting conditions for which the non-sway columns need not be checked for lateral buckling are as follows: 1. The axial force in the column is less tha…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "11",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.8",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.8",
+   "title": "Combined Compression and Bending",
+   "pdf_page": 47,
+   "page": "37",
+   "irc22": "607.8",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.8 Combined Compression and Bending 607.8 The interaction curve for uni-axial bending moment and axial force is as given in Fig. 7.1 (Fig. 15 of IRC:22)",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "7.1",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "15",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 7.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 7.1",
+   "title": "Interaction Curve for Compression and Uni-axial Bending",
+   "pdf_page": 47,
+   "page": "37",
+   "parent": "SP120:C.7.8",
+   "excerpt": "a) Corresponding to point A in the above curve for M = 0, the maximum axial force is as discussed in clause 607.5 & 607.7. b) For P = 0, (Point B), the plastic moment of resistance of the composite cross section is as gi…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.8.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.8.1",
+   "title": "Second order effects on bending moment",
+   "pdf_page": 48,
+   "page": "38",
+   "irc22": "607.8.1",
+   "parent": "SP120:C.7.8",
+   "excerpt": "C.7.8.1 Second order effects on bending moment 607.8.1 For non-sway columns second order effects need to be considered, when P a)  0.1 Pcr b)  >0.2 0.2 In order to take into account the second order effects a correcti…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "7.2",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 7.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 7.2",
+   "title": "Interaction Curve for Compression and Uni-Axial Bending",
+   "pdf_page": 49,
+   "page": "39",
+   "parent": "SP120:C.7.8.1",
+   "excerpt": "C.7.8.3 Resistance of members subjected to combined compression and 607.8.3 biaxial bending moment For the design of a composite column under combined compression and bi-axial bending, the axial resistance of the column …",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "7.3",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. 7.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 7.3",
+   "title": "Moment Interaction Curve for Bi-Axial Bending",
+   "pdf_page": 49,
+   "page": "39",
+   "excerpt": "39 IRC:SP:120-2018",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.9",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.9",
+   "title": "Mechanical Shear Connection and Load Introduction",
+   "pdf_page": 50,
+   "page": "40",
+   "irc22": "607.9",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.9 Mechanical Shear Connection and Load Introduction 607.9 The four important criteria governing the provision of mechanical shear connector in a compression member are: a) Proper sharing of loads between steel sectio…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.7.9.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.9.1",
+   "title": "Load introduction",
+   "pdf_page": 50,
+   "page": "40",
+   "irc22": "607.9.1",
+   "parent": "SP120:C.7.9",
+   "excerpt": "C.7.9.1 Load introduction 607.9.1 1) Shear connectors should be provided at regions of load introduction and at regions with change in cross section, if the designs shear strength, τ, given in the Table 13 of IRC:22 is e…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "13",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.9.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.9.2",
+   "title": "Longitudinal shear outside the area of load introduction",
+   "pdf_page": 51,
+   "page": "41",
+   "untitled": true,
+   "irc22": "607.9.2",
+   "parent": "SP120:C.7.9",
+   "excerpt": "C.7.9.2 Longitudinal shear outside the area of load introduction 607.9.2 a) Outside the area of load introduction, longitudinal shear at the interface between concrete and steel should be verified for transverse loads an…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "13",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.7.10",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.7.10",
+   "title": "Shear Check",
+   "pdf_page": 51,
+   "page": "41",
+   "irc22": "607.10",
+   "parent": "SP120:C.7.0",
+   "excerpt": "C.7.10 Shear Check 607.10 Reference in the above clause has been given to IRC:112 (Code of Practice for Concrete Road Bridges) for calculation of shear resistance given by the concrete section along with steel reinforcem…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "607.9",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.8.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.8.0",
+   "title": "Filler Beam Decks for Bridges",
+   "pdf_page": 52,
+   "page": "42",
+   "irc22": "608.0",
+   "excerpt": "C.8.0 Filler Beam Decks for Bridges 608.0 Filler beam decks have been introduced in Indian bridge codes for the first time. Though these types of girders are very rare in Indian sub-continent, these have been included in…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.8.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.8.1",
+   "title": "Specific Requirements",
+   "pdf_page": 52,
+   "page": "42",
+   "irc22": "608.1",
+   "parent": "SP120:C.8.0",
+   "excerpt": "C.8.1 Specific Requirements 608.1 The basic requirements of filler beam decks in terms of structural configuration, geometry, boundary dimensions and material specifications have been indicated extensively. The explanati…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.8.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.8.2",
+   "title": "Global analysis",
+   "pdf_page": 52,
+   "page": "42",
+   "irc22": "608.2",
+   "parent": "SP120:C.8.0",
+   "excerpt": "C.8.2 Global analysis 608.2 The conditions and criteria for carrying out global analysis of these decks have been specified. In case of non-uniform application of load in the transverse direction of the filler beam deck,…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.8.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.8.3",
+   "title": "Section Classification",
+   "pdf_page": 53,
+   "page": "43",
+   "irc22": "608.3",
+   "parent": "SP120:C.8.0",
+   "excerpt": "C.8.3 Section Classification 608.3 This section indicates the method of classification of steel outstand flange of a composite section. Table – 14 of IRC:22 gives section classification for steel flange of filler beams. …",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "14",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.8.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.8.5",
+   "title": "&",
+   "pdf_page": 53,
+   "page": "43",
+   "irc22": "608.5",
+   "parent": "SP120:C.8.0",
+   "excerpt": "C.8.5 & 608.5 &",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.8.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.8.6",
+   "title": "",
+   "pdf_page": 53,
+   "page": "43",
+   "irc22": "608.6",
+   "parent": "SP120:C.8.0",
+   "excerpt": "C.8.6 608.6 Moments and shear strength to be calculated as per Annexure–I and clause 603.3.3.2. Contribution from concrete as well as for minimum reinforcement in concrete reference to be made to relevant clauses in IRC:…",
+   "cites": [
+    {
+     "kind": "annex",
+     "number": "I",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.9.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.0",
+   "title": "Precast Slab on Steel Beams",
+   "pdf_page": 54,
+   "page": "44",
+   "irc22": "609.0",
+   "excerpt": "C.9.0 Precast Slab on Steel Beams 609.0 The use of pre-cast slab shall be made in lieu of cast-in-situ slab as and where required with same design philosophy",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.1",
+   "title": "Full Depth Precast Slab",
+   "pdf_page": 54,
+   "page": "44",
+   "irc22": "609.1",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.1 Full Depth Precast Slab 609.1 The minimum requirements for use of full-depth pre-cast slab shall be maintained to ensure efficient function of the slab. 1) The minimum depth criteria of 200 mm need to be maintained…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.2",
+   "title": "Partial Depth Pre-cast Slab",
+   "pdf_page": 54,
+   "page": "44",
+   "irc22": "609.2",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.2 Partial Depth Pre-cast Slab 609.2 A simple concept, wherein the slab consist of thin precast slab over which cast-in- situ RCC is placed to form a the total slab which acts as the concrete portion for the composite…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.3",
+   "title": "General Design Principles",
+   "pdf_page": 54,
+   "page": "44",
+   "irc22": "609.3",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.3 General Design Principles 609.3 General design principles for both full-depth and partial depth precast slab including calculation of effective width, bending moment, shear forces, deflection, design and requiremen…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.4",
+   "title": "Joints Between Steel Beam and Precast Concrete Slab",
+   "pdf_page": 55,
+   "page": "45",
+   "irc22": "609.4",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.4 Joints Between Steel Beam and Precast Concrete Slab 609.4 1) Vertical tolerances need to be maintained for slab directly resting on steel girders to ensure proper surface levelling and slope (as and where required)…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.5",
+   "title": "Joints between Precast Members",
+   "pdf_page": 55,
+   "page": "45",
+   "irc22": "609.5",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.5 Joints between Precast Members 609.5 The clause explains the requirement for proper transfer of forces when there is a joint between two consecutive precast slabs. This clause of have been discussed in detail in th…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.6",
+   "title": "Structural Connections at Joints",
+   "pdf_page": 55,
+   "page": "45",
+   "irc22": "609.6",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.6 Structural Connections at Joints 609.6 This clause is self-explanatory. Along with its sub-clauses this clause gives specifications that are required from various conditions as indicated below: 1) Design procedure …",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.7",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.7",
+   "title": "Construction & Erection",
+   "pdf_page": 55,
+   "page": "45",
+   "irc22": "610.0",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.7 Construction & Erection 610.0 References to relevant codes have been summarized in this clause to ensure proper modern construction practices. 45 IRC:SP:120-2018",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.8",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.8",
+   "title": "Testing Methods",
+   "pdf_page": 56,
+   "page": "46",
+   "irc22": "611.0",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.8 Testing Methods 611.0 For test specifications of steel and concrete references to relevant codes have been made in this clause",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.8.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.8.1",
+   "title": "Testing of Stud Shear Connectors",
+   "pdf_page": 56,
+   "page": "46",
+   "irc22": "611.1",
+   "parent": "SP120:C.9.8",
+   "excerpt": "C.9.8.1 Testing of Stud Shear Connectors 611.1 Push-out tests as indicated in the clause itself has to be followed. The test procedure as described is a standard procedure which is in practice all over the world to deter…",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.9",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.9",
+   "title": "Fire Resistance",
+   "pdf_page": 56,
+   "page": "46",
+   "irc22": "612.0",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.9 Fire Resistance 612.0 The clause is self-explanatory",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.9.10",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.9.10",
+   "title": "Maintennance",
+   "pdf_page": 56,
+   "page": "46",
+   "irc22": "613.0",
+   "parent": "SP120:C.9.0",
+   "excerpt": "C.9.10 Maintennance 613.0 The clause itself is quite explanatory as to the requirement of specialized guidebook and codes for maintenance of bridges. 46 IRC:SP:120-2018 CHAPTER 10 Appendices",
+   "cites": []
+  },
+  {
+   "id": "SP120:Annex I",
+   "code": "IRC:SP:120-2018",
+   "kind": "annex",
+   "number": "Annex I",
+   "title": "",
+   "pdf_page": 57,
+   "page": "47",
+   "excerpt": "MOMENT OF RESISTANCE",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.I.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.1",
+   "title": "Moment of Resistance of Composite Sections with Plastic and",
+   "pdf_page": 57,
+   "page": "47",
+   "untitled": true,
+   "irc22": "I.1",
+   "excerpt": "C.I.1 Moment of Resistance of Composite Sections with Plastic and I.1 Compact Sections (Positive Moments)",
+   "cites": [],
+   "parent": "SP120:Annex I"
+  },
+  {
+   "id": "SP120:C.I.1.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.1.1",
+   "title": "Bending Moment with Full Shear Connection",
+   "pdf_page": 57,
+   "page": "47",
+   "irc22": "I.1.1",
+   "parent": "SP120:C.I.1",
+   "excerpt": "C.I.1.1 Bending Moment with Full Shear Connection I.1.1 This Code has adopted a rectangular stress block in concrete slab in tune with IRC:112 for the ultimate strength evaluation of the section. fy / m a Here a stress…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "figure",
+     "number": "I.2",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "figure",
+     "number": "I.3",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. I.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. I.1",
+   "title": "Stress Distribution in a Composite Beam with",
+   "pdf_page": 57,
+   "page": "47",
+   "parent": "SP120:C.I.1.1",
+   "excerpt": "Neutral Axis within Concrete Slab Case I: Plastic Neutral Axis within the Slab (Ref. Fig. I.1 of IRC:22) 47 IRC:SP:120-2018",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. I.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. I.2",
+   "title": "Stress Distribution in a Composite Beam with",
+   "pdf_page": 58,
+   "page": "48",
+   "excerpt": "Neutral Axis within Flange of Steel Beam Case II: Plastic Neutral Axis within the Top Flange of Steel Section (Refer Fig. I.2, IRC:22)",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.2",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. I.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. I.3",
+   "title": "Stress Distribution in a Composite Beam with",
+   "pdf_page": 58,
+   "page": "48",
+   "excerpt": "Neutral Axis within the Web of the Steel Beam Case III: Plastic Neutral Axis Lies within Web (Refer Fig. I.3, IRC:22). The positive design bending strength of composite beams has been summarized in Table I.1 of IRC:22",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.3",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "table",
+     "number": "I.1",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.I.1.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.1.2",
+   "title": "Bending Moment with Partial Shear Connection",
+   "pdf_page": 58,
+   "page": "48",
+   "irc22": "I.1.2",
+   "parent": "SP120:C.I.1",
+   "excerpt": "C.I.1.2 Bending Moment with Partial Shear Connection I.1.2 Sometimes due to the problem of accommodating shear connectors uniformly or to achieve economy, partial shear connections are provided between steel beam and con…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.4",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. I.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. I.4",
+   "title": "Design methods of Partial Shear Connection",
+   "pdf_page": 59,
+   "page": "49",
+   "parent": "SP120:C.I.1.2",
+   "excerpt": "Therefore, to obtain the required bending resistance M, the number of shear connectors required (assuming all connectors to have equal capacity) is given as M  M ps np  nf M p  M ps",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.I.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.2",
+   "title": "Moment of Resistance of Composite Section with Semi-Compact",
+   "pdf_page": 59,
+   "page": "49",
+   "untitled": true,
+   "irc22": "I.2",
+   "excerpt": "C.I.2 Moment of Resistance of Composite Section with Semi-Compact I.2 and Slender Structural Steel Section (Positive moments) Since the compression flange of non-compact steel sections buckle locally under compression be…",
+   "cites": [],
+   "parent": "SP120:Annex I"
+  },
+  {
+   "id": "SP120:C.I.3",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.3",
+   "title": "Moment of Resistance of Composite Section (Negative Moment)",
+   "pdf_page": 60,
+   "page": "50",
+   "untitled": true,
+   "irc22": "I.3",
+   "excerpt": "C.I.3 Moment of Resistance of Composite Section (Negative Moment) I.3 [Continuous Girder] Fig. I.5 below shows stress distribution across a composite beam section subjected to hogging bending moment. The steel bottom fla…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.5",
+     "code": "IRC:SP:120-2018"
+    }
+   ],
+   "parent": "SP120:Annex I"
+  },
+  {
+   "id": "SP120:Fig. 1.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 1.5",
+   "title": "Stress Diagram for Hogging Moment",
+   "pdf_page": 60,
+   "page": "50",
+   "parent": "SP120:C.I.3",
+   "excerpt": "",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.I.3.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.3.1",
+   "title": "Moment of Resistance for Plastic and Compact Section",
+   "pdf_page": 60,
+   "page": "50",
+   "irc22": "I.3.1",
+   "parent": "SP120:C.I.3",
+   "excerpt": "C.I.3.1 Moment of Resistance for Plastic and Compact Section I.3.1 In the absence of any steel reinforcement in the slab the bending resistance of the section would be given by the steel section alone and is given by, Z …",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "I.2",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.I.3.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.3.2",
+   "title": "Moment of Resistance for Non-compact Section",
+   "pdf_page": 61,
+   "page": "51",
+   "irc22": "I.3.2",
+   "parent": "SP120:C.I.3",
+   "excerpt": "C.I.3.2 Moment of Resistance for Non-compact Section I.3.2 For non-compact section, the stresses in the steel section shall remain within the elastic limit. Here, at the section considered, the loading causes hogging ben…",
+   "cites": [
+    {
+     "kind": "table",
+     "number": "I.3",
+     "code": "IRC:22-2015"
+    }
+   ]
+  },
+  {
+   "id": "SP120:C.I.4",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.4",
+   "title": "Flange Stress Reduction Factor",
+   "pdf_page": 61,
+   "page": "51",
+   "irc22": "I.3.4",
+   "excerpt": "C.I.4 Flange Stress Reduction Factor I.3.4 In sections, where the grade of steel in flange is higher than that in web (hybrid steel girders), and where the section is non-compact and thus plastic moment capacity cannot b…",
+   "cites": [],
+   "parent": "SP120:Annex I"
+  },
+  {
+   "id": "SP120:C.I.5",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.5",
+   "title": "Buckling Resistance Moment (Construction Stage)",
+   "pdf_page": 62,
+   "page": "52",
+   "irc22": "I.5",
+   "excerpt": "C.I.5 Buckling Resistance Moment (Construction Stage) I.5 During construction stage, before casting of concrete, the steel girder erected takes up all construction loads on its own. Thus, it should be designed to resist …",
+   "cites": [],
+   "parent": "SP120:Annex I"
+  },
+  {
+   "id": "SP120:C.I.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.I.6",
+   "title": "Moment of Resistance of Filler Beam Decks",
+   "pdf_page": 62,
+   "page": "52",
+   "irc22": "I.6",
+   "excerpt": "C.I.6 Moment of Resistance of Filler Beam Decks I.6 Fig. I.6 gives the stress diagram for filler beams",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "I.6",
+     "code": "IRC:SP:120-2018"
+    }
+   ],
+   "parent": "SP120:Annex I"
+  },
+  {
+   "id": "SP120:Fig. I.6",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. I.6",
+   "title": "Stress Diagram for Filter Beam",
+   "pdf_page": 62,
+   "page": "52",
+   "parent": "SP120:C.I.6",
+   "excerpt": "Depth of Neutral axis as is evident is xu = H - xg Where,  cc . . f ck .[ B.H  b f .t f  t w .(h  t f )]  t w .h. f y /  m c xg   cc . . f ck .( B  t w )  2t w . f y /  m c Moment of resistance, Mp = Fsc. …",
+   "cites": []
+  },
+  {
+   "id": "SP120:Annex II",
+   "code": "IRC:SP:120-2018",
+   "kind": "annex",
+   "number": "Annex II",
+   "title": "",
+   "pdf_page": 63,
+   "page": "53",
+   "excerpt": "LOCATION OF PLASTIC NEUTRAL AXIS IN COMPOSITE COLUMNS",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.II.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.II.1",
+   "title": "General Introduction",
+   "pdf_page": 63,
+   "page": "53",
+   "irc22": "II.1",
+   "excerpt": "C.II.1 General Introduction II.1 It is important to note that the positions of the neutral axis for points B and C in the interaction curve is as shown in Fig. II.1, hn, can be determined from the difference in stresses …",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "II.1",
+     "code": "IRC:SP:120-2018"
+    }
+   ],
+   "parent": "SP120:Annex II"
+  },
+  {
+   "id": "SP120:Fig. II.1",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. II.1",
+   "title": "Stress Distribution for the Points of the Interaction Curve",
+   "pdf_page": 63,
+   "page": "53",
+   "parent": "SP120:C.II.1",
+   "excerpt": "for Concrete Filled Rectangular Tubular Sections The resulting axial forces, which are dependent on the position of the neutral axis of the cross-section, hn, can easily be determined as shown in Fig. II.2. The sum of th…",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "II.2",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Fig. II.2",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. II.2",
+   "title": "Variation in the Neutral Axis Positions",
+   "pdf_page": 64,
+   "page": "54",
+   "excerpt": "The locations for location of neutral axis for different types of composite columns have been given in eqn. II.1 to II.7 of IRC:22",
+   "cites": []
+  },
+  {
+   "id": "SP120:Annex III",
+   "code": "IRC:SP:120-2018",
+   "kind": "annex",
+   "number": "Annex III",
+   "title": "",
+   "pdf_page": 64,
+   "page": "54",
+   "excerpt": "MATERIALS AND PROPERTIES",
+   "cites": []
+  },
+  {
+   "id": "SP120:C.III.0",
+   "code": "IRC:SP:120-2018",
+   "kind": "clause",
+   "number": "C.III.0",
+   "title": "General Introduction",
+   "pdf_page": 64,
+   "page": "54",
+   "irc22": "III.0",
+   "excerpt": "C.III.0 General Introduction III.0 The general specification and properties of materials of construction, such as structural steel, casting & forgings, welding, wire ropes for cables, concrete of various grades, reinforc…",
+   "cites": [
+    {
+     "kind": "annex",
+     "number": "III",
+     "code": "IRC:22-2015"
+    }
+   ],
+   "parent": "SP120:Annex III"
+  },
+  {
+   "id": "SP120:Annex IV",
+   "code": "IRC:SP:120-2018",
+   "kind": "annex",
+   "number": "Annex IV",
+   "title": "",
+   "pdf_page": 65,
+   "page": "55",
+   "excerpt": "STANDARD WORKED-OUT EXAMPLE S. No. TOPIC 1 INTRODUCTION 1.1 Description of the Bridge 1.2 Scope 2 DESIGN BASIS 3 ACTIONS ON THE BRIDGE 4 GIRDER CROSS SECTIONS 4.1 Section Properties – Main Girder 4.2 Section Properties –…",
+   "cites": [
+    {
+     "kind": "clause",
+     "number": "204.4",
+     "code": "IRC:6-2017"
+    },
+    {
+     "kind": "clause",
+     "number": "215.2",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "215.3",
+     "code": "IRC:6-2017"
+    },
+    {
+     "kind": "clause",
+     "number": "209",
+     "code": "IRC:6-2017"
+    },
+    {
+     "kind": "figure",
+     "number": "10",
+     "code": "IRC:6-2017"
+    },
+    {
+     "kind": "clause",
+     "number": "204.6",
+     "code": "IRC:6-2017"
+    },
+    {
+     "kind": "clause",
+     "number": "603.2.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "603.1.4",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "annex",
+     "number": "I",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "I.5",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "603.3.3.2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "1",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "601.4",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "I.2",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "table",
+     "number": "3",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "606",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "clause",
+     "number": "606.4.1",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "7",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "606.4.2",
+     "code": "IRC:22-2015"
+    },
+    {
+     "kind": "table",
+     "number": "8",
+     "code": "IRC:SP:120-2018"
+    },
+    {
+     "kind": "clause",
+     "number": "509.7.2",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "509.5",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "509.5.3",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "509.7.1.2",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "509.7.1.5",
+     "code": "IRC:24-2010"
+    },
+    {
+     "kind": "clause",
+     "number": "509.7.4",
+     "code": "IRC:24-2010"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Annex 1",
+   "code": "IRC:SP:120-2018",
+   "kind": "annex",
+   "number": "Annex 1",
+   "title": "",
+   "pdf_page": 100,
+   "page": "90",
+   "excerpt": "CALCULATION OF EFFECTIVE SECTION PROPERTIES Input Data: Grade of concrete = M40 Modulus of elasticity of Concrete = 33000 Modulus of elasticity of Steel = 200000 MPa Grade of Steel = E 350 BR Design Yield strength = 330 …",
+   "cites": [
+    {
+     "kind": "annex",
+     "number": "2",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  },
+  {
+   "id": "SP120:Annex 2",
+   "code": "IRC:SP:120-2018",
+   "kind": "annex",
+   "number": "Annex 2",
+   "title": "",
+   "pdf_page": 104,
+   "page": "94",
+   "excerpt": "CALCULATION OF EFFECTIVE WIDTH OF WEB Calculation of beff for midspan section with gross cross section properties",
+   "cites": []
+  },
+  {
+   "id": "SP120:Fig. 4b",
+   "code": "IRC:SP:120-2018",
+   "kind": "figure",
+   "number": "Fig. 4b",
+   "title": "Effective Width of Slender Web",
+   "pdf_page": 104,
+   "page": "94",
+   "parent": "SP120:Annex 2",
+   "excerpt": "94 IRC:SP:120-2018 The effective width as per semi-compact limit is less than the values as calculated from the detailed stress based calculation. Hence, for the sake of simplicity the semi-compact limit is taken as the …",
+   "cites": [
+    {
+     "kind": "figure",
+     "number": "4b",
+     "code": "IRC:SP:120-2018"
+    }
+   ]
+  }
+ ]
+}
