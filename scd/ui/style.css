@@ -335,7 +335,7 @@ html.dark .banner.bad{--badfg:#ff8a80}
 .figc svg{max-width:100%;height:auto;background:var(--surface);border-radius:8px}
 .tbl.sno{margin-top:10px}
 .tbl.sno th,.tbl.sno td{text-align:center;border:1px solid var(--line);font-size:12.5px;padding:4px 8px}
-.tbl.sno th.sel{background:var(--accbg,rgba(0,113,227,.12))}
+.tbl.sno th.sel{background:linear-gradient(var(--accbg,rgba(0,113,227,.12)),var(--accbg,rgba(0,113,227,.12))),var(--thbg)}   /* opaque: sticky head over the rows (v0.15.2) */
 .st-OK{color:var(--ok);font-weight:700}.st-NOTOK{color:var(--bad);font-weight:700}.st-WARNING{color:#B26A00;font-weight:700}
 .cnote{font-size:13px;margin-top:6px}
 details.why{margin-top:6px;font-size:12px;color:var(--fg2)}
@@ -452,4 +452,4 @@ details.comp>summary .mut{font-size:12px;margin-left:8px}
 .lygo{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .v3legend.min span{display:none}
 
-select[data-f="web_method"],select[data-f="web_r1"]{min-width:240px}
+select[data-f="web_method"],select[data-f="web_r1"],select[data-f="aggregate"],select[data-f="construction"]{min-width:240px}

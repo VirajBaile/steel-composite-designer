@@ -176,7 +176,7 @@ function bindLayout() {
   c.querySelectorAll('[data-ly]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
     const k = el.dataset.ly;
     if (el.tagName === 'SELECT') { L[k] = el.value; if (k === 'alignment' && el.value === 'curved' && !(L.radius > 0)) L.radius = 300000;   // a starting radius, so the box shows (v0.13.2)
-      if (k === 'span_type' && el.value === 'continuous' && L.spans.length < 2) L.spans.push(L.spans[0]); if (k === 'span_type' && el.value === 'simple') L.spans = [L.spans.reduce((a, b) => a + b, 0)]; return pushLayout(true, true); }
+      if (k === 'span_type' && el.value === 'continuous' && L.spans.length < 2) L.spans.push(L.spans[0]); if (k === 'span_type' && el.value === 'simple') L.spans = [L.spans[0]]; /* keep the first span (v0.15.2: the sum clashed with the splices) */ return pushLayout(true, true); }
     const v = Number(el.value) * Number(el.dataset.fac); if (el.value === '' || !Number.isFinite(v)) return;
     L[k] = ['n_bearings', 'bstiff_pairs', 'n_long_stiff'].includes(k) ? Math.round(v) : v;
     pushLayout(false, k === 'n_long_stiff');

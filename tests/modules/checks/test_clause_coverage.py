@@ -174,3 +174,9 @@ def test_r1_default_is_axial_and_bending_is_an_option():
     yt = steel_props(g).ytop_girder
     assert effective_web_hole(g, yt, "amd1", "axial") is None
     assert effective_web_hole(g, yt, "amd1", "bending") is not None
+
+
+def test_not_designed_note_keeps_clause_case():
+    lay = Layout(span_type="continuous", spans=[40000.0, 50000.0])
+    w = rec(run_design_data(DesignData(), 600, lay).records, "not_designed")
+    assert "Annex I.3" in w.note and w.note[0].isupper()

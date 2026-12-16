@@ -150,7 +150,7 @@ def run_design_data(d: DesignData, bf_top: float, layout=None) -> DesignDataRepo
         if gaps:
             rec.append(CalcRecord(
                 key="not_designed", title="Not designed in this version", clause=cite("scope_ss"), formula="",
-                values={}, result=0.0, unit="", verdict=Verdict.WARN, note="; ".join(gaps).capitalize() + ".",
+                values={}, result=0.0, unit="", verdict=Verdict.WARN, note=(lambda t: t[0].upper() + t[1:])("; ".join(gaps)) + ".",
                 basis="This version designs straight, simply supported girders. The items listed are part of IRC:22 "
                       "for this layout and must be checked separately."))
 
