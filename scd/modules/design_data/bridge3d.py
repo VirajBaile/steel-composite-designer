@@ -53,7 +53,12 @@ def bridge_spec(p) -> dict:
         "long": {"n": lay.n_long_stiff, "b": lay.long_stiff_b, "t": lay.long_stiff_t, "pos": lay.long_stiff_pos,
                  "type": lay.long_stiff_type},
         "stoppers": {"girders": list(lay.long_stopper_girders), "bays": list(lay.trans_stopper_bays),
-                     "l": {"e": c.st_l_e, "d": c.st_l_d, "b": c.st_l_b, "tw": c.st_l_tw, "tf": c.st_l_tf},
-                     "t": {"e": c.st_t_e, "d": c.st_t_d, "b": c.st_t_b, "tw": c.st_t_tw}},
+                     # steel plate boxes per drawing 02 (R0): Detail 1 longitudinal, Detail 5 transverse. Size, depth,
+                     # width and central plate from Check inputs; end plate 25, bottom plate 20, stiffeners and the
+                     # 25 gap to the pedestal are drawing placeholders
+                     "l": {"e": c.st_l_e, "d": c.st_l_d, "b": c.st_l_b, "tw": c.st_l_tw, "tf": c.st_l_tf,
+                           "L": c.st_l_L, "flat": c.st_l_L / 2, "te": 25, "tp": 20, "nst": 1, "tst": 16, "gap": 25},
+                     "t": {"e": c.st_t_e, "d": c.st_t_d, "b": c.st_t_b, "tw": c.st_t_tw, "tf": c.st_t_tf,
+                           "L": c.st_t_L, "flat": c.st_t_L / 2, "te": 25, "tp": 20, "nst": 2, "tst": 12, "gap": 25}},
         "bolt_d": c.bolt_d,
     }

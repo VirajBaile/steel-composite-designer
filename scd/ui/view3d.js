@@ -296,16 +296,23 @@ function bar(A, B, h, w, mat, edges = true) {
   if (Math.abs(u.y) > 1e-6) m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(hz, u).normalize(), hz.angleTo(u)));
   return m;
 }
-/* fabricated stopper bracket hanging below y = 0: top plate b x w, trapezoid web plates, depth d (mm) */
-function bracket(b, d, w, tw, tf, mat) {
-  const grp = new THREE.Group(), B = b * MM, Dd = d * MM, W = w * MM, T = tw * MM;
-  const top = box(B, tf * MM, W, mat); top.position.y = -tf * MM / 2; grp.add(top);
-  const sh = new THREE.Shape(); sh.moveTo(-B / 2, 0); sh.lineTo(B / 2, 0); sh.lineTo(B / 4, -Dd); sh.lineTo(-B / 4, -Dd); sh.closePath();
-  const geo = new THREE.ExtrudeGeometry(sh, {depth: T, bevelEnabled: false});
-  for (const z of [-W / 2 + T / 2, 0, W / 2 - T / 2]) {
-    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.position.set(0, 0, z - T / 2); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), EDGE)); grp.add(m);
+/* seismic stopper (arrestor) built from steel plates, as drawing 02 (R0) Detail 1 / Detail 5. Local axes: x from the
+   end plate face (x = 0, facing the pedestal) along the stopper, y down from the flange (y = 0) to -d, z across width b.
+   25 end plate, central plate tw on the stopper axis, bottom plate flat for `flat` then sloping up to the flange at L,
+   nst horizontal stiffener plates at equal spacing between the end plate and the sloping plate. All sizes in mm. */
+function stopperBox(o, mat) {
+  const grp = new THREE.Group(), L = o.L * MM, F = o.flat * MM, D = o.d * MM, B = o.b * MM, te = o.te * MM, tp = o.tp * MM;
+  const add = (m) => { m.castShadow = true; grp.add(m); return m; };
+  add(box(te, D, B, mat)).position.set(te / 2, -D / 2, 0);                                 // 25 end plate
+  const sh = new THREE.Shape(); sh.moveTo(te, 0); sh.lineTo(L, 0); sh.lineTo(F, -D + tp); sh.lineTo(te, -D + tp); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, {depth: o.tw * MM, bevelEnabled: false});
+  const web = add(new THREE.Mesh(geo, mat)); web.position.z = -o.tw * MM / 2; web.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), EDGE));
+  add(bar(new THREE.Vector3(te, -D + tp / 2, 0), new THREE.Vector3(F, -D + tp / 2, 0), tp, B, mat));   // flat bottom plate
+  add(bar(new THREE.Vector3(F, -D + tp / 2, 0), new THREE.Vector3(L, -tp / 2, 0), tp, B, mat));        // sloping plate
+  for (let j = 1; j <= o.nst; j++) {                                                         // horizontal stiffeners
+    const h = (D - tp) * j / (o.nst + 1), xs = L - (L - F) * h / (D - tp / 2);
+    add(bar(new THREE.Vector3(te, -h, 0), new THREE.Vector3(xs - tp, -h, 0), o.tst * MM, B, mat));
   }
-  const bot = box(B / 2 + 0.04, tf * MM, W, mat); bot.position.y = -Dd - tf * MM / 2; grp.add(bot);
   return grp;
 }
 function buildBridge(scene, s, mats) {
@@ -494,17 +501,18 @@ function buildBridge(scene, s, mats) {
     const cap = bar(V(xL, yL, capTop - capH / 2), V(xR, yR, capTop - capH / 2), capH, isEnd ? 2.0 : 2.4, conc, false); cap.receiveShadow = true;
     G.piers.add(cap); anim(parts, cap, new THREE.Vector3(0, -3, 0), 0, 0.9);
     parts.ground = Math.min(parts.ground ?? 0, capTop - capH - 0.05);
-    // seismic stoppers at the two ends: fabricated steel brackets (Viraj, v0.13.7) - longitudinal under the girder
-    // bottom flange just inside the end diaphragm, transverse under the end diaphragm bottom flange
+    // seismic stoppers at the two ends, steel plate boxes as drawing 02 (R0) (Viraj, v0.13.8):
+    // Detail 1 longitudinal - under the main girder bottom flange, end plate facing the bearing pedestal (25 gap), on the span side;
+    // Detail 5 transverse - under the end cross girder bottom flange, end plate facing the girder's bearing pedestal (25 gap)
     if (isEnd) {
-      const inward = k === 0 ? 1 : -1;
+      const inward = k === 0 ? 1 : -1, ped = 300 + 100;                 // pedestal half width: 600 bearing + 100 each side (placeholder)
       s.stoppers.girders.forEach((gi) => { const i = gi - 1; if (i < 0 || i >= n) return; const y = ys[i], x0 = supX(k, y), g = secAt(x0);
-        const sl = s.stoppers.l, yb = yTop - (g.tb + g.dw + g.tf) * MM, xc = x0 + inward * (s.cg.bb / 2 + 60 + sl.b / 2);
-        const m = bracket(sl.b, sl.d, Math.min(sl.e * 2, g.bb), sl.tw, sl.tf, cm.stopper); m.position.copy(V(xc, y, yb)); m.rotation.y = -P(xc, y).a;
+        const sl = s.stoppers.l, yb = yTop - (g.tb + g.dw + g.tf) * MM, xf = x0 + inward * (ped + sl.gap);
+        const m = stopperBox({...sl, b: Math.min(sl.b, g.bb)}, cm.stopper); m.position.copy(V(xf, y, yb)); m.rotation.y = -P(xf, y).a + (inward < 0 ? Math.PI : 0);
         G.lstop.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
-      s.stoppers.bays.forEach((bi) => { const i = bi - 1; if (i < 0 || i >= n - 1) return; const y = (ys[i] + ys[i + 1]) / 2, x = supX(k, y);
-        const st = s.stoppers.t, bottom = yTop - s.cg.D * MM;
-        const m = bracket(st.b, st.d, Math.min(st.e * 2, s.cg.bb), st.tw, st.tw, cm.stopper); m.position.copy(V(x, y, bottom)); m.rotation.y = -P(x, y).a + Math.PI / 2;
+      s.stoppers.bays.forEach((bi) => { const i = bi - 1; if (i < 0 || i >= n - 1) return; const st = s.stoppers.t;
+        const y = ys[i] + ped + st.gap, x = supX(k, y), bottom = yTop - s.cg.D * MM;
+        const m = stopperBox({...st, b: Math.min(st.b, s.cg.bb)}, cm.stopper); m.position.copy(V(x, y, bottom)); m.rotation.y = -P(x, y).a - Math.PI / 2;
         G.tstop.add(m); anim(parts, m, new THREE.Vector3(0, -1.2, 0), 7.4, 8.2); });
     }
   });
@@ -631,10 +639,12 @@ export function setView(v) {
   }
   if (cur.kind === 'bridge') {
     const k = cur.k, L = cur.parts.L;
-    const pos = {iso: [k * 0.75, cy + k * 0.8, k * 1.55], side: [0, cy, k * 2.0], top: [0.001, cy + k * 2.6, 0.05], under: [k * 0.7, -k * 0.75, k * 1.35], close: [-cur.parts.L0 / 2 - 5, cur.parts.yb + 1.4, -cur.parts.W0 / 2 - 4]}[v] || [k, k, k];
+    const pos = {iso: [k * 0.75, cy + k * 0.8, k * 1.55], side: [0, cy, k * 2.0], top: [0.001, cy + k * 2.6, 0.05], under: [k * 0.7, -k * 0.75, k * 1.35], close: [-cur.parts.L0 / 2 - 5, cur.parts.yb + 1.4, -cur.parts.W0 / 2 - 4],
+      stop: [-cur.parts.L0 / 2 + 5.5, cur.parts.yb - 1.9, -cur.parts.W0 / 2 + 7.5]}[v] || [k, k, k];   // stoppers: below, looking back at the start support
     cur.cam.position.set(...pos);
-    const lg = cur.parts.groups && cur.parts.groups.labels; if (lg) { lg.visible = v !== 'close' && !lg.userData.hidden; cur.needs = 3; }   // labels float in a close-up
-    if (v === 'close') cur.ctl.target.set(-cur.parts.L0 / 2 + 3, cur.parts.yb + 0.6, -cur.parts.W0 / 2 + 5); else cur.ctl.target.set(0, cy, 0);
+    const lg = cur.parts.groups && cur.parts.groups.labels; if (lg) { lg.visible = v !== 'close' && v !== 'stop' && !lg.userData.hidden; cur.needs = 3; }   // labels float in a close-up
+    if (v === 'close') cur.ctl.target.set(-cur.parts.L0 / 2 + 3, cur.parts.yb + 0.6, -cur.parts.W0 / 2 + 5);
+    else if (v === 'stop') cur.ctl.target.set(-cur.parts.L0 / 2 + 0.9, cur.parts.yb - 0.7, -cur.parts.W0 / 2 + 3.3); else cur.ctl.target.set(0, cy, 0);
     cur.ctl.update(); return;
   }
   if (v === 'iso' && cur.kind === 'frame') v = 'frame';

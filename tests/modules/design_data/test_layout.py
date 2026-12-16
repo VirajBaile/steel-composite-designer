@@ -108,3 +108,15 @@ def test_a_splice_never_sits_on_a_taper():
     bad = Layout(zones=[Zone("End", 9500.0, 1500.0), Zone("Mid", 32800.0, 1500.0), Zone("End", 0.0, 0.0)])
     errs = bad.validate(p.sections)
     assert any("Splice 1" in e and "taper" in e for e in errs)
+
+
+def test_stoppers_are_steel_plate_boxes_per_drawing_02_details_1_and_5():
+    """Detail 1 (longitudinal, under the girder bottom flange) and Detail 5 (transverse, under the end cross girder
+    bottom flange): 25 thk end plate facing the pedestal with a 25 gap, 20 thk central plate, a bottom plate flat
+    for half the length then sloping up to the flange, horizontal stiffener plates (16 thk x1, 12 thk x2)."""
+    from scd.modules.design_data.bridge3d import bridge_spec
+    s = bridge_spec(Project.default())["stoppers"]
+    assert {k: s["l"][k] for k in ("L", "flat", "d", "te", "tw", "tp", "nst", "tst", "gap")} == \
+        {"L": 900, "flat": 450, "d": 350, "te": 25, "tw": 20, "tp": 20, "nst": 1, "tst": 16, "gap": 25}
+    assert {k: s["t"][k] for k in ("L", "flat", "d", "te", "tw", "tp", "nst", "tst", "gap")} == \
+        {"L": 480, "flat": 240, "d": 450, "te": 25, "tw": 20, "tp": 20, "nst": 2, "tst": 12, "gap": 25}

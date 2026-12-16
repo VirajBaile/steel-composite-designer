@@ -280,6 +280,8 @@ def test_bridge_layout_pages_render_with_the_whole_bridge_in_3d(page):
     assert "bolts shown" in info
     assert pg.locator("[data-layer='lstop']").count() == 1 and pg.locator("[data-layer='tstop']").count() == 1
     assert not pg.is_checked("[data-layer='piers']")          # pier caps hidden at first (Viraj, v0.13.7)
+    pg.click("[data-v3v='stop']")                             # Stoppers view: underside of the start support (v0.13.8)
+    assert pg.evaluate("document.querySelector('#v3d canvas') !== null")
 
 
 def test_editing_a_splice_distance_updates_the_project(page):
