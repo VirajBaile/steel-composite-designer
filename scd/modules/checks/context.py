@@ -44,6 +44,8 @@ class Ctx:
     propped: bool = False        # IRC:22 cl. 604.1.1: props carry the steel stage; permanent loads on the composite
     web_method: str = "amd1"
     web_r1: str = "axial"        # Table 2 web "generally": r1 from axial force (default) or from bending
+    alpha: float = 1.2e-5        # coefficient of thermal expansion (IRC:SP:120: 12e-6 /°C for composite sections)
+    b_restraint: float = 0.0     # slab width restrained by temperature (IRC:SP:120 sec. 5: full width to the girder's share)
 
     @property
     def fy_min(self) -> float:
@@ -104,6 +106,7 @@ def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp
         fu=fu_of(g.grade), fck=conc.fck, Ecm=design.Ecm, Es=design.Es, G=design.G, nu=design.nu,
         span=design.span_eff, rebar_fy=design.rebar_fy, weld_fu=design.weld_fu, gamma_mw=design.gamma_mw,
         inp=inp, propped=getattr(design, "construction", "unpropped") == "propped",
+        alpha=getattr(design, "alpha", 1.2e-5), b_restraint=max(deck.b_eff, getattr(design, "spacing", 0.0)),
         web_method=getattr(design, "web_method", "amd1"), web_r1=getattr(design, "web_r1", "axial"))
 
 

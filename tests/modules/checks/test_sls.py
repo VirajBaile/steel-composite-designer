@@ -32,6 +32,7 @@ def test_shrinkage_formula_matches_excel_with_excel_area(end):
 
 
 def test_sls_checks_mid(mid):
+    mid.inp.temp_method = 0                                  # the Excel note adds no temperature difference
     recs = sls.run_sls(mid, deflection=True)
     top = rec(recs, "sls_girder_top")
     sh = sls.shrinkage_stresses(mid)
@@ -56,3 +57,11 @@ def test_no_rare_rows_warns(end):
     end.loc.combos["Rare"] = []
     recs = sls.run_sls(end)
     assert rec(recs, "sls_none").verdict is Verdict.WARN
+
+
+def test_calculated_temperature_adds_the_worse_case(mid):
+    mid.inp.temp_method = 0
+    base = rec(sls.run_sls(mid), "sls_girder_top").result
+    mid.inp.temp_method = 1
+    t = [sls.temperature_stresses(mid, c)["girder_top"] for c in ("heating", "reverse")]
+    assert rec(sls.run_sls(mid), "sls_girder_top").result == pytest.approx(max(abs(base + x) for x in t), rel=1e-6)

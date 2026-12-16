@@ -26,6 +26,7 @@ class CheckInputs:
     conc_stress_factor: float = 0.48        # x fck
     shrinkage_strain: float = 0.0002
     creep_factor: float = 0.5
+    temp_method: int = 1                    # temperature difference: 1 = calculate (IRC:6 Fig. 16b), 0 = typed stresses only
     extra_deck_top: float = 0.0             # user stresses from temperature difference etc., N/mm2 (+ compression)
     extra_girder_top: float = 0.0
     extra_girder_bot: float = 0.0
@@ -221,6 +222,8 @@ class CheckInputs:
                       "st_l_tf", "st_l_L", "st_t_d", "st_t_tw", "st_t_b", "st_t_tf", "st_t_L", "st_weld"):
                 if getattr(self, n) <= 0:
                     e.append(f"{LABEL.get(n, n)} must be greater than 0.")
+            if self.temp_method not in (0, 1):
+                e.append("Temperature difference stresses must be 1 (calculate) or 0 (by hand).")
             if self.ltb_load_top not in (0, 1):
                 e.append("LTB load level must be 1 (top flange) or 0 (centroid).")
             if self.br_type not in (1, 2, 3):
@@ -249,7 +252,8 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("conc_stress_factor", "Concrete compressive stress limit (x fck)", "", 1, 2),
         ("shrinkage_strain", "Differential shrinkage strain", "", 1, 5),
         ("creep_factor", "Creep factor on shrinkage stress", "", 1, 2),
-        ("extra_deck_top", "Added stress, top of deck (temperature etc.)", "MPa", 1, 2),
+        ("temp_method", "Temperature difference stresses", "", 1, 0),
+        ("extra_deck_top", "Added stress, top of deck (temperature by hand, other effects)", "MPa", 1, 2),
         ("extra_girder_top", "Added stress, top of girder", "MPa", 1, 2),
         ("extra_girder_bot", "Added stress, bottom of girder", "MPa", 1, 2),
         ("defl_ll", "Live load deflection from analysis (0 = estimate)", "mm", 1, 1),

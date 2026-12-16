@@ -31,6 +31,100 @@ def shrinkage_stresses(ctx: Ctx) -> dict:
     }
 
 
+# ---- temperature difference, IRC:6 cl. 215.3 Fig. 16b (steel and composite section), via IRC:22 cl. 604.5
+H1_FACTOR, H2 = 0.6, 400.0          # h1 = 0.6 h, h2 = 0.4 m
+
+
+def _interp(h: float, a: float, b: float) -> float:
+    """T1 for slab depth h (mm) between the 0.2 m and 0.3 m rows; held at the end rows outside (Fig. 16b note)."""
+    t = min(max((h - 200.0) / 100.0, 0.0), 1.0)
+    return a + (b - a) * t
+
+
+def t1_heating(h: float) -> float:
+    return _interp(h, 18.0, 20.5)
+
+
+def t1_reverse(h: float) -> float:
+    return _interp(h, 4.4, 6.8)
+
+
+def temperature_profile(h: float, case: str):
+    """T(z) in °C, z down from the top of the slab (mm). Heating: T1 at the top, 4 °C at h1, 0 at h + h2.
+    Reverse: −T1 at the top to 0 at h1, 0 to the slab soffit, then to −8 °C at h + h2 and −8 °C below."""
+    h1 = H1_FACTOR * h
+    if case == "heating":
+        T1 = t1_heating(h)
+        return lambda z: (T1 + (4.0 - T1) * z / h1) if z <= h1 else (4.0 * (h + H2 - z) / (h + H2 - h1) if z <= h + H2 else 0.0)
+    T1 = t1_reverse(h)
+    return lambda z: (-T1 * (1 - z / h1)) if z <= h1 else (0.0 if z <= h else (-8.0 * (z - h) / H2 if z <= h + H2 else -8.0))
+
+
+def _strips(ctx: Ctx, n_per: int = 40) -> list[tuple[float, float, float, bool]]:
+    """(y up from the steel bottom, width, height, is_concrete) strips of the gross composite section."""
+    g, d = ctx.g, ctx.deck
+    out, y = [], 0.0
+    def add(b, t, conc=False):
+        nonlocal y
+        k = max(2, int(n_per * t / max(t, 50.0)) if t < 50 else n_per)
+        for j in range(k):
+            out.append((y + (j + 0.5) * t / k, b, t / k, conc))
+        y += t
+    for p in reversed(g.bottom):
+        add(p.b, p.t)
+    add(g.web_t, g.web_d)
+    for p in g.top:
+        add(p.b, p.t)
+    y += d.haunch
+    add(ctx.b_restraint or d.b_eff, d.t, True)
+    return out
+
+
+def temperature_stresses(ctx: Ctx, case: str) -> dict:
+    """Primary stresses from the temperature difference (compression +), IRC:SP:120 Appendix sec. 5(A): restrain each
+    fibre (σ = E α T), then release the force and moment on the short-term composite section."""
+    d = ctx.deck
+    top = ctx.g.t_top + ctx.g.web_d + ctx.g.t_bottom + d.haunch + d.t
+    T = temperature_profile(d.t, case)
+    strips = _strips(ctx)
+    # gross short-term composite section in steel units (slab b_eff / m short), as IRC:SP:120 sec. 5(A)
+    tr = [(y, (d.b_eff / ctx.m_short) if conc else b, hh) for y, b, hh, conc in strips]
+    A = sum(b * hh for _, b, hh in tr)
+    yna = sum(y * b * hh for y, b, hh in tr) / A
+    I = sum(b * hh ** 3 / 12 + b * hh * (y - yna) ** 2 for y, b, hh in tr)
+    F = M = 0.0
+    for y, b, hh, conc in strips:          # restraint over the slab width the girder carries (b_restraint)
+        sr = (ctx.Ecm if conc else ctx.Es) * ctx.alpha * T(top - y)
+        F += sr * b * hh
+        M += sr * b * hh * (y - yna)
+    def at(y, conc):                                   # final stress at level y: restrained − released
+        sr = (ctx.Ecm if conc else ctx.Es) * ctx.alpha * T(top - y)
+        rel = F / A + M * (y - yna) / I                # steel units
+        return sr - (rel / ctx.m_short if conc else rel)
+    Fc = sum((F / A + M * (y - yna) / I) * b * hh for y, b, hh in tr)
+    Mc = sum((F / A + M * (y - yna) / I) * b * hh * (y - yna) for y, b, hh in tr)
+    ys = ctx.g.t_top + ctx.g.web_d + ctx.g.t_bottom
+    return {"case": case, "T1": t1_heating(d.t) if case == "heating" else t1_reverse(d.t), "h1": H1_FACTOR * d.t,
+            "F": F, "M": M, "F_check": Fc - F, "M_check": Mc - M,
+            "deck_top": at(top, True), "girder_top": at(ys, False), "girder_bot": at(0.0, False)}
+
+
+def _with_temperature(s: dict, sh: dict, ex: dict, temps: list) -> dict:
+    """Typed stresses plus, at each level, the temperature case that makes the total worse: the larger magnitude in
+    the steel, the larger compression at the deck top."""
+    if not temps:
+        return ex
+    out = {}
+    for k in ex:
+        base = s[k] + sh[k] + ex[k]
+        if k == "deck_top":
+            v = max((t[k] for t in temps), key=lambda x: base + x)
+        else:
+            v = max((t[k] for t in temps), key=lambda x: abs(base + x))
+        out[k] = ex[k] + v
+    return out
+
+
 def _extra(ctx: Ctx) -> dict:
     i = ctx.inp
     return {"deck_top": i.extra_deck_top, "girder_top": i.extra_girder_top, "girder_bot": i.extra_girder_bot}
@@ -53,6 +147,29 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
                            "F = εsh Ec kc Ac is applied at the slab centroid of the long-term section (kc = creep factor "
                            "0.5, cl. 604.3). Shrinkage is a serviceability effect only."))
     ex = _extra(ctx)
+    temps = []                                   # calculated temperature difference cases (v0.17, Viraj)
+    if i.temp_method == 1:
+        for case, nm in (("heating", "positive (heating)"), ("reverse", "reverse (cooling)")):
+            t = temperature_stresses(ctx, case)
+            temps.append(t)
+            recs.append(info(f"sls_temp_{case}", f"Temperature difference, {nm}", ("temperature", "temp_gradient"),
+                             "σr = E α T(z) restrained; F = Σ σr dA, M = Σ σr dA (y − yNA); "
+                             "σ = σr − F/A − M (y − yNA)/I (slab ÷ m short)",
+                             {"h": (ctx.deck.t, "mm"), "T1": (t["T1"], "°C"), "h1": (t["h1"], "mm"), "h2": (H2, "mm"),
+                              "α": (ctx.alpha, "/°C"), "Ec": (ctx.Ecm, "MPa"), "Es": (ctx.Es, "MPa"),
+                              "b": (ctx.b_restraint or ctx.deck.b_eff, "mm"),
+                              "F": (t["F"] / 1e3, "kN"), "M": (t["M"] / 1e6, "kNm"),
+                              "σ deck top": (t["deck_top"], "MPa"), "σ girder top": (t["girder_top"], "MPa"),
+                              "σ girder bottom": (t["girder_bot"], "MPa")},
+                             t["F"] / 1e3, "kN",
+                             note="Compression positive. " + ("Heating: T1 at the top, 4 °C at h1 = 0.6h, 0 at h + h2." if case == "heating"
+                                   else "Reverse: −T1 at the top to 0 at h1, 0 to the slab soffit, −8 °C at h2 = 0.4 m below the soffit and −8 °C down to the girder bottom."),
+                             basis="IRC:22 cl. 604.5 refers to IRC:6 cl. 215; the temperature differences of IRC:6 Fig. 16b "
+                                   "(steel and composite sections, T1 interpolated for the slab depth) are applied as in "
+                                   "IRC:SP:120 Appendix section 5(A): each fibre is restrained (σ = E α T, Ec short term), "
+                                   "the restraining force and moment over the slab width carried by the girder are released "
+                                   "on the gross short-term composite section. The worse of heating and reverse is added at "
+                                   "each level, together with any stresses typed by hand."))
     if any(ex.values()):
         recs.append(info("sls_extra", "Added stresses entered by the user (temperature difference etc.)", ("temperature",),
                          "σ added at each level", {k: (v, "MPa") for k, v in ex.items()}, 0.0, "",
@@ -68,12 +185,13 @@ def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
         worst = None
         for r in rows:
             s = ctx.stresses("Rare", r)
-            tot = {k: s[k] + sh[k] + ex[k] for k in s}
+            exr = _with_temperature(s, sh, ex, temps)
+            tot = {k: s[k] + sh[k] + exr[k] for k in s}
             tau = abs(r.Vz) * 1e3 / (ctx.d_shear * ctx.g.web_t)
             score = max(abs(tot["girder_top"]) / fy_lim["girder_top"], abs(tot["girder_bot"]) / fy_lim["girder_bot"])
             if worst is None or score > worst[0]:
-                worst = (score, r, s, tot, tau)
-        _, r, s, tot, tau = worst
+                worst = (score, r, s, tot, tau, exr)
+        _, r, s, tot, tau, ex = worst
         sp = ctx.split("Rare", r)
         recs.append(info("sls_stage", f"Stresses by stage, Rare ({r.name})", ("sls_stages",),
                          "σ = Msteel/Zsteel + Mlong/Zlong + Mshort/Zshort; slab σ = M/(Z m)",

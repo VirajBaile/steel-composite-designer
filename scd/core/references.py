@@ -82,6 +82,7 @@ REFS: dict[str, Ref] = {
                       "IRC:SP:120 C.4.3, p.24"),
     "shrinkage": Ref("IRC:SP:120-2018", "Appendix IV, section 5(B)", "Primary effect of differential shrinkage (SLS only)",
                      "IRC:SP:120 p.65"),
+    "temp_gradient": Ref("IRC:6-2017", "cl. 215.3, Fig. 16b", "Temperature differences across steel and composite sections", "IRC:SP:120 Appendix sec. 5(A)"),
     "temperature": Ref("IRC:22-2015", "cl. 604.5", "Temperature effect", "IRC:SP:120 C.4.5, p.25"),
     "deflection": Ref("IRC:22-2015", "cl. 604.3.2", "Limit of deflection and camber", "IRC:SP:120 C.4.3.2, p.25"),
     "fatigue_strength": Ref("IRC:22-2015", "cl. 605.3, Table 3", "Fatigue strength and partial factors", "IRC:SP:120 C.5.3, p.27"),

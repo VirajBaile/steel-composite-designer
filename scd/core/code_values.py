@@ -42,6 +42,7 @@ PICKS: dict[str, dict] = {
     "Kw_LT": _p(f"{IRC24} Annex C", [(1.0, "1.0 no warping restraint"), (0.7, "0.7 one end fixed"), (0.5, "0.5 both ends fixed")]),
     "shear_revised_web": _p(f"{IRC24} cl. 509.4.1.1 / EN 1993-1-5 cl. 5", [(0.0, "Full web (code)"), (1.0, "Revised web (design note)")], strict=True),
     "ltb_load_top": _p(f"{IRC24} Annex C", [(1.0, "Top flange (destabilising)"), (0.0, "Shear centre / centroid")], strict=True),
+    "temp_method": _p("IRC:22-2015 cl. 604.5, IRC:6 cl. 215.3 Fig. 16b", [(1.0, "Calculate from IRC:6 Fig. 16b"), (0.0, "Enter the stresses by hand")], strict=True),
     "precamber": _p(f"{IRC22} cl. 604.3.2", YES_NO, strict=True),
     # ---- Fatigue
     "detail_flange": _p(f"{IRC22} Tables 4-6 / {IRC24} Table 19", DETAILS),

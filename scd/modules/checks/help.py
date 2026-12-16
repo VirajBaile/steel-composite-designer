@@ -41,10 +41,14 @@ HELP: dict[str, str] = {
                         "Typical 0.0002, as the design note.",
     "creep_factor": "Reduction of shrinkage stresses for creep. 0.5 is the usual allowance (long-term modular ratio); "
                     "set 1.0 to ignore creep.",
-    "extra_deck_top": "Any stress to add at the top of the deck from effects not in the force table (e.g. temperature "
-                      "difference), compression negative, MPa.",
-    "extra_girder_top": "Added stress at the top of the steel girder from effects not in the force table, MPa.",
-    "extra_girder_bot": "Added stress at the bottom of the steel girder from effects not in the force table, MPa.",
+    "temp_method": "Calculate: the IRC:6 cl. 215.3 Fig. 16b temperature differences (heating and reverse, T1 "
+                   "interpolated for the slab depth) are worked out as in IRC:SP:120 sec. 5(A) and the worse case is "
+                   "added at each level (IRC:22-2015 cl. 604.5). By hand: only the stresses typed below are added.",
+    "extra_deck_top": "Any stress to add at the top of the deck from effects not in the force table (temperature "
+                      "difference when entered by hand, or other effects), compression positive, MPa. Added in both "
+                      "modes.",
+    "extra_girder_top": "Added stress at the top of the steel girder from effects not in the force table, compression positive, MPa.",
+    "extra_girder_bot": "Added stress at the bottom of the steel girder from effects not in the force table, compression positive, MPa.",
     "defl_ll": "Live-load (with impact) deflection from your analysis model; 0 lets the app estimate it. Limit "
                "span/800 (IRC:22-2015 cl. 604.3.2).",
     "defl_total": "Total deflection (DL + SIDL + LL + impact) from your analysis; 0 lets the app estimate it. Limit "
