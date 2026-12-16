@@ -21,6 +21,8 @@ async function api(name, body) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
+// any call that fails without its own handler still tells the user (QA v0.13.10: Save/Run failed silently)
+window.addEventListener('unhandledrejection', (e) => { try { toast('Not done: ' + esc(String((e.reason && e.reason.message) || e.reason || 'the app did not answer')), 'bad'); } catch (_) {} });
 async function refresh(keepDraft) { S.st = await api('state'); if (!keepDraft) S.fd = null; S.ck = null; }
 
 /* ---------------- toasts, modal, busy ---------------- */

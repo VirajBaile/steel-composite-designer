@@ -110,3 +110,35 @@ def test_hogging_is_a_warning(end):
     end.loc.combos["ULS"][0].My = -5000
     r = rec(uls.run_flexure(end), "flex_uls")
     assert r.verdict is Verdict.WARN
+
+
+def test_flexure_checks_every_uls_row_not_only_the_largest_moment(end):
+    """QA v0.13.10: a second ULS row with a little less moment but high shear governs (IRC:22 cl. 603.3.3.3)."""
+    from scd.modules.forces.model import ForceRow
+    r0 = end.loc.combos["ULS"][0]
+    base = rec(uls.run_flexure(end), "flex_uls")
+    end.loc.combos["ULS"].append(ForceRow(name="high shear", My=r0.My * 0.95, Vz=4000.0))
+    r = rec(uls.run_flexure(end), "flex_uls")
+    assert "high shear" in r.title and r.result / r.limit > base.result / base.limit
+
+
+def test_construction_checks_every_row(mid):
+    end = mid
+    from scd.modules.forces.model import ForceRow
+    rows = end.loc.combos.setdefault("Construction", [])
+    c1, c2 = ForceRow(name="c1", My=9000.0, Vz=100.0), ForceRow(name="c2", My=8800.0, Vz=4400.0)
+    ratio = lambda: (lambda r: r.result / r.limit)(rec(uls.run_flexure(end), "flex_construction"))
+    rows[:] = [c1]; a = ratio()
+    rows[:] = [c2]; b = ratio()
+    rows[:] = [c1, c2]
+    assert ratio() == pytest.approx(max(a, b))
+
+
+def test_unused_force_components_are_flagged(end):
+    """QA v0.13.10: N, Mx, Vy, Mz entered but not used by the ULS checks must be flagged, not silently ignored."""
+    assert not [r for r in uls.run_flexure(end) + uls.run_shear(end) if r.key == "unused_forces"]
+    end.loc.combos["ULS"][0].N = 500.0
+    end.loc.combos["ULS"][0].Mz = 120.0
+    for recs in (uls.run_flexure(end), uls.run_shear(end)):
+        w = [r for r in recs if r.key == "unused_forces"]
+        assert len(w) == 1 and w[0].verdict is Verdict.WARN and "N" in w[0].note and "Mz" in w[0].note and "510.3" in w[0].clause + w[0].basis
