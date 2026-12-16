@@ -8,7 +8,7 @@ from __future__ import annotations
 
 HELP: dict[str, str] = {
     # partial factors
-    "gamma_m0": "Partial safety factor for yielding of steel. IRC:22-2015 Table 1 / IRC:24 Table 4: 1.10.",
+    "gamma_m0": "Partial safety factor for yielding of steel. IRC:22-2015 Table 1 / IRC:24 Table 1 (cl. 503.4): 1.10.",
     "gamma_c": "Partial safety factor for concrete. IRC:22-2015 Table 1: 1.50 (basic and seismic combinations).",
     "alpha_cc": "Factor for long-term effects on concrete strength. IRC:22-2015 Annex I: 0.67.",
     # web panels and LTB
@@ -97,15 +97,15 @@ HELP: dict[str, str] = {
     "slip_ne": "Number of friction interfaces (2 for a double-cover splice).",
     "slip_kh": "Hole factor Kh: 1.0 for clearance holes, 0.85 oversized / short slotted (IS 800 cl. 10.4.3).",
     "gamma_mf_sls": "Partial factor for slip resistance at service: 1.10 (IS 800 Table 5); 1.25 at ultimate.",
-    "gamma_mb": "Partial factor for bolts in bearing type: 1.25 (IRC:24 Table 4 / IS 800 Table 5).",
+    "gamma_mb": "Partial factor for bolts in bearing type: 1.25 (IRC:24 Table 1, cl. 503.4 / IS 800 Table 5).",
     "gamma_m1": "Partial factor for ultimate (rupture) strength of the net section: 1.25.",
     "bolt_nn": "Shear planes passing through the threads.",
     "bolt_ns": "Shear planes passing through the shank.",
     "packing_t": "Packing plate thickness under the cover plates; packing over 6 mm reduces bolt shear strength "
                  "(IS 800 cl. 10.3.3.3).",
     "bolt_margin": "Extra bolts over the calculated number, as the design note's factor 1.10.",
-    "splice_e": "Edge distance from bolt centre to plate edge: at least 1.5 × hole diameter (IRC:24 cl. 512.2.4).",
-    "splice_p_long": "Pitch of bolts along the span: at least 2.5 d (IRC:24 cl. 512.2.2).",
+    "splice_e": "Edge distance from bolt centre to plate edge: at least 1.5 × hole diameter (IRC:24 cl. 512.5.4(b)).",
+    "splice_p_long": "Pitch of bolts along the span: at least 2.5 d (IRC:24 cl. 512.5.4(c)).",
     # end cross girder
     "cg_L_LT": "Unbraced length of the end cross girder's compression flange (IRC:24 cl. 509.3).",
     "gamma_g": "Load factor on permanent loads, basic combination: 1.35 (IRC:6 Table B.1).",
@@ -151,10 +151,10 @@ _SPLICE = {"tp": "Cover / splice plate thickness.",
            "wi": "Width of each of the two inner plates, one each side of the web. Leave 0 to take it from the bolts: wi = (nt/2 - 1) pt + 2e.",
            "nl": "Rows of bolts along the span on each side of the joint.",
            "nt": "Bolts across the flange in each row, both inner plates together (even number: half on each side of the web).",
-           "pt": "Pitch of bolts across the flange (gauge); at least 2.5 d (IRC:24 cl. 512.2.2).",
+           "pt": "Pitch of bolts across the flange (gauge); at least 2.5 d (IRC:24 cl. 512.5.4(c)).",
            "nc": "Columns of bolts on each side of the joint in the web splice.",
            "nr": "Rows of bolts down the web splice.",
-           "p": "Bolt pitch in the web splice; at least 2.5 d, at most 16 t or 200 mm (IRC:24 cl. 512.2).",
+           "p": "Bolt pitch in the web splice; at least 2.5 d, at most 16 t or 200 mm (IRC:24 cl. 512.5.4(c)).",
            "e": "Edge distance in the web splice plates; at least 1.5 × hole diameter."}
 for _k in (1, 2):
     for _part in ("top", "bot", "web"):

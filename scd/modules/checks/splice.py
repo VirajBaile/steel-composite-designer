@@ -97,7 +97,7 @@ def _flange(ctx: Ctx, side: str, k: int) -> list[CalcRecord]:
                            f"{fp['per_side']} bolt lines on each inner plate."),
                      basis="Outer plate on the outside face of the flange, two inner plates on the inside face, one each "
                            "side of the web, with a clear gap c to the web face for the web-flange weld. Plate widths and "
-                           "length follow from the bolt lines, pitches and edge distance (IRC:24 cl. 512.2)."))
+                           "length follow from the bolt lines, pitches and edge distance (IRC:24 cl. 512.5.4)."))
     if nt % 2:
         recs.append(warn(f"{key}_odd", f"{label}: odd number of bolts across", ("flange_splice",), "nt even",
                          {"nt": (nt, "")}, nt, "", note="The bolts are split between the two inner plates; use an even number."))
