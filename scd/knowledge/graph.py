@@ -46,6 +46,7 @@ EDGE_TYPES = {
     "gives": "Clause gives this formula",
     "uses_symbol": "Formula uses this symbol",
     "used_by": "App module applies this clause",
+    "amends": "Published amendment changes the target clause",
 }
 
 
@@ -187,7 +188,7 @@ class KnowledgeGraph:
                 cand = [f"{pre}:{letter}.{rest}"]
             else:
                 cand = []
-            cand += [f"{pre}:{letter}" if pre == "IRC22" and letter == "I" else f"{pre}:Annex {letter}"]
+            cand += [f"{pre}:Annex {letter}"]
             for c in cand:
                 got = self._climb(c)
                 if got:
@@ -315,7 +316,8 @@ def build() -> KnowledgeGraph:
         g.add(m)
 
     # 1. extracted skeletons
-    extracted = {k: _load(f"extracted/{k}.json") for k in ("irc24", "sp120", "sp143")}
+    extracted = {k: _load(f"extracted/{k}.json") for k in ("irc22", "irc112", "irc24", "sp120", "sp143")
+                 if (DATA / "extracted" / f"{k}.json").exists()}
     for key, data in extracted.items():
         verified = "text"
         for n in data["nodes"]:
@@ -331,12 +333,17 @@ def build() -> KnowledgeGraph:
             continue
         num = re.sub(r"\.0$", "", num)
         nid = f"IRC22:{num}"
+        if nid in g.nodes:                      # IRC:22 text extracted: SP:120 only explains it
+            g.link(n["id"], nid, "explains")
+            continue
         g.add({"id": nid, "code": "IRC:22-2015", "kind": "clause", "number": num if not num.startswith("I") else f"Annex {num}",
                "title": n["title"], "verified": "via IRC:SP:120",
                "source": f"Number and title as quoted in IRC:SP:120 {n['number']}, p.{n.get('page')}"})
         g.link(n["id"], nid, "explains")
-    g.add({"id": "IRC22:I", "code": "IRC:22-2015", "kind": "annex", "number": "Annex I", "title": "Moment of resistance",
-           "verified": "via IRC:SP:120", "source": "IRC:SP:120 Appendix I"})
+    if "IRC22:Annex I" not in g.nodes:
+        g.add({"id": "IRC22:Annex I", "code": "IRC:22-2015", "kind": "annex", "number": "Annex I", "title": "Moment of resistance",
+               "verified": "via IRC:SP:120", "source": "IRC:SP:120 Appendix I"})
+    g.nodes["IRC22:Annex I"]["title"] = g.nodes["IRC22:Annex I"].get("title") or "Moment of Resistances"
 
     # 3. curated nodes (may create IRC:22 / IRC:112 / IRC:6 / IS nodes)
     for n in cur["nodes"]:
@@ -388,7 +395,8 @@ def build() -> KnowledgeGraph:
             if code_node in g.nodes:
                 g.link(n["id"], code_node, "part_of")
 
-    # 5. references found in the clause text (extracted layer)
+    # 5. references found in the clause text (extracted layer); stubs only for codes not extracted
+    extracted_prefixes = {data["nodes"][0]["id"].split(":")[0] for data in extracted.values() if data["nodes"]}
     for key, data in extracted.items():
         for n in data["nodes"]:
             for r in n.get("cites", []):
@@ -398,7 +406,7 @@ def build() -> KnowledgeGraph:
                 item = {"clause": r["number"], "table": f"Table {r['number']}", "figure": f"Fig. {r['number']}",
                         "annex": f"Annex {r['number']}"}[r["kind"]]
                 tgt = g._find(PREFIX[code], item)
-                if tgt is None and code in ("IRC:22-2015", "IRC:112-2020", "IRC:6-2017") and r["kind"] in ("table", "figure"):
+                if tgt is None and PREFIX[code] not in extracted_prefixes and r["kind"] in ("table", "figure"):
                     tgt = f"{PREFIX[code]}:{item}"
                     g.add({"id": tgt, "code": code, "kind": r["kind"], "number": item, "title": "", "stub": True,
                            "verified": "unverified", "source": f"Cited in {n['id']}"})
@@ -412,10 +420,26 @@ def build() -> KnowledgeGraph:
             if end not in g.nodes:
                 pre = _prefix_of(end)
                 g.add({"id": end, "code": CODE_OF.get(pre), "kind": "clause", "number": end.split(":", 1)[1], "title": "",
-                       "stub": True, "verified": "unverified" if pre in ("IRC112", "IRC6", "IS800", "IRC22") else "text"})
+                       "stub": True, "verified": "unverified" if pre in ("IRC6", "IS800") else "text",
+                       "source": "Named in the curated layer"})
                 par = _parent_guess(g, g.nodes[end])
                 g.link(end, par or f"code:{pre}", "part_of")
         g.link(e["source"], e["target"], e["type"])
+
+    # 6b. published amendments
+    for a in cur.get("amendments", []):
+        g.add({k: v for k, v in a.items() if k != "items"} | {"items": len(a["items"])})
+        g.link(a["id"], f"code:{_prefix_of(a['items'][0]['target'])}", "part_of")
+        for it in a["items"]:
+            t = it["target"]
+            if t not in g.nodes:
+                pre = _prefix_of(t)
+                g.add({"id": t, "code": CODE_OF.get(pre), "kind": "clause", "number": t.split(":", 1)[1], "title": "",
+                       "stub": True, "verified": "text", "source": a["title"]})
+                par = _parent_guess(g, g.nodes[t])
+                g.link(t, par or f"code:{pre}", "part_of")
+            g.link(a["id"], t, "amends", change=it["change"])
+            g.nodes[t].setdefault("amended", []).append({"by": a["title"], "change": it["change"]})
 
     # 7. the app's clause register and the modules that cite each key
     from scd.core.references import REFS
@@ -503,7 +527,7 @@ def _parent_guess(g: KnowledgeGraph, n: dict) -> str | None:
         if cand in g.nodes:
             return cand
     if pre == "IRC22" and re.match(r"^I{1,3}$", up):
-        return "IRC22:I" if up == "I" else None
+        return f"IRC22:Annex {up}" if f"IRC22:Annex {up}" in g.nodes else None
     return g._climb(f"{pre}:{up}")
 
 

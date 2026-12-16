@@ -11,7 +11,7 @@
   --ok:#248a3d;--okbg:rgba(52,199,89,.12);--warn:#b26a00;--warnbg:#fff6e0;--bad:#d70015;--badbg:rgba(255,59,48,.1);
   --ui:"Century Gothic","URW Gothic","Avant Garde","Segoe UI",system-ui,sans-serif;
   --c-IRC22:#0a84ff;--c-SP120:#5e5ce6;--c-IRC24:#ff7a1a;--c-IRC112:#8e8e93;--c-SP143:#248a3d;--c-IRC6:#b26a00;--c-IS2062:#6e6e73;--c-IS800:#6e6e73;
-  --c-mod:#d70015;--c-formula:#af52de;--c-symbol:#00a3a3;
+  --c-mod:#d70015;--c-amd:#ff2d55;--c-formula:#af52de;--c-symbol:#00a3a3;
 }
 body.dark{--chrome:#1c1c1e;--panel:#232326;--surface:#2c2c2e;--line:rgba(235,235,245,.16);--line2:rgba(235,235,245,.08);--fg:#f5f5f7;--fg2:#d1d1d6;
   --mut:#a1a1a6;--cap:#8e8e93;--acc:#0a84ff;--acc2:rgba(10,132,255,.16);--hover:#333336;--warnbg:#3a2e12;--okbg:rgba(52,199,89,.18);--badbg:rgba(255,69,58,.18)}
@@ -93,8 +93,8 @@ const outE = new Map(), inE = new Map();
 for (const e of G.edges) { (outE.get(e.source) || outE.set(e.source, []).get(e.source)).push(e); (inE.get(e.target) || inE.set(e.target, []).get(e.target)).push(e); }
 const PRE = {"IRC:22-2015":"IRC22","IRC:SP:120-2018":"SP120","IRC:24-2010":"IRC24","IRC:112-2020":"IRC112","IRC:SP:143-2024":"SP143","IRC:6-2017":"IRC6","IS 2062:2011":"IS2062","IS 800:2007":"IS800"};
 const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
-const colorOf = n => n.kind === "module" ? css("--c-mod") : n.kind === "formula" ? css("--c-formula") : n.kind === "symbol" ? css("--c-symbol") : css("--c-" + (PRE[n.code] || "IRC24"));
-const label = n => n.kind === "module" ? `M${n.number} ${n.title}` : n.kind === "symbol" ? n.symbol : n.kind === "formula" ? (n.name || n.id.slice(2)) : n.kind === "code" ? n.code : `${(PRE[n.code]||"")} ${n.number}`;
+const colorOf = n => n.kind === "amendment" ? css("--c-amd") : n.kind === "module" ? css("--c-mod") : n.kind === "formula" ? css("--c-formula") : n.kind === "symbol" ? css("--c-symbol") : css("--c-" + (PRE[n.code] || "IRC24"));
+const label = n => n.kind === "amendment" ? `${(PRE[n.code]||"")} ${n.number}` : n.kind === "module" ? `M${n.number} ${n.title}` : n.kind === "symbol" ? n.symbol : n.kind === "formula" ? (n.name || n.id.slice(2)) : n.kind === "code" ? n.code : `${(PRE[n.code]||"")} ${n.number}`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const st = G.nodes.reduce((a, n) => (a[n.kind] = (a[n.kind] || 0) + 1, a), {});
 document.getElementById("stats").textContent = `${G.nodes.length} nodes · ${G.edges.length} links · ${st.clause||0} clauses · ${st.formula||0} formulas · ${st.module||0} modules`;
@@ -107,7 +107,7 @@ for (const c of G.nodes.filter(n => n.kind === "code")) {
   b.onclick = () => { filt.codes.has(c.code) ? filt.codes.delete(c.code) : filt.codes.add(c.code); b.classList.toggle("on"); renderList(); };
   codeChips.append(b);
 }
-for (const k of ["clause","table","figure","annex","formula","symbol","module"]) {
+for (const k of ["clause","table","figure","annex","amendment","formula","symbol","module"]) {
   const b = document.createElement("span"); b.className = "chip" + (filt.kinds.has(k) ? " on" : ""); b.textContent = k;
   b.onclick = () => { filt.kinds.has(k) ? filt.kinds.delete(k) : filt.kinds.add(k); b.classList.toggle("on"); renderList(); };
   kindChips.append(b);
@@ -138,13 +138,13 @@ function renderList() {
 }
 
 // ---------------------------------------------------------------- detail panel
-const VER = {"text": ["b-text", "Checked against code text"], "via IRC:SP:120": ["b-via", "Via IRC:SP:120"], "unverified": ["b-unv", "Unverified"]};
+const VER = {"text": ["b-text", "Checked against code text"], "via IRC:SP:120": ["b-via", "Via IRC:SP:120"], "unverified": ["b-unv", "Unverified: code not in book bank"]};
 function link(id) { const n = byId.get(id); return n ? `<a data-id="${esc(id)}">${esc(label(n))}</a> <span class="mut">${esc(n.title || n.description || "")}</span>` : esc(id); }
 function detail(id) {
   const n = byId.get(id), D = document.getElementById("detail");
   const v = VER[n.verified] || null;
   let h = `<div class="mut">${esc(n.kind === "code" ? "Code" : n.kind === "module" ? "App module" : n.code || "")}</div><h2>${esc(label(n))}</h2><div>${esc(n.title || n.description || "")}</div>`;
-  h += `<div style="margin-top:6px">${v ? `<span class="badge ${v[0]}">${v[1]}</span>` : ""}${n.stub ? `<span class="badge b-unv">Stub: cited, not yet extracted</span>` : ""}${n.scope ? `<span class="badge b-via">${esc(n.scope)}</span>` : ""}${n.page ? `<span class="mut">p.${esc(n.page)} (PDF p.${esc(n.pdf_page)})</span>` : n.source ? `<span class="mut">${esc(n.source)}</span>` : ""}</div>`;
+  h += `<div style="margin-top:6px">${v ? `<span class="badge ${v[0]}">${v[1]}</span>` : ""}${n.stub ? `<span class="badge b-unv">Stub: cited, not yet extracted</span>` : ""}${n.amended ? `<span class="badge b-unv">Amended</span>` : ""}${n.scope ? `<span class="badge b-via">${esc(n.scope)}</span>` : ""}${n.page ? `<span class="mut">p.${esc(n.page)} (PDF p.${esc(n.pdf_page)})</span>` : n.source ? `<span class="mut">${esc(n.source)}</span>` : ""}</div>`;
   if (n.kind === "code") h += `<p>${esc(n.role)}</p><table class="kv"><tr><td>In book bank</td><td>${esc(n.in_book_bank)}</td></tr></table>`;
   if (n.kind === "module") h += `<p class="mut">Python package <code>${esc(n.package)}</code>${n.focus ? " · today's focus" : ""}</p>`;
   if (n.summary) h += `<h3>Summary</h3><div>${esc(n.summary)}</div>`;
@@ -156,6 +156,8 @@ function detail(id) {
   if (n.ref_keys) h += `<h3>App citation keys</h3><div class="mut">${n.ref_keys.map(esc).join(", ")}</div>`;
   if (n.basis) h += `<h3>Basis of design</h3>` + n.basis.map(b => `<div>• <b>${esc(b.topic)}:</b> ${esc(b.item)} <span class="mut">(${esc(b.source)})</span></div>`).join("");
   if (n.help_keys) h += `<h3>Input help that cites it</h3><div class="mut">${n.help_keys.map(esc).join(", ")}</div>`;
+  if (n.amended) h += `<h3>Amended</h3>` + n.amended.map(a => `<div class="todo"><b>${esc(a.by)}:</b> ${esc(a.change)}</div>`).join("");
+  if (n.kind === "amendment") h += `<h3>Changes</h3>` + (outE.get(id) || []).filter(e => e.type === "amends").map(e => `<div class="rel" style="margin:4px 0">${link(e.target)}<div class="mut">${esc(e.change)}</div></div>`).join("");
   if (n.todo) h += `<div class="todo">To do: ${esc(n.todo)}</div>`;
   if (n.excerpt) h += `<div class="ex">${esc(n.excerpt)}</div>`;
   const rel = (list, dir) => list.filter(e => e.type !== "gives").map(e => `<div><span class="ty">${esc(e.type.replace(/_/g, " "))}${dir}</span>${link(dir ? e.source : e.target)}</div>`).join("");

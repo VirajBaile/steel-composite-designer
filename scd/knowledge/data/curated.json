@@ -11,9 +11,9 @@
    "code": "IRC:22-2015",
    "kind": "code",
    "title": "Standard Specifications and Code of Practice for Road Bridges, Section VI: Composite Construction (Limit States Design), Third Revision",
-   "role": "Primary code for steel-concrete composite girders (I-girders). Excludes box girders, which go to IRC:SP:143.",
-   "in_book_bank": "Amendments only (scanned, no text)",
-   "verified": "via IRC:SP:120"
+   "role": "Primary code for steel-concrete composite girders (I-girders). Excludes box girders, which go to IRC:SP:143. Read with Amendment No. 1 (IH August 2017).",
+   "in_book_bank": "Full text on Viraj's PC; amendments scanned (read page by page)",
+   "verified": "text"
   },
   {
    "id": "code:SP120",
@@ -29,7 +29,7 @@
    "code": "IRC:24-2010",
    "kind": "code",
    "title": "Standard Specifications and Code of Practice for Road Bridges, Steel Road Bridges (Limit State Method), Third Revision",
-   "role": "Steel design: classification, bending, shear, LTB, stiffeners, welds, bolts, fatigue. Called up by IRC:22 and IRC:SP:143.",
+   "role": "Steel design: classification, bending, shear, LTB, stiffeners, welds, bolts, fatigue. Called up by IRC:22 and IRC:SP:143. Read with Amendment No. 1 (November 2017, IH January 2018).",
    "in_book_bank": "Yes (text)",
    "verified": "text"
   },
@@ -38,9 +38,9 @@
    "code": "IRC:112-2020",
    "kind": "code",
    "title": "Code of Practice for Concrete Road Bridges",
-   "role": "Concrete material properties and stress limits used by IRC:22 (rectangular stress block, Table 6.5, cl. 12.2.1).",
-   "in_book_bank": "On Viraj's PC only (not in the shared copy)",
-   "verified": "unverified"
+   "role": "Concrete material properties and stress limits used by IRC:22 (Table 6.5, 6.4.2.8, Annexure A-2 rectangular block, cl. 12.2.1).",
+   "in_book_bank": "On Viraj's PC (text)",
+   "verified": "text"
   },
   {
    "id": "code:SP143",
@@ -238,7 +238,7 @@
     "uls_flexure",
     "uls_shear"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "source": "IRC:SP:120 C.2.3.4, Table 2.2 (= IRC:22 Table 1), p.14",
    "id": "IRC22:601.4"
   },
@@ -249,7 +249,7 @@
    "modules": [
     "design_data"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "summary": "Material factors γm for ULS. Reproduced in IRC:SP:120 as Table 2.2.",
    "id": "IRC22:Table 1"
   },
@@ -298,7 +298,7 @@
     "design_data",
     "section_properties"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "source": "IRC:SP:120 C.3.2.1, p.19",
    "id": "IRC22:603.2.1"
   },
@@ -307,7 +307,7 @@
    "modules": [
     "design_data"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.2.2"
   },
   {
@@ -339,7 +339,7 @@
     "forces",
     "sls"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "source": "IRC:SP:120 C.4.3, p.24",
    "id": "IRC22:604.3"
   },
@@ -395,50 +395,96 @@
    "kind": "table",
    "code": "IRC:112-2020",
    "number": "Table 6.5",
-   "title": "Strength and deformation characteristics of concrete",
-   "summary": "fck, fctm, Ecm by grade (M15 to M90). The app reads fck, fctm and Ecm from it.",
+   "title": "Stress and Deformation Characteristics for Normal Concrete",
+   "summary": "fck, fcm, fctm, fctk, Ecm and the strains εc2, εcu2, εc3, εcu3 and exponent n by grade. The app reads fck, fctm and Ecm from it.",
    "modules": [
     "design_data"
    ],
-   "verified": "unverified",
-   "todo": "Confirm values against the IRC:112 copy on Viraj's PC.",
+   "verified": "text",
    "id": "IRC112:Table 6.5"
   },
   {
-   "kind": "clause",
-   "code": "IRC:112-2020",
-   "number": "6.4.2.8",
-   "title": "Rectangular stress block (stress-strain relation for section design)",
-   "summary": "Rectangular block of depth λ·xu and intensity η·αcc·fck/γc; λ = 0.8, η = 1.0 for fck ≤ 60 MPa. IRC:22 Annex I adopts it for Mp.",
+   "summary": "Stress-strain relation for design of sections: parabolic-rectangular diagram (Fig. 6.5, Eq. 6.21/6.22) with fcd = α fck/γm, α = 0.67, γm = 1.5 basic and seismic, 1.2 accidental. Simplified blocks (rectangular, bilinear) per Annexure A-2.",
    "values": {
-    "lambda": 0.8,
-    "eta": 1.0,
-    "alpha_cc": 0.67,
-    "eps_cu3": 0.0035
+    "alpha": 0.67,
+    "gamma_m_basic": 1.5,
+    "gamma_m_accidental": 1.2
    },
-   "modules": [
-    "uls_flexure"
+   "formulas": [
+    {
+     "id": "f:fcd",
+     "expr": "fcd = α fck / γm ; α = 0.67",
+     "symbols": [
+      "fcd",
+      "fck",
+      "γc"
+     ],
+     "name": "Design compressive strength of concrete"
+    }
    ],
-   "verified": "unverified",
-   "todo": "Clause number and values recalled from IRC:112; confirm against the code.",
+   "modules": [
+    "uls_flexure",
+    "design_data"
+   ],
+   "verified": "text",
    "id": "IRC112:6.4.2.8"
   },
   {
    "kind": "clause",
    "code": "IRC:112-2020",
-   "number": "12.2.1",
-   "title": "Stress limitation: compressive stress in concrete",
-   "summary": "Compressive stress ≤ 0.48 fck under the rare combination and ≤ 0.36 fck under quasi-permanent loads.",
+   "number": "A2.9",
+   "title": "Other simplified stress-strain relationships (rectangular stress block)",
+   "summary": "Rectangular block: depth λ·x and intensity η·fcd. λ = 0.8 and η = 1.0 for fck ≤ 60 MPa; λ = 0.8 − (fck − 60)/500 and η = 1.0 − (fck − 60)/250 for 60 < fck ≤ 110 MPa. Reduce η fcd by 10 % if the compression zone narrows towards the extreme fibre. IRC:22 Annex I uses this block for Mp.",
+   "values": {
+    "lambda_le60": 0.8,
+    "eta_le60": 1.0
+   },
+   "formulas": [
+    {
+     "id": "f:lambda_rect",
+     "expr": "λ = 0.8 (fck ≤ 60); 0.8 − (fck − 60)/500 (60 < fck ≤ 110)",
+     "symbols": [
+      "λ",
+      "fck"
+     ]
+    },
+    {
+     "id": "f:eta_rect",
+     "expr": "η = 1.0 (fck ≤ 60); 1.0 − (fck − 60)/250 (60 < fck ≤ 110)",
+     "symbols": [
+      "η",
+      "fck"
+     ]
+    }
+   ],
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC112:A2.9"
+  },
+  {
+   "summary": "(1) Compressive stress in concrete under the rare combination ≤ 0.48 fck. (2) Under quasi-permanent loads, within 0.36 fcm(t0) linear creep may be assumed; above that, non-linear creep φσ = φ exp[1.5(kσ − 0.36)] for 0.36 < kσ ≤ 0.48. Note: 0.36 is a creep threshold, not a stress limit.",
    "values": {
     "rare": 0.48,
-    "quasi_permanent": 0.36
+    "linear_creep_threshold": 0.36
    },
    "modules": [
     "sls"
    ],
-   "verified": "unverified",
-   "todo": "Clause cited in the app as checked on the device copy (p.100); confirm.",
+   "verified": "text",
    "id": "IRC112:12.2.1"
+  },
+  {
+   "summary": "Tensile stress in reinforcement under the rare combination ≤ 0.8 fyk.",
+   "values": {
+    "rare": 0.8
+   },
+   "modules": [
+    "sls"
+   ],
+   "verified": "text",
+   "id": "IRC112:12.2.2"
   },
   {
    "summary": "General conditions of design for ULS: composite section for positive moment = steel + transformed effective slab; sections classified per 603.1.1 to 603.1.4.",
@@ -446,7 +492,7 @@
     "section_properties",
     "forces"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.1"
   },
   {
@@ -454,11 +500,11 @@
    "modules": [
     "section_properties"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.1.1"
   },
   {
-   "summary": "(1) A steel compression flange restrained by the slab through connectors spaced to 606.9 may be taken as Class 1. (2) Other flanges and webs in compression: width-to-thickness ratios per Fig. 5 and Table 2. (3) Class 3 web + Class 1/2 flanges may be treated as an effective Class 2 section (Fig. 4a). (4) Slender webs: effective section per Fig. 4b.",
+   "summary": "As amended 2017. (1) A steel compression flange restrained by the slab through connectors spaced to 606.9 may be taken as Class 1. (2) Other flanges and webs in compression: width-to-thickness ratios per Fig. 5 and Table 2. (3) Class 3 web + Class 1/2 flanges may be treated as an effective Class 2 section (Fig. 4a). (4) Slender webs: effective section per Fig. 4b.",
    "rules": [
     {
      "id": "r:flange_class1",
@@ -480,7 +526,7 @@
     "section_properties",
     "shear_studs"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "source": "IRC:SP:120 C.3.1.3, pp.17-18",
    "id": "IRC22:603.1.3"
   },
@@ -489,32 +535,81 @@
    "modules": [
     "section_properties"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.1.4"
   },
   {
    "kind": "table",
    "title": "Limiting width-to-thickness ratios (composite sections)",
    "parent": "IRC22:603.1.3",
-   "summary": "Class limits for flange outstands and webs of composite girders, with element dimensions per Fig. 5. Values not reproduced here: IRC:22 is not in the book bank; the app uses IRC:24 Table 2 for the steel stage.",
+   "summary": "Same limits as IRC:24 Table 2 (ε = √(250/fy)). Welded outstand b/tf 8.4ε / 9.4ε / 13.6ε; rolled 9.4ε / 10.5ε / 15.7ε; internal flange in bending 29.3ε / 33.5ε / 42ε; web, NA at mid-depth 84ε / 105ε / 126ε, generally 84ε/(1+r1), 105ε/(1+r1) or 105ε/(1+1.5r1), 126ε/(1+2r2), each ≥ 42ε. Footnote c (Amendment 1, 2017): check shear buckling per 603.3.3.2(2) when d/t > 67ε.",
+   "values": {
+    "outstand_welded": [
+     8.4,
+     9.4,
+     13.6
+    ],
+    "outstand_rolled": [
+     9.4,
+     10.5,
+     15.7
+    ],
+    "internal_flange_bending": [
+     29.3,
+     33.5,
+     42.0
+    ],
+    "web_na_mid": [
+     84,
+     105,
+     126
+    ],
+    "web_axial_class3": 42
+   },
    "modules": [
     "section_properties"
    ],
-   "verified": "via IRC:SP:120",
-   "todo": "Add the limit values once the IRC:22-2015 text is available.",
+   "verified": "text",
+   "same_as": "IRC24:Table 2",
    "id": "IRC22:Table 2"
   },
   {
    "kind": "figure",
    "title": "Effective width of slender web",
    "parent": "IRC22:603.1.3",
-   "summary": "Compression zone of a slender web keeps 0.4·dc next to the compression flange and 0.6·dc next to the neutral axis; the rest is removed.",
+   "summary": "Added by Amendment No. 1 (2017) with cl. 603.1.3(4): slender web keeps 0.4·dc(eff) next to the compression flange and 0.6·dc(eff) next to the elastic NA of the effective section; dc(eff) = 120 ε t / [(1 + (fcw − ftw)/fyw)(1 + ftw/fcw)], fcw and ftw from the gross section with the full web. Ze(eff) from that effective section.",
+   "formulas": [
+    {
+     "id": "f:dc_eff",
+     "expr": "dc(eff) = 120 ε t / [(1 + (fcw − ftw)/fyw) · (1 + ftw/fcw)]",
+     "symbols": [
+      "dc(eff)",
+      "ε",
+      "t",
+      "fcw",
+      "ftw",
+      "fyw"
+     ],
+     "name": "Effective compression width of a slender web (Amendment 1, 2017)"
+    }
+   ],
    "modules": [
     "section_properties"
    ],
-   "verified": "via IRC:SP:120",
-   "source": "IRC:SP:120 Annexure 2, p.94",
+   "verified": "text",
+   "source": "IRC:22-2015 Amendment No. 1/July 2017, items 11-12 (Indian Highways, Aug 2017, p.38); worked example IRC:SP:120 Annexure 2",
    "id": "IRC22:Fig. 4b"
+  },
+  {
+   "kind": "figure",
+   "title": "Effective Class 2 web",
+   "parent": "IRC22:603.1.3",
+   "summary": "Class 3 web with Class 1/2 flanges: web in compression replaced by 20ε·tw next to the compression flange and 20ε·tw next to the plastic NA (cl. 603.1.3(3)). Was Fig. 4 before Amendment No. 1 (2017).",
+   "modules": [
+    "section_properties"
+   ],
+   "verified": "text",
+   "id": "IRC22:Fig. 4a"
   },
   {
    "kind": "figure",
@@ -523,7 +618,7 @@
    "modules": [
     "section_properties"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:Fig. 5"
   },
   {
@@ -664,7 +759,7 @@
    "modules": [
     "forces"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.3"
   },
   {
@@ -672,7 +767,7 @@
    "modules": [
     "forces"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.3.1"
   },
   {
@@ -680,7 +775,7 @@
    "modules": [
     "forces"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:601.3"
   },
   {
@@ -721,7 +816,7 @@
     "uls_flexure",
     "forces"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.3.3"
   },
   {
@@ -729,7 +824,7 @@
    "modules": [
     "uls_flexure"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:603.3.3.1"
   },
   {
@@ -771,7 +866,7 @@
    "modules": [
     "uls_flexure"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "source": "IRC:SP:120 C.I.1.1, p.47; worked example 7.2(C)",
    "id": "IRC22:I.1.1"
   },
@@ -782,7 +877,7 @@
    "modules": [
     "uls_flexure"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "source": "IRC:SP:120 C.I.1.1 and worked example 7.2(C); expressions as transcribed in scd/modules/checks/uls.py",
    "formulas": [
     {
@@ -867,7 +962,7 @@
     "uls_flexure",
     "shear_studs"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:I.1.2"
   },
   {
@@ -878,7 +973,7 @@
    "modules": [
     "uls_flexure"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:I.2"
   },
   {
@@ -889,7 +984,7 @@
    "modules": [
     "uls_flexure"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "id": "IRC22:I.3"
   },
   {
@@ -986,7 +1081,7 @@
     "uls_flexure",
     "uls_shear"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "same_as": "IRC24:510.2",
    "id": "IRC22:603.3.3.3"
   },
@@ -1343,7 +1438,7 @@
    "modules": [
     "uls_shear"
    ],
-   "verified": "via IRC:SP:120",
+   "verified": "text",
    "same_as": "IRC24:509.4",
    "id": "IRC22:603.3.3.2"
   },
@@ -1370,6 +1465,63 @@
    "scope": "tub",
    "parent": null,
    "id": "SP143:8"
+  },
+  {
+   "kind": "clause",
+   "number": "Annex I.5.1",
+   "title": "Effective length for torsional buckling (construction stage)",
+   "summary": "Refer IRC:24 cl. 509.3 (added by Amendment No. 1, 2017).",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC22:I.5.1"
+  },
+  {
+   "summary": "Buckling resistance moment (construction stage): refer IRC:24 cl. 509.2.2 (clause replaced by Amendment No. 1, 2017).",
+   "modules": [
+    "uls_flexure"
+   ],
+   "verified": "text",
+   "id": "IRC22:I.5"
+  },
+  {
+   "kind": "clause",
+   "title": "Fracture toughness requirement",
+   "summary": "Added by Amendment No. 1 (2017): select steel quality for fracture toughness by minimum service temperature (IRC:6 cl. 215), fracture criticality, grade and thickness; Charpy V-notch values per IS 2062.",
+   "modules": [
+    "design_data"
+   ],
+   "verified": "text",
+   "id": "IRC24:502.2.2.3"
+  },
+  {
+   "kind": "clause",
+   "title": "Selection of steel",
+   "summary": "Added by Amendment No. 1 (2017): quality BR / B0 / C by temperature zone (1: above 0 °C, 2: 0 to −17 °C, 3: below −18 °C), thickness and fracture criticality.",
+   "modules": [
+    "design_data"
+   ],
+   "verified": "text",
+   "id": "IRC24:502.2.3.1"
+  },
+  {
+   "kind": "clause",
+   "title": "Limiting stresses for serviceability",
+   "summary": "Added by Amendment No. 1 (2017): fb ≤ fy/γm,ser; τb ≤ fy/(√3 γm,ser); √(fb² + 3τb²) ≤ fy/γm,ser; frequent stress range ≤ 1.5 fy/γm,ser; γm,ser = 1.0.",
+   "modules": [
+    "sls"
+   ],
+   "verified": "text",
+   "id": "IRC24:503.2.2.2.1"
+  },
+  {
+   "summary": "As amended 2017. Concrete per IRC:112 cl. 12.2.1; reinforcement per 12.2.2; structural steel fb ≤ fy/γm,ser, τb ≤ fy/(√3 γm,ser), √(fb² + 3τb²) ≤ fy/γm,ser, frequent stress range ≤ 1.5 fy/γm,ser with γm,ser = 1.0.",
+   "modules": [
+    "sls"
+   ],
+   "verified": "text",
+   "id": "IRC22:604.3.1"
   }
  ],
  "symbols": [
@@ -1769,6 +1921,31 @@
    "description": "Mono-symmetry parameter"
   },
   {
+   "id": "sym:dc(eff)",
+   "symbol": "dc(eff)",
+   "description": "Effective width of the compression zone of a slender web"
+  },
+  {
+   "id": "sym:fcw",
+   "symbol": "fcw",
+   "description": "Maximum compressive stress in the web (gross section)"
+  },
+  {
+   "id": "sym:ftw",
+   "symbol": "ftw",
+   "description": "Maximum tensile stress in the web (gross section)"
+  },
+  {
+   "id": "sym:t",
+   "symbol": "t",
+   "description": "Thickness"
+  },
+  {
+   "id": "sym:fcd",
+   "symbol": "fcd",
+   "description": "Design compressive strength of concrete"
+  },
+  {
    "id": "sym:bf",
    "symbol": "bf",
    "description": "Width of top steel flange"
@@ -1877,8 +2054,28 @@
   },
   {
    "source": "IRC22:I.1.1",
+   "target": "IRC112:A2.9",
+   "type": "uses"
+  },
+  {
+   "source": "IRC22:I.1.1",
    "target": "IRC112:6.4.2.8",
    "type": "uses"
+  },
+  {
+   "source": "IRC22:604.3.1",
+   "target": "IRC112:12.2.2",
+   "type": "uses"
+  },
+  {
+   "source": "IRC22:I.5",
+   "target": "IRC24:509.2.2",
+   "type": "delegates_to"
+  },
+  {
+   "source": "IRC22:I.5.1",
+   "target": "IRC24:509.3",
+   "type": "delegates_to"
   },
   {
    "source": "IRC22:I.1.1",
@@ -1959,6 +2156,102 @@
    "source": "IRC22:601.4",
    "target": "IRC24:503.4",
    "type": "related"
+  }
+ ],
+ "amendments": [
+  {
+   "id": "amd:IRC22-1-2017",
+   "code": "IRC:22-2015",
+   "kind": "amendment",
+   "number": "Amendment No. 1",
+   "title": "Amendment No. 1/July 2017 to IRC:22-2015",
+   "source": "Indian Highways, August 2017, pp.36-39 (book bank: '22.0 IRC 22 - 2015 - STEEL COMPOSITE BRIDGES - Ammendments.pdf', scanned; read page by page)",
+   "verified": "text",
+   "items": [
+    {
+     "target": "IRC22:600.3",
+     "change": "Differential shrinkage definition: affects stresses and shall be accounted for under SLS checks."
+    },
+    {
+     "target": "IRC22:603.1.1",
+     "change": "Class 4 (slender) now designed: deduct the compression width in excess of the semi-compact limit and design as semi-compact; section takes the class of its most critical element."
+    },
+    {
+     "target": "IRC22:Table 2",
+     "change": "Footnote c: check shear buckling per 603.3.3.2(2) (was 603.5.3.2(2)) when d/t > 67ε; Fig. 5, Section 603.1.4."
+    },
+    {
+     "target": "IRC22:603.1.3",
+     "change": "Serial 3 refers to Fig. 4a; new serial 4: slender webs, effective width dc(eff) per Fig. 4b (0.4/0.6 split)."
+    },
+    {
+     "target": "IRC22:Fig. 4a",
+     "change": "Fig. 4 renamed Fig. 4a Effective Class 2 Web."
+    },
+    {
+     "target": "IRC22:Fig. 4b",
+     "change": "New figure: effective width of slender web."
+    },
+    {
+     "target": "IRC22:606.4.2",
+     "change": "Full shear connection: the LEAST (was greatest) of SL1, SL2 and SR is provided as the actual spacing."
+    },
+    {
+     "target": "IRC22:606.9",
+     "change": "Eq. 6.11/6.12: SL ≤ 21 × tf √(250/fy) and SL ≤ 14 × tf √(250/fy) (multiplication, was printed as addition)."
+    },
+    {
+     "target": "IRC22:I.5",
+     "change": "Buckling resistance moment (construction stage): entire clause replaced by 'Refer Clause 509.2.2 of IRC:24-2010'."
+    },
+    {
+     "target": "IRC22:I.5.1",
+     "change": "New clause: effective length for torsional buckling (construction stage), refer Clause 509.3 of IRC:24-2010."
+    },
+    {
+     "target": "IRC22:604.3.1",
+     "change": "Structural steel SLS limits replaced: fb ≤ fy/γm,ser; τb ≤ fy/(√3 γm,ser); √(fb² + 3τb²) ≤ fy/γm,ser; stress range (frequent) ≤ 1.5 fy/γm,ser; γm = 1.0; plate buckling ignored in global analysis when Aeff > 0.5 Agross."
+    },
+    {
+     "target": "IRC22:Table 1",
+     "change": "Serviceability column removed: Table 1 gives ULS factors only."
+    }
+   ]
+  },
+  {
+   "id": "amd:IRC24-1-2017",
+   "code": "IRC:24-2010",
+   "kind": "amendment",
+   "number": "Amendment No. 1",
+   "title": "Amendment No. 1/IRC:24/November 2017",
+   "source": "Indian Highways, January 2018, pp.50-52 (book bank: 'AMMENDMENTS AND ERRATA TO IRC Codes FROM 2017 TO 2020.pdf')",
+   "verified": "text",
+   "items": [
+    {
+     "target": "IRC24:Annex G",
+     "change": "Annex G Working Stress Design withdrawn."
+    },
+    {
+     "target": "IRC24:502.2.2.2",
+     "change": "Notch toughness: refer IS 2062:2011; requirement in new 502.2.2.3."
+    },
+    {
+     "target": "IRC24:502.2.2.3",
+     "change": "New: fracture toughness requirement (minimum service temperature per IRC:6 cl. 215; Charpy V-notch table)."
+    },
+    {
+     "target": "IRC24:502.2.3.1",
+     "change": "New: selection of steel quality (BR, B0, C) by temperature zone, thickness and fracture criticality."
+    },
+    {
+     "target": "IRC24:503.2.2.2.1",
+     "change": "New: limiting stresses for serviceability (fb ≤ fy/γm,ser, τb ≤ fy/(√3 γm,ser), combined, range ≤ 1.5 fy/γm,ser, γm = 1.0)."
+    },
+    {
+     "target": "IRC24:509.7.2.4",
+     "change": "tw = minimum required web thickness for spacing using tension field action (509.4.2.1)."
+    }
+   ]
   }
  ]
 }

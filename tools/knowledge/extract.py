@@ -2,7 +2,7 @@
 
 Run from the repository root with the book bank folder as the argument:
 
-    python tools/knowledge/extract.py "<path to Steel Bridge Book Bank>"
+    python tools/knowledge/extract.py "<path to Steel Bridge Book Bank>" ["<another folder>" ...]
 
 Needs `pdftotext` (poppler) on PATH. Writes scd/knowledge/data/extracted/*.json: one node per clause heading, table,
 figure and annex, with the PDF page, the printed page, a short opening excerpt and the clause references found in its
@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "scd" / "knowledge" / "data" / "extracted"
 
 SOURCES = {
+    "irc22": ("IRC:22-2015", "22. IRC 22 - 2015 - STEEL COMPOSITE BRIDGES.pdf"),
+    "irc112": ("IRC:112-2020", "112.0 IRC 112 - 2020 - CODE OF PRACTICE FOR CONCRETE BRIDGES.pdf"),
     "irc24": ("IRC:24-2010", "24. IRC 24 - 2010 - STEEL BRIDGES.pdf"),
     "sp120": ("IRC:SP:120-2018", "22.1 IRC SP 120 - 2018 - EXPLAINATORY HANDBOOK TO IRC 22.pdf"),
     "sp143": ("IRC:SP:143-2024", "IRC SP 143 2024.pdf"),
@@ -101,6 +103,24 @@ def headings_irc24(pages):
     fig = re.compile(r"^\s*Fig\.?\s+([A-G]?\.?\d+[a-z]?)\s+([A-Z][^\n]{3,110})$")
     ann = re.compile(r"^\s*ANNEX\s*[-–]?\s*([A-G])\s*$")
     yield from _scan(pages, (pat, top), tab, fig, ann, skip_before=8)
+
+
+def headings_irc22(pages):
+    pat = re.compile(r"^\s{0,10}(6[01]\d(?:\.\d+)+)\.?\s{1,20}([A-Z(][^\n]{2,90})$")
+    ann_cl = re.compile(r"^\s{0,10}(I{1,3}\.\d+(?:\.\d+)*)\s+([A-Z][^\n]{2,90})$")
+    tab = re.compile(r"^\s*Table\s+([I]{0,3}\.?\d+)\s+([A-Z][^\n]{3,110})$")
+    fig = re.compile(r"^\s*Fig\.?\s*([I]{0,3}\.?\d+[a-z]?)\s+([A-Z][^\n]{3,110})$")
+    ann = re.compile(r"^\s*ANNEXURE\s*[-–]\s*(I{1,3})\s*$")
+    yield from _scan(pages, (pat, ann_cl), tab, fig, ann, skip_before=7)
+
+
+def headings_irc112(pages):
+    pat = re.compile(r"^\s{0,10}(\d{1,2}\.\d+(?:\.\d+)*)\.?\s{1,14}([A-Z(][^\n]{2,90})$")
+    ann_cl = re.compile(r"^\s{0,10}(A\d{1,2}\.\d+(?:\.\d+)*)\s+([A-Z][^\n]{2,90})$")
+    tab = re.compile(r"^\s*(?:Table|TABLE)\s+(\d{1,2}\.\d+[A-Za-z]?)\s+([A-Z][^\n]{3,110})$")
+    fig = re.compile(r"^\s*Fig\.?\s*(\d{1,2}\.\d+[a-z]?|A\d-?\.?\d+)\s+([A-Z][^\n]{3,110})$")
+    ann = re.compile(r"^\s*ANNEXURE\s+(A-\d{1,2})\s*$")
+    yield from _scan(pages, (pat, ann_cl), tab, fig, ann, skip_before=12)
 
 
 def headings_sp120(pages):
@@ -246,12 +266,42 @@ def build(stream, code: str, prefix: str, clause_ok=lambda n, t: True, title_fix
     return [nodes[i] for i in order]
 
 
-def main(bank: str) -> None:
-    bank_p = Path(bank)
+def main(*banks: str) -> None:
+    def find(name: str) -> Path | None:
+        for b in banks:
+            if (Path(b) / name).exists():
+                return Path(b) / name
+        return None
+
+    class _Bank:
+        def __truediv__(self, name):
+            return find(name)
+    bank_p = _Bank()
     OUT.mkdir(parents=True, exist_ok=True)
 
+    # IRC:22-2015 (full text, on Viraj's PC). Without it the graph derives IRC:22 from IRC:SP:120.
+    f = find(SOURCES["irc22"][1])
+    if f:
+        irc22 = build(headings_irc22(pdf_pages(f)), "IRC:22-2015", "IRC22",
+                      clause_ok=lambda n, t: not re.search(r"\s{3,}\d+\s*$", t) and len(t) < 95)
+        _synth_tops(irc22, "IRC22", "IRC:22-2015", IRC22_TOP)
+        for n in irc22:
+            if n["kind"] == "clause" and re.match(r"I{1,3}\.", n["number"]) and "parent" not in n:
+                n["parent"] = "IRC22:Annex " + n["number"].split(".")[0]
+        _dump("irc22", "IRC:22-2015", SOURCES["irc22"][1], irc22)
+    f = find(SOURCES["irc112"][1])
+    if f:
+        irc112 = build(headings_irc112(pdf_pages(f)), "IRC:112-2020", "IRC112",
+                       clause_ok=lambda n, t: (n.startswith("A") or int(n.split(".")[0]) <= 18) and not re.search(r"\s{3,}\d+\s*$", t) and len(t) < 95)
+        _synth_tops(irc112, "IRC112", "IRC:112-2020", IRC112_TOP)
+        for n in irc112:
+            m = re.match(r"A(\d{1,2})\.", n["number"])
+            if n["kind"] == "clause" and m and "parent" not in n:
+                n["parent"] = f"IRC112:Annex A-{m.group(1)}"
+        _dump("irc112", "IRC:112-2020", SOURCES["irc112"][1], irc112)
+
     # IRC:24 -- contents pages are 3-6; body headings start after
-    pages = pdf_pages(bank_p / SOURCES["irc24"][1])
+    pages = pdf_pages(bank_p / SOURCES["irc24"][1])  # contents on pages 3-7
     irc24 = build(headings_irc24(pages), "IRC:24-2010", "IRC24",
                   clause_ok=lambda n, t: not re.search(r"\s{3,}\d+\s*$", t) and len(t) < 95)
     _dump("irc24", "IRC:24-2010", SOURCES["irc24"][1], irc24)
@@ -298,6 +348,39 @@ def main(bank: str) -> None:
     _dump("sp143", "IRC:SP:143-2024", SOURCES["sp143"][1], sp143)
 
 
+def _synth_tops(nodes: list[dict], pre: str, code: str, tops: dict[str, str]) -> None:
+    """Top-level sections whose heading the scan does not catch: insert them at their first sub-clause."""
+    have = {n["number"]: n for n in nodes}
+    for num, title in tops.items():
+        if num in have:
+            have[num]["title"] = title
+            continue
+        first = next((i for i, n in enumerate(nodes) if n["kind"] == "clause" and n["number"].startswith(num + ".")), None)
+        if first is None:
+            continue
+        node = {"id": f"{pre}:{num}", "code": code, "kind": "clause", "number": num, "title": title,
+                "pdf_page": nodes[first]["pdf_page"], "page": nodes[first]["page"], "excerpt": "", "cites": []}
+        nodes.insert(first, node)
+        have[num] = node
+    for n in nodes:
+        if n["kind"] == "clause" and "parent" not in n and "." in n["number"]:
+            up = n["number"].rsplit(".", 1)[0]
+            if up in have and have[up]["id"] != n["id"]:
+                n["parent"] = have[up]["id"]
+
+
+IRC22_TOP = {"600": "General", "601": "Limit State Method of Design", "602": "Material", "603": "Design for Ultimate Limit State",
+             "604": "Design for Serviceability Limit State", "605": "Design for Fatigue Limit", "606": "Shear Connector",
+             "607": "Composite Columns", "608": "Filler Beam Decks for Bridges", "609": "Precast Slab on Steel Beams",
+             "610": "Construction & Erection", "611": "Testing Method", "612": "Fire Resistance", "613": "Maintenance"}
+IRC112_TOP = {"2": "Introduction", "3": "Definitions and Notations", "4": "General", "5": "Basis of Design",
+              "6": "Material Properties and their Design Values", "7": "Analysis",
+              "8": "Ultimate Limit State of Linear Elements for Bending and Axial Forces",
+              "9": "Ultimate Limit State of Two and Three Dimensional Elements", "10": "Ultimate Limit State of Shear, Punching Shear and Torsion",
+              "11": "Ultimate Limit State of Induced Deformation", "12": "Serviceability Limit State", "13": "Prestressing Systems",
+              "14": "Durability", "15": "Detailing: General Requirements", "16": "Detailing Requirements of Structural Members",
+              "17": "Ductile Detailing for Seismic Resistance", "18": "Materials, Quality Control and Workmanship"}
+
 SP143_TOP = {"1": "Introduction", "2": "Scope", "3": "Salient Features of Steel Concrete Composite Box Girder Superstructure",
              "4": "Dimensioning Guidelines", "5": "Methods of Analysis", "6": "Longitudinal Bending", "7": "Shear",
              "8": "Members Subjected to Combined Forces", "9": "Torsion, Distortion and Warping",
@@ -316,4 +399,4 @@ def _dump(key, code, src, nodes):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else str(ROOT.parent / "Steel Bridge Book Bank"))
+    main(*(sys.argv[1:] or [str(ROOT.parent / "Steel Bridge Book Bank")]))

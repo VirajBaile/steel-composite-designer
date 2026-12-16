@@ -17,7 +17,8 @@ def test_graph_is_consistent(g):
     assert g.validate() == []
     s = g.stats()
     assert s["codes"]["IRC:24-2010"] > 500 and s["codes"]["IRC:SP:120-2018"] > 100
-    assert s["codes"]["IRC:SP:143-2024"] > 150 and s["codes"]["IRC:22-2015"] > 100
+    assert s["codes"]["IRC:SP:143-2024"] > 150 and s["codes"]["IRC:22-2015"] > 150
+    assert s["codes"]["IRC:112-2020"] > 400
 
 
 @pytest.mark.parametrize("key", [k for k, r in REFS.items() if r.code in PREFIX])
@@ -52,11 +53,19 @@ def test_resolve(g, text, expected):
     assert g.resolve(text) == expected
 
 
-def test_irc22_derived_from_sp120(g):
+def test_sp120_explains_irc22(g):
     for n in json.loads((DATA / "extracted" / "sp120.json").read_text(encoding="utf-8"))["nodes"]:
         if n.get("irc22"):
             assert [e for e in g.out_edges(n["id"], "explains")], n["id"]
-    assert g.nodes["IRC22:603.3.3.2"]["verified"] == "via IRC:SP:120"
+    assert g.nodes["IRC22:603.3.3.2"]["verified"] == "text"
+    assert g.nodes["IRC22:603.3.3.2"]["page"] == "18"
+
+
+def test_amendments(g):
+    assert len(g.out_edges("amd:IRC22-1-2017", "amends")) == 12
+    assert g.nodes["IRC22:Fig. 4b"]["amended"]
+    assert any("dc(eff)" in f["expr"] for f in g.formulas("IRC22:Fig. 4b"))
+    assert "least" in g.nodes["IRC22:606.4.2"]["amended"][0]["change"].lower()
 
 
 def test_delegation_chain(g):
@@ -74,7 +83,7 @@ def test_formulas_and_symbols(g):
 
 def test_unverified_codes_are_flagged(g):
     for n in g.nodes.values():
-        if n.get("code") in ("IRC:112-2020", "IRC:6-2017", "IS 800:2007") and n["kind"] != "code":
+        if n.get("code") in ("IRC:6-2017", "IS 800:2007") and n["kind"] != "code":
             assert n["verified"] == "unverified", n["id"]
 
 
