@@ -92,7 +92,8 @@ def _from_schema1(d: dict) -> DesignData:
 
 
 def save(p: Project, path: Path) -> None:
-    data = {"schema": SCHEMA, "app": APP_NAME, **dataclasses.asdict(p)}
+    from scd import __version__
+    data = {"schema": SCHEMA, "app": APP_NAME, "app_version": __version__, **dataclasses.asdict(p)}
     tmp = Path(path).with_suffix(".sbd.tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     tmp.replace(path)
@@ -129,13 +130,16 @@ def load(path: Path) -> Project:
         if len(grades) == 1 and design.steel_grade not in grades:   # saved before v0.19.1: Materials grade never reached the sections
             for g in sections.values():
                 g.grade = design.steel_grade
+        checks = CheckInputs.from_dict(d.get("checks"))
+        if "app_version" not in d and checks.ltb_load_top == 1:   # pre-v0.19.4 default: LTB load now at the centroid
+            checks.ltb_load_top = 0
         return Project(
             info=ProjectInfo(**{k: str(v) for k, v in _known(ProjectInfo, d.get("info") or {}).items()}),
             sections=sections,
             design=design,
             girder=girder,
             forces=forces,
-            checks=CheckInputs.from_dict(d.get("checks")),
+            checks=checks,
             layout=layout,
         )
     except (TypeError, KeyError, AttributeError, ValueError) as e:

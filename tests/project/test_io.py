@@ -168,3 +168,20 @@ def test_sections_with_their_own_mixed_grades_are_kept(tmp_path):
     io.save(p, f)
     q = io.load(f)
     assert q.sections[names[0]].grade == "E410" and q.sections[names[1]].grade == "E350"
+
+
+def test_file_from_before_v0194_moves_ltb_load_to_centroid(tmp_path):
+    """Viraj 2026-12-17: Indore.sbd kept the old top-flange default (1) after the centroid became the default."""
+    import json
+    from scd.project import io
+    from scd.project.model import Project
+    p = Project.default()
+    p.checks.ltb_load_top = 1
+    f = tmp_path / "old.sbd"
+    io.save(p, f)
+    d = json.loads(f.read_text())
+    d.pop("app_version", None)                         # files saved before v0.19.4 carry no app version
+    f.write_text(json.dumps(d))
+    assert io.load(f).checks.ltb_load_top == 0
+    io.save(p, f)                                      # a new file keeps the user's own choice
+    assert io.load(f).checks.ltb_load_top == 1
