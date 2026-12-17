@@ -185,7 +185,7 @@ def steel_bending(ctx: Ctx) -> dict:
         p["yg_centroid"], p["yg"] = p["yg"], p["alpha"] * p["dprime"] + gm.t_top / 2
     elif getattr(i, "yg_irc24", 1):                   # IRC:24 Annex C: + when the load acts towards the shear centre
         p["yg"] = -p["yg"]                            # (the IRC:SP:120 example formula yt − t1/2 − α d' has the opposite sign)
-    Mcr = F.mcr_general(ctx.Es, ctx.G, p["Iy"], p["Iw"], p["It"], i.L_LT, i.K_LT, i.Kw_LT, i.c1, i.c2, i.c3,
+    Mcr = F.mcr_general(ctx.Es, ctx.G, p["Iy"], p["Iw"], p["It"], i.L_LT_eff, i.K_LT, i.Kw_LT, i.c1, i.c2, i.c3,
                         p["yg"], p["yj"])
     lt = F.ltb_strength(beta, Zp, fy, Mcr, g.flange_type == "welded", i.gamma_m0)
     out = {k: v for k, v in lt.items() if k != "Md"}
@@ -352,13 +352,14 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
     p = sb["ltb"]
     recs.append(info("ltb_mcr", "Elastic critical moment Mcr", ("ltb_mcr", "ltb_length"),
                      "Mcr = c1 π² E Iy / (K LLT)² {√[(K/Kw)² Iw/Iy + G It (K LLT)² / (π² E Iy) + (c2 yg − c3 yj)²] − (c2 yg − c3 yj)}",
-                     {"LLT": (i.L_LT, "mm"), "K": (i.K_LT, ""), "c1": (i.c1, ""), "c2": (i.c2, ""), "c3": (i.c3, ""),
+                     {"LLT": (i.L_LT_eff, "mm"), "K": (i.K_LT, ""), "c1": (i.c1, ""), "c2": (i.c2, ""), "c3": (i.c3, ""),
                       "Iy": (p["Iy"], "mm4"), "Iw": (p["Iw"], "mm6"), "It": (p["It"], "mm4"),
                       "yg": (p["yg"], "mm"), "yj": (p["yj"], "mm"), "βf": (p["beta_f"], "")},
                      sb["Mcr"] / 1e6, "kNm",
                      basis=("IRC:24 Annex C, cl. C1.2: general Mcr of a mono-symmetric I-section.\n"
                            "IRC:24 Table C.1: c1, c2, c3 for the loading and K (default UDL, K = 1.0).\n"
-                           "IRC:24 cl. 509.3.1: LLT = distance between cross frames restraining the compression flange.\n"
+                           + ("IRC:24 cl. 509.3.2: LLT = 1.2 × distance between cross frames (destabilising load).\n" if i.llt_12 else
+                            "IRC:24 cl. 509.3.1: LLT = distance between cross frames; yg carries the load height.\n")
                            + ("IRC:24 Annex C: yg to the load point (wet concrete on the top flange), yj for mono-symmetry.\n"
                             if getattr(i, "ltb_load_top", 0) else
                             ("IRC:SP:120 ex. 7.2: wet concrete load at the centroid; IRC:24 Annex C: yg + when the load acts towards the shear centre.\n"

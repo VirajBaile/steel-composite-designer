@@ -41,6 +41,7 @@ PICKS: dict[str, dict] = {
                                                    (1.0, "1.00 compression flange free to rotate"), (1.2, "1.20 (509.3.1 option)")]),
     "Kw_LT": _p(f"{IRC24} Annex C", [(1.0, "1.0 no warping restraint"), (0.7, "0.7 one end fixed"), (0.5, "0.5 both ends fixed")]),
     "shear_revised_web": _p(f"{IRC24} cl. 509.4.1.1 / EN 1993-1-5 cl. 5", [(0.0, "Full web (code)"), (1.0, "Revised web (design note)")], strict=True),
+    "llt_12": _p(f"{IRC24} cl. 509.3.2", [(0.0, "Cross-frame spacing (yg carries the load)"), (1.0, "1.2 × spacing")], strict=True),
     "yg_irc24": _p(f"{IRC24} Annex C", [(1.0, "IRC:24 Annex C (+ towards shear centre)"), (0.0, "IRC:SP:120 example (yt − t1/2 − α d')")], strict=True),
     "mcr_gross": _p(f"{IRC24} Annex C", [(0.0, "Effective section (cut-back flange)"), (1.0, "Gross steel section")], strict=True),
     "ltb_load_top": _p(f"{IRC24} Annex C", [(0.0, "Centroid (IRC:SP:120)"), (1.0, "Top flange (destabilising)")], strict=True),

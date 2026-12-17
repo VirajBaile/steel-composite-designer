@@ -128,4 +128,4 @@ def test_ltb_length_is_1_2_times_the_largest_cross_frame_bay():
     from scd.modules.design_data.layout import sync_to_checks
     p = Project.default()
     c = sync_to_checks(p.layout, p.design, p.checks)
-    assert c.L_LT == pytest.approx(1.2 * 5104) and p.checks.L_LT == pytest.approx(c.L_LT)
+    assert c.L_LT == pytest.approx(5104) and p.checks.L_LT == pytest.approx(c.L_LT)   # bare bay (Viraj 2026-12-17)

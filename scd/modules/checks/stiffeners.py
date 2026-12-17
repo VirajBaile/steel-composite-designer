@@ -160,7 +160,7 @@ def _torsional(ctx: Ctx, b: float, tq: float, n: int) -> list[CalcRecord]:
     top, bot = g.top[0], g.bottom[0]
     Iy = g.t_top * top.b ** 3 / 12 + g.t_bottom * bot.b ** 3 / 12 + g.web_d * g.web_t ** 3 / 12
     ry = math.sqrt(Iy / S.A)
-    r = i.L_LT / ry
+    r = i.L_LT_eff / ry
     a_s = 0.006 if r <= 50 else (0.3 / r if r <= 100 else 30 / r ** 2)
     D = g.depth
     Is_req = 0.34 * a_s * D ** 3 * g.t_top

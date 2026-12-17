@@ -14,7 +14,8 @@ class CheckInputs:
     # Web panels and lateral restraint
     stiffener_spacing: float = 3000.0       # c, mm; 0 = stiffeners at supports only
     shear_revised_web: int = 0              # 0 = full web (IRC:24 509.4.1.1, SP:120 ex., EN 1993-1-5 cl. 5) default from 2026-12-16; 1 = revised web (design note)
-    L_LT: float = 6124.8                    # LTB length, construction: 1.2 x largest cross-frame bay 5 104 (Viraj 2026-12-16)
+    L_LT: float = 5104.0                    # distance between cross frames (largest bay); LLT = this, x1.2 if llt_12 (Viraj 2026-12-17)
+    llt_12: int = 0                         # 1 = LLT = 1.2 x L_LT (IRC:24 cl. 509.3.2 destabilising load); 0 = bare bay, yg carries the load height
     mcr_gross: int = 0                      # 0 = Mcr on the effective section (default, Viraj 2026-12-17); 1 = gross steel section
     yg_irc24: int = 1                       # 1 = IRC:24 Annex C sign (+ when the load acts towards the shear centre, default, Viraj 2026-12-17); 0 = IRC:SP:120 example sign
     ltb_load_top: int = 0                   # 0 = at the centroid (IRC:SP:120, Viraj 2026-12-17 default); 1 = wet concrete on the top flange (IRC:24 Annex C)
@@ -213,6 +214,11 @@ class CheckInputs:
                 setattr(c, f.name, int(round(v)) if f.type in ("int", int) else v)
         return c
 
+    @property
+    def L_LT_eff(self) -> float:
+        """Effective length for LTB, construction stage: the restraint spacing, x1.2 when llt_12 (IRC:24 cl. 509.3.2)."""
+        return self.L_LT * (1.2 if self.llt_12 else 1.0)
+
     def validate(self) -> list[str]:
         e = []
         for f in fields(self):
@@ -241,6 +247,8 @@ class CheckInputs:
                 e.append("Temperature difference stresses must be 1 (calculate) or 0 (by hand).")
             if self.mcr_gross not in (0, 1):
                 e.append("Mcr section must be 0 (effective) or 1 (gross).")
+            if self.llt_12 not in (0, 1):
+                e.append("LLT x 1.2 must be 1 (yes) or 0 (no).")
             if self.yg_irc24 not in (0, 1):
                 e.append("yg sign must be 1 (IRC:24) or 0 (IRC:SP:120 example).")
             if self.ltb_load_top not in (0, 1):
@@ -262,7 +270,8 @@ GROUPS: list[tuple[str, list[tuple]]] = [
     ("Web panels and lateral restraint", [
         ("stiffener_spacing", "Intermediate stiffener spacing c (0 = none)", "mm", 1, 0),
         ("shear_revised_web", "Shear area on the revised web (1 = yes, 0 = full web)", "", 1, 0),
-        ("L_LT", "Effective length for LTB, construction stage", "mm", 1, 0),
+        ("L_LT", "Distance between cross frames (lateral restraints), construction stage", "mm", 1, 0),
+        ("llt_12", "LLT = 1.2 x that distance (1) or the distance itself (0)", "", 1, 0),
         ("ltb_load_top", "LTB load on the top flange (1) or at the centroid (0)", "", 1, 0),
         ("yg_irc24", "yg sign, load at the centroid: IRC:24 (1) or IRC:SP:120 example (0)", "", 1, 0),
         ("mcr_gross", "Section for Mcr: effective (0) or gross steel (1)", "", 1, 0),

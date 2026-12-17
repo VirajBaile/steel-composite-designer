@@ -8,6 +8,7 @@ from scd.project.model import Project
 
 def _mid(p):
     p.checks.ltb_load_top = 1                 # values below were taken with the load on the top flange
+    p.checks.L_LT, p.checks.llt_12 = 5104.0, 1   # and LLT = 1.2 x 5 104
     loc = next(l for l in p.forces.locations if l.name == "Mid span")
     return build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks)
 
@@ -55,3 +56,18 @@ def test_yg_irc24_sign_is_default_for_load_at_centroid():
     p.checks.yg_irc24 = 0
     b = steel_bending(_indore(p))
     assert b["ltb"]["yg"] == pytest.approx(-412, abs=2) and b["Md_LT"] / 1e6 == pytest.approx(8751, rel=0.002)
+
+
+def test_llt_is_bare_bay_by_default_with_optional_1_2():
+    """Viraj 2026-12-17: yg already carries the load height, so LLT = cross-frame bay by default; x1.2 is an option."""
+    p = Project.default()
+    assert p.checks.L_LT == pytest.approx(5104) and p.checks.llt_12 == 0
+    _indore(p)
+    loc = next(l for l in p.forces.locations if l.name == "Mid span")
+    mk = lambda: build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks)
+    p.checks.L_LT = 5000
+    b = steel_bending(mk())
+    assert b["Md_LT"] / 1e6 == pytest.approx(8579, rel=0.003)
+    p.checks.llt_12 = 1                                   # 1.2 x 5 000 = 6 000
+    b = steel_bending(mk())
+    assert b["Md_LT"] / 1e6 == pytest.approx(7527, rel=0.002)

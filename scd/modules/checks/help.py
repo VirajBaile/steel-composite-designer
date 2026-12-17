@@ -18,8 +18,10 @@ HELP: dict[str, str] = {
                          "cl. 5 (via EN 1994-2 cl. 6.2.2.3) all take the whole web for shear and shear buckling; the effective (revised) web of cl. 603.1.3(4) / "
                          "EN 1993-1-5 cl. 4 is for direct (bending) stresses only. 1 = revised web, as the Excel design note; with "
                          "the Amendment 1 web this gives a stockier web and so a higher, unconservative Vd.",
-    "L_LT": "Unbraced length of the compression flange during construction (bare steel). IRC:24 cl. 509.3.2: the distance "
-            "between effective lateral restraints (cross frames); 1.2 × that distance for a destabilising load. 'Use the layout values' sets 1.2 × the largest cross-frame bay.",
+    "L_LT": "Distance between the cross frames that restrain the compression flange during construction (bare steel), "
+            "IRC:24 cl. 509.3.1. 'Use the layout values' sets the largest cross-frame bay.",
+    "llt_12": "IRC:24 cl. 509.3.2 takes LLT = 1.2 × the restraint spacing for a destabilising load. 0 = the spacing itself (default): "
+              "the load height is already in Mcr through yg (IRC:24 Annex C), so the 1.2 would count it twice. 1 = 1.2 × the spacing.",
     "yg_irc24": "Sign of yg when the wet concrete load is at the centroid. 1 = IRC:24 Annex C, cl. C1.2: yg is positive when the "
                 "load acts towards the shear centre (a centroid above the shear centre is destabilising), the default. 0 = the "
                 "IRC:SP:120 worked example, yg = yt − t1/2 − α d', which is negative for a larger bottom flange and so raises Mcr.",
