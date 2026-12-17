@@ -32,8 +32,9 @@ def test_profile_shapes_follow_fig16b():
 def test_profile_points_match_virajs_table():
     from scd.modules.checks.sls import profile_points
     pts = profile_points(220, 84)
-    assert pts["heating"] == pytest.approx([(0, 15.168), (132, 4.0), (532, 0.0)])
-    assert pts["reverse"] == pytest.approx([(0, -4.1456), (132, 0.0), (220, 0.0), (620, -8.0)])
+    flat = lambda ps: [v for p in ps for v in p]
+    assert flat(pts["heating"]) == pytest.approx(flat([(0, 15.168), (132, 4.0), (532, 0.0)]))
+    assert flat(pts["reverse"]) == pytest.approx(flat([(0, -4.1456), (132, 0.0), (220, 0.0), (620, -8.0)]))
 
 
 def _ctx():

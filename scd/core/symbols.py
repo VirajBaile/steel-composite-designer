@@ -105,7 +105,7 @@ BY_MODULE: dict[str, dict[str, str]] = {
             "e": "Eccentricity of slab centroid from the neutral axis", "fb": "Bending stress, worst rare combination",
             "τb": "Shear stress in the web", "σc": "Compressive stress in the deck slab",
             "δsteel": "Deflection, steel girder dead load", "δwet": "Deflection, wet concrete", "δsidl": "Deflection, SIDL",
-            "δwc": "Deflection, wearing coat", "δll": "Deflection, live load incl. impact", "δtotal": "Total deflection",
+            "δwc": "Deflection, wearing coat", "δll": "Deflection, live load incl. impact", "δtotal": "Total deflection", "δpc": "Precamber (permanent-load deflection)", "δres": "Residual deflection after precamber",
             "δLL": "Deflection under live load and impact", "Precamber": "Precamber for the permanent loads",
             "L": "Span (effective)"},
 }

@@ -484,9 +484,10 @@ def _deflection_table(ctx: Ctx) -> list[CalcRecord] | None:
     lim = L / 600
     if tot > lim and i.precamber:
         recs.append(CalcRecord(key="defl_total", title="Total deflection and precamber", clause=cite("deflection"),
-                               formula="δ ≤ L/600, or precamber = δ steel + δ wet concrete + δ SIDL + δ wearing coat",
-                               values={"δ total": (tot, "mm"), "L/600": (lim, "mm"), "Precamber": (perm, "mm"),
-                                       "Residual = δ total − precamber": (tot - perm, "mm")},
+                               result_sym="δtotal", limit_sym="L/600",
+                               formula="δtotal ≤ L/600; else precamber δpc = δsteel + δwet + δsidl + δwc; residual δres = δtotal − δpc",
+                               values={"δtotal": (tot, "mm"), "L/600": (lim, "mm"), "δpc": (perm, "mm"),
+                                       "δres": (tot - perm, "mm")},
                                result=tot, unit="mm", limit=lim, verdict=Verdict.WARN,
                                note=f"Provide a precamber of {perm:.0f} mm at {loc.name}; the residual {tot - perm:.0f} mm "
                                     "is the live load deflection checked above.",
