@@ -124,10 +124,15 @@ def load(path: Path) -> Project:
             for k, z in enumerate(layout.zones):
                 if z.section not in sections:
                     z.section = names[-1] if 0 < k < len(layout.zones) - 1 else names[0]
+        design = _from_schema1(d) if schema == 1 else _design(d.get("design") or {})
+        grades = {g.grade for g in sections.values()}
+        if len(grades) == 1 and design.steel_grade not in grades:   # saved before v0.19.1: Materials grade never reached the sections
+            for g in sections.values():
+                g.grade = design.steel_grade
         return Project(
             info=ProjectInfo(**{k: str(v) for k, v in _known(ProjectInfo, d.get("info") or {}).items()}),
             sections=sections,
-            design=_from_schema1(d) if schema == 1 else _design(d.get("design") or {}),
+            design=design,
             girder=girder,
             forces=forces,
             checks=CheckInputs.from_dict(d.get("checks")),

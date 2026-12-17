@@ -143,3 +143,28 @@ def test_layout_round_trips_and_old_files_get_the_drawing_layout(tmp_path):
     (tmp_path / "b.sbd").write_text(json.dumps(d))
     r = load(tmp_path / "b.sbd")
     assert [z.section for z in r.layout.zones] == ["Support", "Centre", "Support"]
+
+
+def test_file_saved_before_grade_sync_takes_design_grade(tmp_path):
+    """Viraj's Indore.sbd (2026-12-17): Materials E450, sections still E350 (saved before v0.19.1)."""
+    from scd.project import io
+    from scd.project.model import Project
+    p = Project.default()
+    p.design.steel_grade = "E450"                     # sections stay E350, as an older file
+    f = tmp_path / "old.sbd"
+    io.save(p, f)
+    q = io.load(f)
+    assert {g.grade for g in q.sections.values()} == {"E450"}
+
+
+def test_sections_with_their_own_mixed_grades_are_kept(tmp_path):
+    from scd.project import io
+    from scd.project.model import Project
+    p = Project.default()
+    p.design.steel_grade = "E450"
+    names = list(p.sections)
+    p.sections[names[0]].grade = "E410"                # deliberately mixed: user's own choice
+    f = tmp_path / "mixed.sbd"
+    io.save(p, f)
+    q = io.load(f)
+    assert q.sections[names[0]].grade == "E410" and q.sections[names[1]].grade == "E350"
