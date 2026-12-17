@@ -13,7 +13,7 @@ LOCKED = {"uls_flexure", "uls_shear"}
 
 
 MODULES = (
-    _m("uls_flexure", "ULS Flexure", "plastic_moment", "bending_steel", "ltb_strength", version="1.1.0", status=ModuleStatus.FINAL),
+    _m("uls_flexure", "ULS Flexure", "plastic_moment", "bending_steel", "ltb_strength", version="1.2.0", status=ModuleStatus.FINAL),
     _m("uls_shear", "ULS Shear", "vertical_shear", "shear_steel", version="1.0.0", status=ModuleStatus.FINAL),
     _m("sls", "SLS Stresses and Deflection", "sls_stress", "deflection"),
     _m("fatigue", "Fatigue", "fatigue_strength", "fatigue_assess"),

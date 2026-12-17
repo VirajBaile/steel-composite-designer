@@ -1,6 +1,6 @@
 {
  "uls_flexure|End span|flex_construction": {
-  "limit": 12979.950388071042,
+  "limit": 12433.897525696724,
   "result": 11507.400000000001,
   "verdict": "OK"
  },
@@ -21,12 +21,12 @@
  },
  "uls_flexure|End span|ltb_mcr": {
   "limit": null,
-  "result": 88140.6961239247,
+  "result": 65692.61794183032,
   "verdict": "INFO"
  },
  "uls_flexure|End span|ltb_md": {
   "limit": null,
-  "result": 12979.950388071042,
+  "result": 12433.897525696724,
   "verdict": "INFO"
  },
  "uls_flexure|End span|plastic_mp": {
@@ -45,7 +45,7 @@
   "verdict": "INFO"
  },
  "uls_flexure|Mid span|flex_construction": {
-  "limit": 14816.173245925806,
+  "limit": 12769.40007208601,
   "result": 16841.25,
   "verdict": "NOT OK"
  },
@@ -66,12 +66,12 @@
  },
  "uls_flexure|Mid span|ltb_mcr": {
   "limit": null,
-  "result": 107217.78011538422,
+  "result": 75077.92663510048,
   "verdict": "INFO"
  },
  "uls_flexure|Mid span|ltb_md": {
   "limit": null,
-  "result": 14816.173245925806,
+  "result": 12769.40007208601,
   "verdict": "INFO"
  },
  "uls_flexure|Mid span|plastic_mp": {

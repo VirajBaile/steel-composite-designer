@@ -180,4 +180,4 @@ def test_ltb_load_at_centroid_by_default():
     p.checks.ltb_load_top = 0
     ctx0 = build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
     sb0 = uls.steel_bending(ctx0)
-    assert sb0["ltb"]["yg"] == pytest.approx(q["yg"]) and sb0["Mcr"] > sb["Mcr"]
+    assert sb0["ltb"]["yg"] == pytest.approx(-q["yg"]) and sb0["Mcr"] > sb["Mcr"]   # IRC:24 sign (yg_irc24 = 1)

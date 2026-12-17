@@ -183,6 +183,8 @@ def steel_bending(ctx: Ctx) -> dict:
                              gm.web_t, steel_props(gm).ytop_girder if getattr(i, "mcr_gross", 0) else sp.ytop_girder)
     if getattr(i, "ltb_load_top", 0):                 # wet concrete on the top flange: load point to shear centre
         p["yg_centroid"], p["yg"] = p["yg"], p["alpha"] * p["dprime"] + gm.t_top / 2
+    elif getattr(i, "yg_irc24", 1):                   # IRC:24 Annex C: + when the load acts towards the shear centre
+        p["yg"] = -p["yg"]                            # (the IRC:SP:120 example formula yt − t1/2 − α d' has the opposite sign)
     Mcr = F.mcr_general(ctx.Es, ctx.G, p["Iy"], p["Iw"], p["It"], i.L_LT, i.K_LT, i.Kw_LT, i.c1, i.c2, i.c3,
                         p["yg"], p["yj"])
     lt = F.ltb_strength(beta, Zp, fy, Mcr, g.flange_type == "welded", i.gamma_m0)
@@ -359,7 +361,9 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                            "IRC:24 cl. 509.3.1: LLT = distance between cross frames restraining the compression flange.\n"
                            + ("IRC:24 Annex C: yg to the load point (wet concrete on the top flange), yj for mono-symmetry.\n"
                             if getattr(i, "ltb_load_top", 0) else
-                            "IRC:SP:120 ex. 7.2: wet concrete load at the centroid (yg from the centroid), yj for mono-symmetry.\n")
+                            ("IRC:SP:120 ex. 7.2: wet concrete load at the centroid; IRC:24 Annex C: yg + when the load acts towards the shear centre.\n"
+                             if getattr(i, "yg_irc24", 1) else
+                             "IRC:SP:120 ex. 7.2: wet concrete load at the centroid, yg = yt − t1/2 − α d' (example sign).\n"))
                            + ("IRC:24 Annex C: Iy, Iw, It of the gross steel section (input: Mcr on the gross section)."
                               if getattr(i, "mcr_gross", 0) else
                               "IRC:22 Amd 1 cl. 603.1.1: Iy, Iw, It of the effective section (slender top flange cut back)."))))

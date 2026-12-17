@@ -20,6 +20,9 @@ HELP: dict[str, str] = {
                          "the Amendment 1 web this gives a stockier web and so a higher, unconservative Vd.",
     "L_LT": "Unbraced length of the compression flange during construction (bare steel). IRC:24 cl. 509.3.2: the distance "
             "between effective lateral restraints (cross frames); 1.2 × that distance for a destabilising load. 'Use the layout values' sets 1.2 × the largest cross-frame bay.",
+    "yg_irc24": "Sign of yg when the wet concrete load is at the centroid. 1 = IRC:24 Annex C, cl. C1.2: yg is positive when the "
+                "load acts towards the shear centre (a centroid above the shear centre is destabilising), the default. 0 = the "
+                "IRC:SP:120 worked example, yg = yt − t1/2 − α d', which is negative for a larger bottom flange and so raises Mcr.",
     "mcr_gross": "Section used for the elastic critical moment Mcr (IRC:24 Annex C, cl. C1.2): 0 = the effective steel section, "
                  "with a slender top flange cut back to 13.6 ε tf (IRC:22 Amendment 1 cl. 603.1.1), the default; 1 = the gross "
                  "steel section (full plates), as IS 800 Annex E and EN 1993-1-1 take Mcr. Slenderness then acts only through βb.",
