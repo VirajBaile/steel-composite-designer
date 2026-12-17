@@ -65,6 +65,12 @@ async function confirmDiscard() {
   return modal({title: 'Discard unsaved changes?', text: 'This project has changes that are not saved.', ok: 'Discard', danger: true});
 }
 const CMD = {
+  fPermFromCases() {
+    const l = FD().locations[fLocIdx()]; if (!l) return;
+    const add = (a, b, name) => ({name, ...Object.fromEntries(FC.map((c) => [c, (l.cases[a][c] || 0) + (l.cases[b][c] || 0)]))});
+    l.perm_steel = add('steel', 'wet', 'Steel girder + wet concrete'); l.perm_long = add('sidl', 'wc', 'SIDL + wearing coat');
+    page(); pushForces(); toast('Permanent loads filled: steel + wet concrete, SIDL + wearing coat.');
+  },
   theme() { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem('scd-theme', d ? 'dark' : 'light'); renderChrome(); if (document.getElementById('v3d')) mount3d(true); },
   async new() { if (!(await confirmDiscard())) return; await api('new', {}); await refresh(); go('dd:geometry', 'dd'); toast('New project started from the PP83-PP84 defaults.'); },
   async open(path) {
@@ -605,10 +611,33 @@ function compInputs(mk) {
   const groups = titles.map((t) => S.meta.check_groups.find((g) => g.title === t)).filter(Boolean);
   const cards = groups.map((g) => `<div class="cgrp"><h3>${esc(g.title)}</h3>${g.fields.map((fl) => ckField(fl, d)).join('')}</div>`).join('');
   const sk = COMP_SKETCH[mk] ? `<div class="compsk" id="compSketch">${compSketch(mk)}</div>` : '';
+  const extra = mk === 'sls' ? slsLocInputs() : '';
   return `<details class="card comp" open><summary><b>What you can change</b> <span class="mut">the sketch follows as you type</span></summary>
     <div id="ckBanner">${(S.errors.checks || []).length ? banner(S.errors.checks) : ''}</div>
-    <div class="compgrid${sk ? '' : ' nosk'}">${sk}<div class="compfields">${cards}</div></div></details>`;
+    <div class="compgrid${sk ? '' : ' nosk'}">${sk}<div class="compfields">${extra}${cards}</div></div></details>`;
 }
+/* SLS page: this location's temperature stresses by hand and deflections, edited here as on the Forces page (v0.19) */
+function slsLocInputs() {
+  const f = FD(), l = f.locations.find((x) => x.name === S.chkLoc) || f.locations[f.locations.length - 1];
+  if (!l) return '';
+  const df = l.defl || {}, tr = l.temp_rise || {}, tf = l.temp_fall || {};
+  const inp = (a, k, v) => `<input class="num" inputmode="decimal" data-sx="${a}.${k}" data-sl="${esc(l.name)}" value="${fNum(v || 0)}" placeholder="0">`;
+  const byHand = CK().temp_method === 0;
+  return `<div class="cgrp"><h3>Temperature stresses by hand · ${esc(l.name)}</h3>
+      <div class="mut" style="margin-bottom:4px">${byHand ? 'Used now (Temperature difference = by hand).' : 'Used only when Temperature difference below is set to "by hand"; now they are calculated.'} Compression +, MPa.</div>
+      <table class="tbl ftbl tmp"><thead><tr><th class="nm">Level</th><th>Rise</th><th>Fall</th></tr></thead><tbody>${TLEVELS.map(([k, nm]) => `<tr><td class="nm">${esc(nm)}</td><td>${inp('temp_rise', k, tr[k])}</td><td>${inp('temp_fall', k, tf[k])}</td></tr>`).join('')}</tbody></table></div>
+    <div class="cgrp"><h3>Deflections from the analysis · ${esc(l.name)}</h3>
+      <div class="mut" style="margin-bottom:4px">Per load case, mm (downwards). Also on the Forces page with the load cases.</div>
+      <table class="tbl ftbl tmp"><tbody>${LCASES.map(([k, nm]) => `<tr><td class="nm">${esc(nm)}</td><td>${inp('defl', k, df[k])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+let tSls = null;
+document.addEventListener('input', (e) => {
+  const el = e.target; if (!el.dataset || !el.dataset.sx) return;
+  const v = fParseCell(el.value); el.classList.toggle('bad', v === null); if (v === null) return;
+  const [a, k] = el.dataset.sx.split('.'), l = FD().locations.find((x) => x.name === el.dataset.sl); if (!l) return;
+  (l[a] = l[a] || {})[k] = v;
+  clearTimeout(tSls); tSls = setTimeout(async () => { const r = await api('set_forces', {forces: FD()}); if (r.errors.length) return toast(esc(r.errors[0]), 'bad'); await refresh(true); markStale(); }, 350);
+});
 /* current input values (from the form when present, else the stored project) */
 function cv(name) {
   const el = document.querySelector(`[data-ck="${name}"]`);
@@ -965,6 +994,13 @@ function critGroups(by, locs) {
 /* Design-note flow (Viraj's Excel sheet 6A, v0.17): the construction stage on the bare steel girder first, then the
    service stage on the composite section, each a numbered heading with its clauses on the right. */
 const STAGES = {
+  sls: [
+    ['Stresses due to differential shrinkage', 'IRC:22-2015 cl. 604.3; IRC:SP:120 Appendix IV', 'The slab shrinks against the steel girder; the restrained force is released on the long-term composite section.', ['sls_shrinkage']],
+    ['Stresses due to differential temperature', 'IRC:6-2017 cl. 215.3, Fig. 16b; IRC:22-2015 cl. 604.5', 'Positive (rise) and reverse (fall) temperature differences across the composite section, calculated or typed by hand.', ['sls_temp_heating', 'sls_temp_reverse', 'sls_temp_hand', 'sls_extra']],
+    ['Stresses by load case', 'IRC:22-2015 cl. 604.3', 'Each load acts on the section that exists when it is applied: steel girder and wet concrete on the steel section, SIDL and wearing coat on the long-term section, live load on the short-term section.', ['sls_stage', 'sls_none']],
+    ['Rare combinations and stress checks', 'IRC:22-2015 cl. 604.3.1; IRC:6-2017 Table B.4', 'Live load leading and thermal leading combinations; each level takes the worst.', ['sls_combos', 'sls_girder_top', 'sls_girder_bot', 'sls_shear', 'sls_combined', 'sls_concrete']],
+    ['Frequent and quasi-permanent combinations', 'IRC:22-2015 cl. 604.3.1; IRC:112-2020 cl. 12.2.1', '', ['sls_freq_girder_top', 'sls_freq_girder_bot', 'sls_quasi']],
+    ['Check for deflection', 'IRC:22-2015 cl. 604.3.2', 'Deflections of each load case from the analysis (Forces page); live load within span/800, total within span/600 or offset by precamber.', ['defl_stages', 'defl_ll', 'defl_total']]],
   uls_flexure: [
     ['Construction stage: bare steel girder', 'IRC:24-2010 cl. 509.2, 509.3; IRC:22-2015 cl. 603.3.3.1',
       'The steel girder alone carries its self weight, the wet concrete and the construction load. The compression flange is held only at the cross frames, so lateral torsional buckling governs.',
@@ -1022,7 +1058,13 @@ function critHtml(num, g, allLocs) {
       <table class="tbl code"><thead><tr><th>Case</th><th>Position of plastic neutral axis</th><th>Value of x<sub>u</sub></th><th>Moment capacity M<sub>p</sub></th><th>At ${esc(sl)}</th><th>Applies at</th></tr></thead><tbody>`
       + rec.table.slice(1).map((r) => `<tr class="${applies[r[0]] ? 'app' : ''}"><td>${r[0]}</td><td>${esc(r[1])} (Fig. I.${r[0]})<br><i>${cond[r[0]]}</i></td><td>${XU[r[0]]}</td><td>${MP[r[0]]}</td><td>${esc(r[3])}<br><b>${esc(r[4])}</b></td><td>${esc((applies[r[0]] || ['-']).join(', '))}</td></tr>`).join('') + '</tbody></table>';
   }
-  const fig = rec.sketch && rec.sketch.type === 'pna' ? `<div class="figc">${pnaSvg(rec.sketch)}<div class="mut">Fig. I.${rec.sketch.case}: stress distribution at ${esc(sl)} (IRC:22-2015 Annex I)</div></div>` : '';
+  if (!t1 && rec.table && rec.table.length > 1) {      /* any other table of a record (v0.19: SLS stresses by load case, combinations, deflections) */
+    const num = (c) => /^-?[\d,]+(\.\d+)?$/.test(String(c).trim());
+    t1 = `<div class="tscroll"><table class="tbl xtab"><thead><tr>${rec.table[0].map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`
+      + rec.table.slice(1).map((r) => `<tr>${r.map((c, j) => `<td class="${j && num(c) ? 'r' : ''}">${j === 0 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  }
+  const fig0 = rec.sketch && rec.sketch.type === 'temp' ? `<div class="figc">${tempSvg(rec.sketch)}<div class="mut">${esc(rec.sketch.caption || '')}</div></div>` : '';
+  const fig = fig0 || (rec.sketch && rec.sketch.type === 'pna' ? `<div class="figc">${pnaSvg(rec.sketch)}<div class="mut">Fig. I.${rec.sketch.case}: stress distribution at ${esc(sl)} (IRC:22-2015 Annex I)</div></div>` : '');
   const trows = [], seen = new Set(), symOf = {};
   const add = (sym, un, r) => { if (sym && !seen.has(sym)) { seen.add(sym); trows.push([sym, un]); symOf[sym] = (r.symh && r.symh[sym]) || esc(sym); } };
   locs.forEach((l) => { g[l].values.forEach(([k, , un]) => add(k, un, g[l])); (g[l].steps || []).forEach((st) => { if (st.sym && st.value != null) add(st.sym, st.unit, g[l]); }); });
@@ -1131,6 +1173,27 @@ document.addEventListener('mouseover', () => {
   if (a && a.tagName === 'IFRAME' && a.classList.contains('cw-pdf')) { const h = $('#clwin .cw-h'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }
 });
 
+/* temperature difference profile, IRC:6 Fig. 16b, drawn like Viraj's sheet (v0.19) */
+function tempSvg(sk) {
+  const W = 360, H = 230, top = 16, zc = Math.min(sk.D, Math.max(...sk.pts.map((p) => p[0]).filter((z) => z < sk.D)) + 120);
+  const Y = (z) => z <= zc ? top + (z / zc) * 170 : top + 170 + ((z - zc) / Math.max(sk.D - zc, 1)) * 30;
+  const tmax = Math.max(...sk.pts.map((p) => Math.abs(p[1])), 1), ax = sk.case === 'heating' ? 120 : 240, k = 105 / tmax;
+  const X = (T) => ax + T * k;
+  const pts = sk.pts.concat(sk.case === 'heating' ? [[sk.D, 0]] : []);
+  const poly = pts.map(([z, T]) => `${X(T).toFixed(1)},${Y(z).toFixed(1)}`).join(' ');
+  const fill = `${ax},${Y(0)} ${poly} ${ax},${Y(pts[pts.length - 1][0])}`;
+  const lab = sk.pts.filter(([z, T], i) => i === 0 || Math.abs(T) > 1e-9 || z === sk.h1).map(([z, T]) => `<text x="${X(T) + (T >= 0 ? 4 : -4)}" y="${Y(z) + 4}" text-anchor="${T >= 0 ? 'start' : 'end'}" font-size="10">${T.toFixed(T % 1 ? 2 : 0)} °C</text>`).join('');
+  const dim = (z1, z2, x, t) => `<line x1="${x}" y1="${Y(z1)}" x2="${x}" y2="${Y(z2)}" stroke="#0a84ff" marker-start="url(#ta)" marker-end="url(#ta)"/><text x="${x - 4}" y="${(Y(z1) + Y(z2)) / 2 + 3}" text-anchor="end" font-size="10" fill="#0a84ff">${t}</text>`;
+  const h2a = sk.case === 'heating' ? sk.h1 : sk.h, h2b = h2a + 400;
+  return `<svg viewBox="0 0 ${W} ${H}" class="tsk" width="${W}" height="${H}"><defs><marker id="ta" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L6,3L0,6z" fill="#0a84ff"/></marker></defs>
+    <rect x="${ax - 46}" y="${Y(0)}" width="92" height="${Y(sk.h) - Y(0)}" fill="#d8d3c8" stroke="#888"/>
+    <line x1="${ax}" y1="${Y(sk.h)}" x2="${ax}" y2="${Y(sk.D)}" stroke="#555" stroke-width="3"/>
+    <line x1="${ax - 20}" y1="${Y(sk.D)}" x2="${ax + 20}" y2="${Y(sk.D)}" stroke="#555" stroke-width="3"/>
+    <polygon points="${fill}" fill="${sk.case === 'heating' ? 'rgba(255,90,40,.22)' : 'rgba(10,132,255,.2)'}" stroke="none"/>
+    <polyline points="${poly}" fill="none" stroke="${sk.case === 'heating' ? '#d0461a' : '#0058b0'}" stroke-width="2"/>
+    ${lab}${dim(0, sk.h1, ax - 52, 'h₁')}${dim(h2a, h2b, ax - 52, 'h₂')}${dim(0, sk.h, 30, 'h')}
+    ${zc < sk.D ? `<text x="${ax + 6}" y="${Y(zc) + 14}" font-size="9" fill="#888">≈ (depth not to scale below)</text>` : ''}</svg>`;
+}
 /* ---------------- 3 · design forces ---------------- */
 const FC = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'];
 const FUNIT = {N: 'kN', Vy: 'kN', Vz: 'kN', Mx: 'kNm', My: 'kNm', Mz: 'kNm'};
@@ -1215,14 +1278,36 @@ function fEditor(i) {
         <div class="field" style="margin:0"><label>Location type <span class="mut">decides which checks run here</span></label><div class="inp"><select data-floc="kind">${[['', 'From the name (' + LOC_ROLE[locRole(l)] + ')'], ['end', 'End / support'], ['mid', 'Mid span'], ['splice', 'Splice'], ['other', 'Other']].map(([k, t]) => `<option value="${k}"${k === (l.kind || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
         <label class="tog"><input type="checkbox" data-floc="flip_my"${l.flip_my ? ' checked' : ''}><span></span>Flip sign of My <span class="mut">(my software gives sagging as negative)</span></label>
         <span class="grow"></span><button class="tbtn" data-cmd="fTemplate">${icon('excel', 16)} Excel template</button><button class="tbtn" data-cmd="fImport">${icon('import', 16)} Import from Excel</button><button class="tbtn" data-go="forces">${icon('axes', 16)} Sign convention</button></div></div>
-      <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · needed for the SLS stresses (IRC:22 cl. 604.3) and Semi-Compact ULS: splits My between the steel, long-term and short-term sections</span></h2>${perm}</div>
+      <div class="card"><h2>${icon('props', 18)} Load cases <span class="hint">unfactored, from your analysis · the SLS stresses are M/Z of each case on its own section, and the rare combinations are built from them · δ = deflection of each case, for the deflection check and precamber</span></h2>${fCasesHtml(l)}
+        <div class="frow" style="margin-top:8px"><span class="mut">Paste the five rows straight from your software. Steel DL and wet concrete act on the steel section, SIDL and wearing coat on the long-term section, live load on the short-term section.</span><span class="grow"></span><button class="tbtn" data-cmd="fPermFromCases">Fill the permanent loads below from these</button></div></div>
+      <div class="card"><h2>${icon('props', 18)} Permanent loads by stage <span class="hint">unfactored · used by Semi-Compact ULS and the "rare combination rows" SLS option: splits My between the steel, long-term and short-term sections</span></h2>${perm}</div>
+      <div class="card"><h2>${icon('classify', 18)} Temperature stresses by hand <span class="hint">used when Check inputs → Temperature difference = by hand · compression +</span></h2>${fTempHtml(l)}</div>
       <div class="card"><h2>${icon('forces', 18)} Load combinations <span class="hint">paste straight from Excel or your software's table: click the first cell, Ctrl+V</span></h2>
         <table class="tbl ftbl"><thead>${hdr}</thead>${blocks}</table></div>`;
 }
 
+const LCASES = [['steel', 'Steel girder dead load'], ['wet', 'Wet concrete (deck slab)'], ['sidl', 'SIDL (crash barrier, railing)'], ['wc', 'Wearing coat'], ['ll', 'Live load incl. impact']];
+const TLEVELS = [['deck_top', 'Top of deck slab'], ['deck_bot', 'Bottom of deck slab'], ['girder_top', 'Top of steel girder'], ['girder_bot', 'Bottom of steel girder']];
+/* load cases (v0.19, Viraj): unfactored, with the deflection of each case from the analysis */
+function fCasesHtml(l) {
+  const cs = l.cases || {}, df = l.defl || {};
+  const hdr = `<tr><th class="nm">Load case</th>${FC.map((c) => `<th>${c} <span class="u">${FUNIT[c]}</span></th>`).join('')}<th>δ <span class="u">mm</span></th></tr>`;
+  const rows = LCASES.map(([k, nm], i) => {
+    const r = cs[k] || {name: nm};
+    return `<tr data-row="case_${k}.0"><td class="nm"><input value="${esc(nm)}" readonly></td>${FC.map((c) => `<td><input class="num" inputmode="decimal" data-fc="case_${k}.0.${c}" data-ci="${i}" value="${fNum(r[c] || 0)}" placeholder="0"></td>`).join('')}
+      <td><input class="num" inputmode="decimal" data-fx="defl.${k}" value="${fNum(df[k] || 0)}" placeholder="0"></td></tr>`;
+  }).join('');
+  return `<table class="tbl ftbl"><thead>${hdr}</thead><tbody>${rows}</tbody></table>`;
+}
+function fTempHtml(l) {
+  const tr = l.temp_rise || {}, tf = l.temp_fall || {};
+  return `<table class="tbl ftbl tmp"><thead><tr><th class="nm">Level</th><th>Rise <span class="u">MPa</span></th><th>Fall <span class="u">MPa</span></th></tr></thead><tbody>`
+    + TLEVELS.map(([k, nm]) => `<tr><td class="nm"><input value="${esc(nm)}" readonly></td><td><input class="num" inputmode="decimal" data-fx="temp_rise.${k}" value="${fNum(tr[k] || 0)}" placeholder="0"></td><td><input class="num" inputmode="decimal" data-fx="temp_fall.${k}" value="${fNum(tf[k] || 0)}" placeholder="0"></td></tr>`).join('')
+    + '</tbody></table>';
+}
 function fSet(path, val) {
   const f = FD(), l = f.locations[fLocIdx()], [t, i, c] = path.split('.');
-  const row = t.startsWith('perm_') ? l[t] : l.combos[t][+i];
+  const row = t.startsWith('case_') ? l.cases[t.slice(5)] : t.startsWith('perm_') ? l[t] : l.combos[t][+i];
   if (c === 'name') row.name = val; else row[c] = val;
 }
 function fParseCell(s) {
@@ -1241,7 +1326,8 @@ function fPaste(e, el) {
   let skipped = 0, added = 0;
   grid.forEach((cells, k) => {
     let row;
-    if (t.startsWith('perm_')) { if (k > 0) return; row = l[t]; }
+    if (t.startsWith('case_')) { const lk = LCASES[LCASES.findIndex(([x]) => x === t.slice(5)) + k]; if (!lk) return; row = l.cases[lk[0]]; }
+    else if (t.startsWith('perm_')) { if (k > 0) return; row = l[t]; }
     else {
       const rows = l.combos[t], idx = +i0 + k;
       while (rows.length <= idx) { rows.push({name: `Comb ${rows.length + 1}`, N: 0, Vy: 0, Vz: 0, Mx: 0, My: 0, Mz: 0}); added++; }
@@ -1249,7 +1335,7 @@ function fPaste(e, el) {
     }
     cells.forEach((cell, m) => {
       const col = cols[j0 + m]; if (!col) return;
-      if (col === 'name') { if (!(t.startsWith('perm_'))) row.name = cell.trim(); return; }
+      if (col === 'name') { if (!(t.startsWith('perm_') || t.startsWith('case_'))) row.name = cell.trim(); return; }
       const v = fParseCell(cell); if (v === null) skipped++; else row[col] = v;
     });
   });
@@ -1270,6 +1356,11 @@ async function pushForces(now) {
 }
 function bindForces() {
   const c = $('#content');
+  c.querySelectorAll('[data-fx]').forEach((el) => el.addEventListener('input', () => {
+    const v = fParseCell(el.value); el.classList.toggle('bad', v === null); if (v === null) return;
+    const [a, k] = el.dataset.fx.split('.'), l = FD().locations[fLocIdx()];
+    (l[a] = l[a] || {})[k] = v; pushForces();
+  }));
   c.querySelectorAll('[data-fc]').forEach((el) => {
     el.addEventListener('paste', (e) => fPaste(e, el));
     el.addEventListener('input', () => {

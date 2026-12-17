@@ -36,6 +36,20 @@ class ForceRow:
     Mz: float = 0.0
 
 
+# Unfactored load cases per location (Viraj 2026-12-17): the SLS stresses are M/Z of each case on its own section
+# (steel girder + wet concrete on the steel section, SIDL + wearing coat on the long-term section, live load on the
+# short-term section), as Excel sheet 7A; the rare combinations are then built in the app.
+LOAD_CASES = (("steel", "Steel girder dead load"), ("wet", "Wet concrete (deck slab)"),
+              ("sidl", "SIDL (crash barrier, railing)"), ("wc", "Wearing coat"), ("ll", "Live load incl. impact"))
+# Temperature difference stresses typed by hand (compression +, MPa), as the table of Excel sheet 7A.
+TEMP_LEVELS = (("deck_top", "Top of deck slab"), ("deck_bot", "Bottom of deck slab"),
+               ("girder_top", "Top of steel girder"), ("girder_bot", "Bottom of steel girder"))
+
+
+def _cases():
+    return {k: ForceRow(n) for k, n in LOAD_CASES}
+
+
 LOCATION_KINDS = {"": "From the name", "end": "End / support", "mid": "Mid span", "splice": "Splice", "other": "Other"}
 
 
@@ -48,6 +62,22 @@ class Location:
     combos: dict[str, list[ForceRow]] = field(default_factory=lambda: {t: [] for t in COMBO_TYPES})
     perm_steel: ForceRow = field(default_factory=lambda: ForceRow("Steel girder + wet concrete"))
     perm_long: ForceRow = field(default_factory=lambda: ForceRow("SIDL + wearing coat"))
+    cases: dict[str, ForceRow] = field(default_factory=_cases)
+    defl: dict[str, float] = field(default_factory=lambda: {k: 0.0 for k, _ in LOAD_CASES})   # mm, from the analysis
+    temp_rise: dict[str, float] = field(default_factory=lambda: {k: 0.0 for k, _ in TEMP_LEVELS})
+    temp_fall: dict[str, float] = field(default_factory=lambda: {k: 0.0 for k, _ in TEMP_LEVELS})
+
+    @property
+    def has_cases(self) -> bool:
+        return any(getattr(r, c) for r in self.cases.values() for c in COMPONENTS)
+
+    @property
+    def has_defl(self) -> bool:
+        return any(self.defl.values())
+
+    @property
+    def has_temp_hand(self) -> bool:
+        return any(self.temp_rise.values()) or any(self.temp_fall.values())
 
     @property
     def role(self) -> str:
@@ -93,6 +123,16 @@ class Forces:
                     for c in COMPONENTS:
                         if not math.isfinite(getattr(r, c)):
                             errs.append(f"{loc.name}, {t} {r.name}: {c} is not a number.")
+            for r in loc.cases.values():
+                for c in COMPONENTS:
+                    if not math.isfinite(getattr(r, c)):
+                        errs.append(f"{loc.name}, load case {r.name}: {c} is not a number.")
+            for attr, what in (("defl", "deflection"), ("temp_rise", "temperature rise stress"), ("temp_fall", "temperature fall stress")):
+                for k, v in getattr(loc, attr).items():
+                    if not math.isfinite(v):
+                        errs.append(f"{loc.name}: {what} {k} is not a number.")
+            if any(v < 0 for v in loc.defl.values()):
+                errs.append(f"{loc.name}: enter deflections as positive values (downwards).")
         for t, fs in self.factors.items():
             if len(fs) != 2 or any((not math.isfinite(x)) or x < 0 for x in fs):
                 errs.append(f"Load factors for {t} must be two numbers of 0 or more.")
@@ -155,6 +195,13 @@ def forces_from_dict(d: dict) -> Forces:
             loc.perm_steel = _row(ld["perm_steel"])
         if ld.get("perm_long"):
             loc.perm_long = _row(ld["perm_long"])
+        for k, r in (ld.get("cases") or {}).items():
+            if k in loc.cases:
+                loc.cases[k] = _row(r)
+        for attr in ("defl", "temp_rise", "temp_fall"):
+            for k, v in (ld.get(attr) or {}).items():
+                if k in getattr(loc, attr):
+                    getattr(loc, attr)[k] = float(v or 0)
         locs.append(loc)
     factors = {k: list(v) for k, v in DEFAULT_FACTORS.items()}
     for k, v in (d.get("factors") or {}).items():

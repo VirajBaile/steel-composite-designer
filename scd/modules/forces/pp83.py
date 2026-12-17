@@ -5,6 +5,7 @@ with the forces of the bridge being designed.
 
 End span uses the Excel END column, Mid span the MID column (kN, kNm).
 Permanent rows: steel stage = DL (steel only) + green concrete (GC); long-term stage = SIDL + WC.
+Load cases (v0.19): the same columns unfactored, live load = LL-A+B; deflections from sheet 7A.
 """
 from scd.modules.forces.model import ForceRow, Forces, Location, COMBO_TYPES
 
@@ -23,6 +24,11 @@ FATIGUE_SPL1 = [(0.0, 232.0), (0.0, -45.0)]
 FATIGUE_SPL2 = [(0.0, 172.0), (0.0, -86.9)]
 
 
+# Deflections from Midas (Excel sheet 7A rows 233-239, PP83-PP84 max), mm: steel, wet concrete, crash barrier, WC, LL.
+DEFL = {"End span": (0, 0, 0, 0, 0), "Splice I": (41, 65, 15, 10, 38), "Splice II": (69, 109, 23, 16, 61),
+        "Mid span": (73, 114, 25, 17, 63)}
+
+
 def _loc(name, section, d, fatigue=None):
     L = Location(name, section)
     L.combos = {t: [] for t in COMBO_TYPES}
@@ -36,6 +42,9 @@ def _loc(name, section, d, fatigue=None):
     perm = d["dl_steel"][0] + d["gc"][0] + d["sidl"][0] + d["wc"][0]
     permv = d["dl_steel"][1] + d["gc"][1] + d["sidl"][1] + d["wc"][1]
     L.combos["Rare"] = [ForceRow("DL + SIDL + LL", My=perm + d["ll"][0], Vz=permv + d["ll"][1])]
+    for k, src in (("steel", "dl_steel"), ("wet", "gc"), ("sidl", "sidl"), ("wc", "wc"), ("ll", "ll")):
+        L.cases[k] = ForceRow(L.cases[k].name, My=d[src][0], Vz=d[src][1])
+    L.defl = dict(zip(("steel", "wet", "sidl", "wc", "ll"), map(float, DEFL.get(name, (0,) * 5))))
     L.combos["Fatigue"] = [ForceRow(f"Fatigue {k}", My=m, Vz=v) for k, (m, v) in zip(("max", "min"), fatigue)]
     return L
 

@@ -12,12 +12,28 @@ def test_t1_interpolates_between_the_fig16b_rows():
     assert t1_reverse(200) == pytest.approx(4.4) and t1_reverse(300) == pytest.approx(6.8)
 
 
+def test_t1_also_interpolates_on_the_wearing_coat_as_virajs_sheet():
+    """Viraj's temperature sheet (2026-12-17): slab 0.22 m, wearing coat 84 mm -> +15.168 / -4.1456 °C."""
+    assert t1_heating(220, 84) == pytest.approx(15.168)
+    assert t1_reverse(220, 84) == pytest.approx(4.1456)
+    assert t1_heating(300, 100) == pytest.approx(16.0) and t1_reverse(200, 100) == pytest.approx(3.5)
+    assert t1_heating(220, 30) == pytest.approx(t1_heating(220, 50))          # held at the table rows outside
+
+
 def test_profile_shapes_follow_fig16b():
     h = 250.0
     heat, cool = temperature_profile(h, "heating"), temperature_profile(h, "reverse")
-    assert heat(0) == pytest.approx(19.25) and heat(0.6 * h) == pytest.approx(4.0) and heat(h + 400) == pytest.approx(0.0)
+    assert heat(0) == pytest.approx(19.25) and heat(0.6 * h) == pytest.approx(4.0)
+    assert heat(0.6 * h + 400) == pytest.approx(0.0) and heat(0.6 * h + 200) == pytest.approx(2.0)   # h2 below h1
     assert cool(0) == pytest.approx(-t1_reverse(h)) and cool(0.6 * h) == pytest.approx(0.0) and cool(h) == pytest.approx(0.0)
     assert cool(h + 400) == pytest.approx(-8.0) and cool(h + 2000) == pytest.approx(-8.0)
+
+
+def test_profile_points_match_virajs_table():
+    from scd.modules.checks.sls import profile_points
+    pts = profile_points(220, 84)
+    assert pts["heating"] == pytest.approx([(0, 15.168), (132, 4.0), (532, 0.0)])
+    assert pts["reverse"] == pytest.approx([(0, -4.1456), (132, 0.0), (220, 0.0), (620, -8.0)])
 
 
 def _ctx():
@@ -37,6 +53,7 @@ def test_released_stresses_are_self_equilibrated():
 def test_heating_compresses_the_deck_top():
     t = temperature_stresses(_ctx(), "heating")
     assert t["deck_top"] > 0                                       # compression positive
+    assert "deck_bot" in t
 
 
 def test_calculated_temperature_enters_the_sls_checks_by_default():

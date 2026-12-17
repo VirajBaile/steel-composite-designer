@@ -548,3 +548,12 @@ html.dark .cw-amd{color:#3a2a00}
 .field.c123f .inp.pk select.c123{width:100%;min-width:0;padding:5px 6px}
 .clwin.big.left{width:calc(100vw - 660px);min-width:440px}
 .cw-h:focus{outline:none}
+/* v0.19 SLS tables (Excel sheet 7A layout) */
+.tscroll{overflow-x:auto;margin:8px 0}
+table.xtab{font-size:12px;width:auto;min-width:60%}
+table.xtab th,table.xtab td{padding:4px 8px;white-space:nowrap}
+table.xtab td.r{text-align:right;font-variant-numeric:tabular-nums}
+svg.tsk{background:linear-gradient(#f7f8fb,#eceff4);border-radius:8px;max-width:100%;height:auto}
+html.dark svg.tsk text{fill:#222}
+.ftbl.tmp td input.num{width:80px}
+.ftbl.tmp td.nm{font-size:12px;white-space:nowrap}

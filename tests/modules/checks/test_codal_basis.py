@@ -29,6 +29,7 @@ def test_empty_and_hogging_records_also_cite_and_justify():
     loc = p.forces.locations[0]
     loc.combos["ULS"][0].My = -5000
     loc.combos["Rare"] = []
+    loc.cases = {k: type(x)(x.name) for k, x in loc.cases.items()}
     loc.combos["Fatigue"] = []
     r = run_checks(p)
     recs = [x for locs in r.results.values() for x in locs.get(loc.name, [])]

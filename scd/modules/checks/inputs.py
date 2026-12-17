@@ -26,6 +26,10 @@ class CheckInputs:
     conc_stress_factor: float = 0.48        # x fck
     shrinkage_strain: float = 0.0002
     creep_factor: float = 0.5
+    sls_source: int = 1                     # SLS stresses from: 1 = unfactored load cases of each location (M/Z per case), 0 = rare combination rows
+    g_sls_dl: float = 1.0                   # rare combination factors (IRC:6 Table B.4, IRC:SP:120 example): DL, SIDL, surfacing
+    g_sls_sidl: float = 1.0
+    g_sls_wc: float = 1.2
     temp_method: int = 1                    # temperature difference: 1 = calculate (IRC:6 Fig. 16b), 0 = typed stresses only
     psi_temp: float = 0.6                   # temperature with full live load (IRC:6 Table B.4 rare, as IRC:SP:120)
     psi_ll_temp: float = 0.75               # live load share when temperature leads
@@ -229,6 +233,8 @@ class CheckInputs:
                     e.append(f"{LABEL.get(n, n)} must be greater than 0.")
             if not (0 <= self.psi_temp <= 1 and 0 <= self.psi_ll_temp <= 1):
                 e.append("Temperature and live load combination factors must be between 0 and 1.")
+            if self.sls_source not in (0, 1):
+                e.append("SLS stresses from must be 1 (load cases) or 0 (rare combination rows).")
             if self.temp_method not in (0, 1):
                 e.append("Temperature difference stresses must be 1 (calculate) or 0 (by hand).")
             if self.ltb_load_top not in (0, 1):
@@ -259,14 +265,17 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("conc_stress_factor", "Concrete compressive stress limit (x fck)", "", 1, 2),
         ("shrinkage_strain", "Differential shrinkage strain", "", 1, 5),
         ("creep_factor", "Creep factor on shrinkage stress", "", 1, 2),
+        ("sls_source", "SLS stresses from", "", 1, 0),
+        ("g_sls_dl", "Rare factor on dead load (steel + wet concrete)", "", 1, 2),
+        ("g_sls_sidl", "Rare factor on SIDL", "", 1, 2), ("g_sls_wc", "Rare factor on wearing coat (surfacing)", "", 1, 2),
         ("temp_method", "Temperature difference stresses", "", 1, 0),
         ("psi_temp", "Temperature factor with full live load", "", 1, 2),
         ("psi_ll_temp", "Live load factor with full temperature", "", 1, 2),
-        ("extra_deck_top", "Added stress, top of deck (temperature by hand, other effects)", "MPa", 1, 2),
+        ("extra_deck_top", "Other added stress, top of deck (any effect not covered)", "MPa", 1, 2),
         ("extra_girder_top", "Added stress, top of girder", "MPa", 1, 2),
         ("extra_girder_bot", "Added stress, bottom of girder", "MPa", 1, 2),
-        ("defl_ll", "Live load deflection from analysis (0 = estimate)", "mm", 1, 1),
-        ("defl_total", "Total deflection from analysis (0 = estimate)", "mm", 1, 1),
+        ("defl_ll", "Live load deflection, all locations (0 = from the location's table or estimate)", "mm", 1, 1),
+        ("defl_total", "Total deflection, all locations (0 = from the location's table or estimate)", "mm", 1, 1),
         ("precamber", "Precamber provided for permanent loads (1 = yes)", "", 1, 0)]),
     ("Fatigue", [
         ("n_cycles", "Number of stress cycles NSC", "", 1, 0),

@@ -6,7 +6,7 @@ from pathlib import Path
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
-from .model import COMBO_TYPES, COMPONENTS, UNITS, ForceRow, Forces, Location
+from .model import LOAD_CASES, COMBO_TYPES, COMPONENTS, UNITS, ForceRow, Forces, Location
 
 HEAD = ["Comb type", "No. of case", "N", "VY", "VZ", "MXX", "MYY", "MZZ"]
 FILL = PatternFill("solid", fgColor="E8F1FD")
@@ -75,6 +75,20 @@ def write_workbook(f: Forces, path: Path) -> None:
             for j in range(1, 9):
                 ws.cell(r, j).border = BOX
             r += 1
+        r += 1
+        ws.cell(r, 1, "Load cases (unfactored)").font = Font(bold=True)
+        ws.cell(r, 9, "Deflection mm").font = Font(bold=True)
+        r += 1
+        for k, nm in LOAD_CASES:
+            row = loc.cases[k]
+            ws.cell(r, 1, k).font = Font(bold=True)
+            ws.cell(r, 2, nm)
+            for j, c in enumerate(COMPONENTS, 3):
+                ws.cell(r, j, getattr(row, c)).fill = INPUT
+            ws.cell(r, 9, loc.defl.get(k, 0.0)).fill = INPUT
+            for j in range(1, 10):
+                ws.cell(r, j).border = BOX
+            r += 1
         ws.column_dimensions["A"].width = 16
         ws.column_dimensions["B"].width = 26
         for col in "CDEFGH":
@@ -99,13 +113,21 @@ def read_workbook(path: Path) -> Forces:
         title = str(ws["A1"].value or ws.title)
         name = title[:-len(" location")] if title.endswith(" location") else ws.title
         loc = Location(name, str(ws["C2"].value or ""), str(ws["G2"].value or "No").strip().lower() in ("yes", "y", "true", "1"))
-        ctype, perm = None, False
+        ctype, perm, cases = None, False, False
         for r in range(6, ws.max_row + 1):
             a, b = ws.cell(r, 1).value, ws.cell(r, 2).value
             if isinstance(a, str) and a.startswith("Permanent loads"):
                 perm = True
                 continue
+            if isinstance(a, str) and a.startswith("Load cases"):
+                cases = True
+                continue
             vals = [ws.cell(r, j).value for j in range(3, 9)]
+            if cases:
+                if a in loc.cases:
+                    loc.cases[a] = ForceRow(loc.cases[a].name, *[_num(v) for v in vals])
+                    loc.defl[a] = _num(ws.cell(r, 9).value)
+                continue
             if perm:
                 if a in ("Steel stage", "Long term"):
                     row = ForceRow(str(b or a), *[_num(v) for v in vals])

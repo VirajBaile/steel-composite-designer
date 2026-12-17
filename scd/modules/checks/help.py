@@ -41,9 +41,17 @@ HELP: dict[str, str] = {
                         "Typical 0.0002, as the design note.",
     "creep_factor": "Reduction of shrinkage stresses for creep. 0.5 is the usual allowance (long-term modular ratio); "
                     "set 1.0 to ignore creep.",
-    "temp_method": "Calculate: the IRC:6 cl. 215.3 Fig. 16b temperature differences (heating and reverse, T1 "
-                   "interpolated for the slab depth) are worked out as in IRC:SP:120 sec. 5(A) and the worse case is "
-                   "added at each level (IRC:22-2015 cl. 604.5). By hand: only the stresses typed below are added.",
+    "sls_source": "Load cases: the unfactored load cases of each location (Forces page) give the stresses as M/Z on "
+                  "the section of each stage (steel, long term, short term), and the rare combinations are built here "
+                  "(LL leading and thermal leading). Rare rows: the older way, the total rare moment split with the "
+                  "permanent loads by stage.",
+    "g_sls_dl": "Rare combination factor on steel girder and wet concrete (IRC:6 Table B.4): 1.0.",
+    "g_sls_sidl": "Rare combination factor on SIDL (crash barrier, railing) (IRC:6 Table B.4): 1.0.",
+    "g_sls_wc": "Rare combination factor on surfacing (IRC:6 Table B.4, IRC:SP:120 SLS table): 1.2.",
+    "temp_method": "Calculate: the IRC:6 cl. 215.3 Fig. 16b temperature differences (rise and fall, T1 interpolated for "
+                   "the slab depth and the wearing coat thickness) are worked out as in IRC:SP:120 sec. 5(A) "
+                   "(IRC:22-2015 cl. 604.5). By hand: type the rise and fall stresses of each location on the SLS page "
+                   "(or the Forces page); they enter the same combinations.",
     "psi_temp": "Rare combination with live load leading: full live load + this factor x temperature difference "
                 "(IRC:6 Table B.4; IRC:SP:120 uses 0.6). Used when the temperature is calculated.",
     "psi_ll_temp": "Rare combination with temperature leading: full temperature difference + this factor x the "
