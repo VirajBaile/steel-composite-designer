@@ -230,6 +230,9 @@ class Session:
                 dd.span_eff = lay.girder_length(dd.bearing_to_end)      # Lo = full girder length (v0.13.6)
             if dd.bearing_to_ej != self.project.design.bearing_to_ej:
                 dd.span_total = sum(lay.spans) + 2 * dd.bearing_to_ej
+            if dd.steel_grade != self.project.design.steel_grade:   # the project grade drives every girder section
+                for g in self.project.sections.values():
+                    g.grade = dd.steel_grade
             self.project.design, self.project.girder = dd, girder
             self._changed()
         return {"errors": [], "derived": self._derived(), "deck": dataclasses.asdict(self.project.deck)}

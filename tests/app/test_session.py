@@ -316,3 +316,12 @@ def test_effective_span_is_the_full_girder_length():
     lay["bracing_x"] = [2570 + 5000 * k for k in range(9)]
     assert s.set_layout(lay)["errors"] == []
     assert s.project.design.span_eff == 51000
+
+
+def test_design_data_steel_grade_reaches_every_section():
+    """Viraj 2026-12-17: changing E350 to E450 in Design Data left MdLT unchanged (sections kept their own grade)."""
+    s = Session()
+    d = _js(s.state())["project"]["design"]
+    d["steel_grade"] = "E450"
+    assert s.set_design(d, "inner")["errors"] == []
+    assert {g.grade for g in s.project.sections.values()} == {"E450"}
