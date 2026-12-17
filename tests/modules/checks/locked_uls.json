@@ -1,8 +1,8 @@
 {
  "uls_flexure|End span|flex_construction": {
-  "limit": 11329.012610980475,
+  "limit": 12979.950388071042,
   "result": 11507.400000000001,
-  "verdict": "NOT OK"
+  "verdict": "OK"
  },
  "uls_flexure|End span|flex_seismic": {
   "limit": 27849.806855274346,
@@ -21,12 +21,12 @@
  },
  "uls_flexure|End span|ltb_mcr": {
   "limit": null,
-  "result": 41316.36044646915,
+  "result": 88140.6961239247,
   "verdict": "INFO"
  },
  "uls_flexure|End span|ltb_md": {
   "limit": null,
-  "result": 11329.012610980475,
+  "result": 12979.950388071042,
   "verdict": "INFO"
  },
  "uls_flexure|End span|plastic_mp": {
@@ -45,7 +45,7 @@
   "verdict": "INFO"
  },
  "uls_flexure|Mid span|flex_construction": {
-  "limit": 11503.415942961614,
+  "limit": 14816.173245925806,
   "result": 16841.25,
   "verdict": "NOT OK"
  },
@@ -66,12 +66,12 @@
  },
  "uls_flexure|Mid span|ltb_mcr": {
   "limit": null,
-  "result": 43078.70749884743,
+  "result": 107217.78011538422,
   "verdict": "INFO"
  },
  "uls_flexure|Mid span|ltb_md": {
   "limit": null,
-  "result": 11503.415942961614,
+  "result": 14816.173245925806,
   "verdict": "INFO"
  },
  "uls_flexure|Mid span|plastic_mp": {

@@ -21,7 +21,8 @@ def _now():
 def test_locked_modules_are_final():
     st = {m.key: m for m in MODULES}
     for k in LOCKED:
-        assert st[k].status is ModuleStatus.FINAL and st[k].version == "1.0.0"
+        assert st[k].status is ModuleStatus.FINAL
+    assert st["uls_flexure"].version == "1.1.0" and st["uls_shear"].version == "1.0.0"   # 1.1.0: LTB load at centroid (Viraj 2026-12-17)
 
 
 def test_same_records():

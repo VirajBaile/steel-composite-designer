@@ -162,15 +162,17 @@ def test_mid_composite_mp_uses_fig4a_by_default():
     assert "Fig. 4a" in r.clause and r.result == pytest.approx(cs["Mp"] / 1e6)
 
 
-def test_ltb_load_on_top_flange_by_default():
-    """Viraj 2026-12-16: wet concrete acts on the top flange (IRC:24 Annex C, yg = load point to shear centre);
-    ltb_load_top = 0 keeps the IRC:SP:120 load at the centroid."""
+def test_ltb_load_at_centroid_by_default():
+    """Viraj 2026-12-17 (Indore, vetted): wet concrete at the centroid by default (IRC:SP:120, his Excel);
+    ltb_load_top = 1 puts it on the top flange (IRC:24 Annex C, yg = load point to shear centre)."""
     from scd.project.model import Project
     from scd.modules.checks.context import build_ctx
     from scd.modules.checks import formulas as F
     p = Project.default()
     loc = next(l for l in p.forces.locations if l.name == "Mid span")
     g = p.sections[loc.section]
+    assert p.checks.ltb_load_top == 0
+    p.checks.ltb_load_top = 1
     ctx = build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
     sb = uls.steel_bending(ctx)
     q = F.i_girder_ltb_props(g.top[0].b, g.t_top, g.bottom[0].b, g.t_bottom, g.web_d, g.web_t, ctx.steel.ytop_girder)

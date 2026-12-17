@@ -180,8 +180,8 @@ def steel_bending(ctx: Ctx) -> dict:
     gm = ctx.g if getattr(i, "mcr_gross", 0) else g       # Mcr on the gross or the effective (cut-back) section
     top, bot = gm.top[0], gm.bottom[0]
     p = F.i_girder_ltb_props(top.b, gm.t_top, bot.b, gm.t_bottom, gm.web_d,
-                             gm.web_t, steel_props(gm).ytop_girder if gm is ctx.g and g is not ctx.g else sp.ytop_girder)
-    if getattr(i, "ltb_load_top", 1):                 # wet concrete on the top flange: load point to shear centre
+                             gm.web_t, steel_props(gm).ytop_girder if getattr(i, "mcr_gross", 0) else sp.ytop_girder)
+    if getattr(i, "ltb_load_top", 0):                 # wet concrete on the top flange: load point to shear centre
         p["yg_centroid"], p["yg"] = p["yg"], p["alpha"] * p["dprime"] + gm.t_top / 2
     Mcr = F.mcr_general(ctx.Es, ctx.G, p["Iy"], p["Iw"], p["It"], i.L_LT, i.K_LT, i.Kw_LT, i.c1, i.c2, i.c3,
                         p["yg"], p["yj"])
@@ -357,7 +357,9 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                      basis=("IRC:24 Annex C, cl. C1.2: general Mcr of a mono-symmetric I-section.\n"
                            "IRC:24 Table C.1: c1, c2, c3 for the loading and K (default UDL, K = 1.0).\n"
                            "IRC:24 cl. 509.3.1: LLT = distance between cross frames restraining the compression flange.\n"
-                           "IRC:24 Annex C: yg to the load point (wet concrete on the top flange), yj for mono-symmetry.\n"
+                           + ("IRC:24 Annex C: yg to the load point (wet concrete on the top flange), yj for mono-symmetry.\n"
+                            if getattr(i, "ltb_load_top", 0) else
+                            "IRC:SP:120 ex. 7.2: wet concrete load at the centroid (yg from the centroid), yj for mono-symmetry.\n")
                            + ("IRC:24 Annex C: Iy, Iw, It of the gross steel section (input: Mcr on the gross section)."
                               if getattr(i, "mcr_gross", 0) else
                               "IRC:22 Amd 1 cl. 603.1.1: Iy, Iw, It of the effective section (slender top flange cut back)."))))

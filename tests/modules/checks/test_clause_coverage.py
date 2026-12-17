@@ -120,6 +120,7 @@ def test_slender_top_flange_width_deducted_amd1_603_1_1():
     p = Project.default()
     loc = next(l for l in p.forces.locations if l.name == "Mid span")
     g = p.sections[loc.section]
+    p.checks.ltb_load_top = 1                    # the device figure was taken with the load on the top flange
     mk = lambda: build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
     g.top = [Plate(900.0, 25.0)]
     ctx = mk()

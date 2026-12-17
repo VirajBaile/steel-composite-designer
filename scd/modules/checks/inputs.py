@@ -16,7 +16,7 @@ class CheckInputs:
     shear_revised_web: int = 0              # 0 = full web (IRC:24 509.4.1.1, SP:120 ex., EN 1993-1-5 cl. 5) default from 2026-12-16; 1 = revised web (design note)
     L_LT: float = 6124.8                    # LTB length, construction: 1.2 x largest cross-frame bay 5 104 (Viraj 2026-12-16)
     mcr_gross: int = 0                      # 0 = Mcr on the effective section (default, Viraj 2026-12-17); 1 = gross steel section
-    ltb_load_top: int = 1                   # 1 = wet concrete on the top flange (IRC:24 Annex C); 0 = at the centroid (IRC:SP:120)
+    ltb_load_top: int = 0                   # 0 = at the centroid (IRC:SP:120, Viraj 2026-12-17 default); 1 = wet concrete on the top flange (IRC:24 Annex C)
     K_LT: float = 1.0
     Kw_LT: float = 1.0
     c1: float = 1.132                       # IRC:24 Table C.1, simply supported + UDL, K = 1

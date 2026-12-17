@@ -7,6 +7,7 @@ from scd.project.model import Project
 
 
 def _mid(p):
+    p.checks.ltb_load_top = 1                 # values below were taken with the load on the top flange
     loc = next(l for l in p.forces.locations if l.name == "Mid span")
     return build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks)
 
