@@ -15,6 +15,7 @@ class CheckInputs:
     stiffener_spacing: float = 3000.0       # c, mm; 0 = stiffeners at supports only
     shear_revised_web: int = 0              # 0 = full web (IRC:24 509.4.1.1, SP:120 ex., EN 1993-1-5 cl. 5) default from 2026-12-16; 1 = revised web (design note)
     L_LT: float = 6124.8                    # LTB length, construction: 1.2 x largest cross-frame bay 5 104 (Viraj 2026-12-16)
+    mcr_gross: int = 0                      # 0 = Mcr on the effective section (default, Viraj 2026-12-17); 1 = gross steel section
     ltb_load_top: int = 1                   # 1 = wet concrete on the top flange (IRC:24 Annex C); 0 = at the centroid (IRC:SP:120)
     K_LT: float = 1.0
     Kw_LT: float = 1.0
@@ -237,6 +238,8 @@ class CheckInputs:
                 e.append("SLS stresses from must be 1 (load cases) or 0 (rare combination rows).")
             if self.temp_method not in (0, 1):
                 e.append("Temperature difference stresses must be 1 (calculate) or 0 (by hand).")
+            if self.mcr_gross not in (0, 1):
+                e.append("Mcr section must be 0 (effective) or 1 (gross).")
             if self.ltb_load_top not in (0, 1):
                 e.append("LTB load level must be 1 (top flange) or 0 (centroid).")
             if self.br_type not in (1, 2, 3):
@@ -258,6 +261,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("shear_revised_web", "Shear area on the revised web (1 = yes, 0 = full web)", "", 1, 0),
         ("L_LT", "Effective length for LTB, construction stage", "mm", 1, 0),
         ("ltb_load_top", "LTB load on the top flange (1) or at the centroid (0)", "", 1, 0),
+        ("mcr_gross", "Section for Mcr: effective (0) or gross steel (1)", "", 1, 0),
         ("K_LT", "Effective length factor K", "", 1, 2), ("Kw_LT", "Warping restraint factor Kw", "", 1, 2),
         ("c1", "c1 (IRC:24 Table C.1)", "", 1, 3), ("c2", "c2", "", 1, 3), ("c3", "c3", "", 1, 3)]),
     ("Serviceability", [
