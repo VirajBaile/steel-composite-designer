@@ -43,7 +43,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("nu", "Poisson's ratio", "", 1, 3, 0.5),
         ("steel_density", "Density", "kN/m³", 1, 2, 200),
         ("web_method", "Slender web", None, None, None, None),
-        ("web_stress", "Slender web stresses at ULS (Amendment 1)", None, None, None, None),
+        ("web_stress", "Slender web stresses (ULS)", None, None, None, None),
         ("web_r1", "Web class, stress ratio r1 (Table 2)", None, None, None, None),
     ]),
     ("Studs, rebar and welds", [
