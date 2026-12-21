@@ -177,13 +177,14 @@ function ribbon() {
     p = grp('Inputs', tb('go:chk:inputs', 'check', 'Check inputs', 'Partial factors, stiffeners, studs, fatigue and SLS inputs', S.page === 'chk:inputs'))
       + grp('Calculate', tb('run', 'run', st.results ? 'Run again' : 'Run', 'Run all modules (F5)') + tb('go:chk:summary', 'results', 'Summary', 'Utilisation of every check at every location', S.page === 'chk:summary'))
       + grp('Codes', tb('go:chk:basis', 'classify', 'Basis of design', 'Every method and assumption with its clause and justification', S.page === 'chk:basis'))
+      + grp('ULS', tb('go:chk:uls', MODULE_ICON.uls_shear || 'check', 'Shear, then flexure', 'Modules 4 and 5 together in the Excel order: Vd, then V against 0.6 Vd, then Md or Mdv', S.page === 'chk:uls'))
       + grp('Modules', cm.map((m) => tb('go:chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} ${m.name}`, m.codes.join('; '), S.page === 'chk:' + m.key)).join(''))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'results') {
     const res = st.results;
     p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
       + (res ? grp('Section', res.sections.map((r) => tb('res:' + r.label, 'section', r.label, 'Results for ' + r.label, S.resSec === r.label)).join('')) : '')
-      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
+      + grp('Section properties', tb('go:secprops', 'props', 'Original | Revised', 'Section properties, original and revised, live under 2 · Sections', false))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'report') {
     p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
@@ -213,13 +214,13 @@ function nav() {
     + `<div class="nrow sub" data-cmd="addLoc" style="color:var(--acc)">+ Add location</div></div>`;
   const ck = st.results && st.results.checks, vd = (mk) => {
     if (!ck || !ck.summary) return '<span class="pill grey">not run</span>';
-    const rows = ck.summary.filter((x) => x.module === mk);
+    const rows = ck.summary.filter((x) => (Array.isArray(mk) ? mk : [mk]).includes(x.module));
     if (!rows.length) return '<span class="pill grey">–</span>';
     const bad = rows.some((x) => x.verdict === 'NOT OK'), warn = rows.some((x) => x.verdict === 'WARNING');
     const mx = Math.max(...rows.map((x) => x.utilisation || 0));
     return `<span class="pill ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'NOT OK' : (mx ? mx.toFixed(2) : 'OK')}</span>`;
   };
-  h += `<div class="ptitle">4–15 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}`
+  h += `<div class="ptitle">4–15 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}${row('chk:uls', MODULE_ICON.uls_shear || 'check', '4 + 5 · ULS shear, then flexure', vd(['uls_shear', 'uls_flexure']))}`
     + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
   h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
   h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
@@ -249,6 +250,7 @@ function page() {
   else if (p === 'chk:inputs') h = pCheckInputs();
   else if (p === 'chk:summary') h = pCheckSummary();
   else if (p === 'chk:basis') h = pBasis();
+  else if (p === 'chk:uls') h = pUlsCombined();
   else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
@@ -501,14 +503,14 @@ const PROPS = [['A', 'Area', 'mm2'], ['I', 'Second moment of area I', 'mm4'], ['
 const LADDER = ['Plastic', 'Compact', 'Semi-Compact', 'Slender'];
 function pResults() {
   const res = S.st.results;
-  if (!res) return head('results', 'Results', 'Section properties and classification')
+  if (!res) return head('results', 'Results', 'Section classification and web revision')
     + `<div class="card empty">${SK.emptyArt()}<h2 style="justify-content:center">Nothing calculated yet</h2><p>Press <b>Run</b> to calculate every section with the current inputs.</p><button class="tbtn run" data-cmd="run">▶&nbsp; Run now</button></div>`;
   const r = res.sections.find((x) => x.label === S.resSec) || res.sections[0]; S.resSec = r.label;
   const stages = S.resView === 'revised' ? r.revised : r.original;
   const chips = `<div class="chips">${res.sections.map((x) => `<button class="chip${x.label === r.label ? ' on' : ''}" data-res="${esc(x.label)}">${esc(x.label)} <span class="cl">${x.class}</span></button>`).join('')}</div>`;
   const steel = (S.resView === 'revised' ? r.revised : r.original)[0].props;
   const recs = r.records.map(recHtml).join('');
-  return head('results', 'Results', 'Module 2 · Section properties and classification', chips)
+  return head('results', 'Results', 'Module 2 · Section classification and web revision. The original and revised section properties are under 2 · Sections › Section properties.', chips)
     + `<div class="grid2" style="grid-template-columns:1fr 1.25fr">
       <div class="card"><h2>${icon('section', 18)} ${esc(r.label)} section</h2><div class="sketch">${SK.girder(r.girder, {deck: r.deck, hole: S.resView === 'revised' ? r.hole : null, yna: steel.yna, width: 430, height: 430})}</div>
         <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
@@ -1121,6 +1123,39 @@ const STAGES = {
     ['Construction stage: bare steel girder', 'IRC:24-2010 cl. 509.4', '', ['shear_construction']],
     ['Service stage: composite section', 'IRC:22-2015 cl. 603.3.3.2', '', ['shear_uls', 'shear_seismic']]],
 };
+/* Modules 4 and 5 on one page in Viraj's Excel order (v0.22.0, 2026-12-21): the shear strength first, because whether
+   V exceeds 0.6 Vd decides Md or Mdv; then each stage checks shear and then the moment. Same records as the two
+   module pages, only regrouped. */
+STAGES.uls = [
+  ['Design shear strength of the web, V<sub>d</sub>', 'IRC:24-2010 cl. 509.4; IRC:22-2015 cl. 603.3.3.2',
+    'Shear is designed first: V<sub>d</sub> = V<sub>n</sub> / γ<sub>m0</sub>, the lesser of plastic shear and shear buckling. It decides below whether V &gt; 0.6 V<sub>d</sub>, and so whether the moment capacity is M<sub>d</sub> or the reduced M<sub>dv</sub>.',
+    ['shear_plastic', 'shear_buckling', 'shear_tension_field', 'shear_vd', 'shear_end_panel']],
+  ['Construction stage: bare steel girder, shear then flexure', 'IRC:24-2010 cl. 509.4, 509.2, 509.3; IRC:22-2015 cl. 603.3.3.1',
+    'The steel girder alone carries its self weight, the wet concrete and the construction load. Shear V ≤ V<sub>d</sub> first, then the moment against M<sub>d,LT</sub>, reduced to M<sub>dv</sub> where V &gt; 0.6 V<sub>d</sub> (IRC:24 cl. 509.2.1.2).',
+    ['shear_construction', 'steel_md', 'ltb_mcr', 'ltb_md', 'flex_construction']],
+  ['Service stage: composite section, shear then flexure', 'IRC:22-2015 cl. 603.3.3.2, 603.3.3.3, Annex I',
+    'The steel web carries all the shear; check V ≤ V<sub>d</sub>, then the plastic moment M<sub>p</sub> of Annex I, reduced to M<sub>dv</sub> where V &gt; 0.6 V<sub>d</sub>.',
+    ['shear_uls', 'shear_seismic', 'plastic_mp', 'hybrid_rh', 'shear_connection', 'flex_uls', 'flex_seismic']]];
+function pUlsCombined() {
+  const MK = ['uls_shear', 'uls_flexure'], title = '4 + 5 · ULS shear, then flexure';
+  const sub = 'Modules 4 and 5 together, in the order of your Excel sheet: V<sub>d</sub> first, then V against 0.6 V<sub>d</sub>, then M<sub>d</sub> or M<sub>dv</sub>. Same calculations as the two module pages.';
+  const ck = S.st.results && S.st.results.checks;
+  if (!ck) return chkEmpty(title, sub);
+  const by = {};
+  MK.forEach((mk) => Object.entries(ck.results[mk] || {}).forEach(([l, recs]) => { by[l] = (by[l] || []).concat(recs); }));
+  const locs = ck.locations.filter((l) => by[l]).concat(Object.keys(by).filter((l) => !ck.locations.includes(l)));
+  if (!locs.length) return chkEmpty(title, sub);
+  if (!S.chkLoc || !locs.includes(S.chkLoc)) S.chkLoc = locs[0];
+  const chips = `<div class="chips">${locs.map((l) => {
+    const xs = ck.summary.filter((y) => MK.includes(y.module) && y.location === l);
+    const bad = xs.some((x) => x.verdict === 'NOT OK'), mx = Math.max(0, ...xs.map((x) => x.utilisation || 0));
+    return `<button class="chip${l === S.chkLoc ? ' on' : ''}" data-chkloc="${esc(l)}">${esc(l)} ${xs.length ? `<span class="cl">${bad ? 'NOT OK' : mx.toFixed(2)}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+  const one = [S.chkLoc];
+  const body = stagedBody('uls', '4', critGroups(by, one), one) || '<div class="mut">No checks.</div>';
+  return head(MODULE_ICON.uls_shear || 'check', title, sub, chips)
+    + `<div class="card sp"><div class="locbar">Design of <b>${esc(S.chkLoc)}</b> <span class="mut">· the separate pages 4 · ULS Flexure and 5 · ULS Shear stay as they were</span></div>${body}</div>`;
+}
 function stagedBody(mk, num, groups, one) {
   const keyOf = (g) => { const r = Object.values(g)[0]; return r && r.key; };
   const st = STAGES[mk];
@@ -1562,7 +1597,7 @@ function inspector() {
   const st = S.st, der = Object.fromEntries(st.derived.map((r) => [r.key, r]));
   let h = '';
   if (S.page.startsWith('chk:') && !['chk:inputs', 'chk:summary', 'chk:basis'].includes(S.page)) {
-    h = designPanel(S.page.slice(4));
+    h = designPanel(S.page === 'chk:uls' ? 'uls_flexure' : S.page.slice(4));
   } else if (S.page.startsWith('chk:') && S.page !== 'chk:inputs') {
     const ck = st.results && st.results.checks;
     h = `<div class="ptitle">Governing checks</div><div class="insp">` + (ck ? ck.locations.map((l) => {
