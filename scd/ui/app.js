@@ -177,8 +177,7 @@ function ribbon() {
     p = grp('Inputs', tb('go:chk:inputs', 'check', 'Check inputs', 'Partial factors, stiffeners, studs, fatigue and SLS inputs', S.page === 'chk:inputs'))
       + grp('Calculate', tb('run', 'run', st.results ? 'Run again' : 'Run', 'Run all modules (F5)') + tb('go:chk:summary', 'results', 'Summary', 'Utilisation of every check at every location', S.page === 'chk:summary'))
       + grp('Codes', tb('go:chk:basis', 'classify', 'Basis of design', 'Every method and assumption with its clause and justification', S.page === 'chk:basis'))
-      + grp('ULS', tb('go:chk:uls', MODULE_ICON.uls_shear || 'check', 'Shear, then flexure', 'Modules 4 and 5 together in the Excel order: Vd, then V against 0.6 Vd, then Md or Mdv', S.page === 'chk:uls'))
-      + grp('Modules', cm.map((m) => tb('go:chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} ${m.name}`, m.codes.join('; '), S.page === 'chk:' + m.key)).join(''))
+      + grp('Modules', tb('go:chk:uls', MODULE_ICON.uls_shear || 'check', '4 + 5 ULS Design Check', 'Shear and flexure in the Excel order: Vd, then V against 0.6 Vd, then Md or Mdv', S.page === 'chk:uls') + cm.filter((m) => !ULS_MODS.includes(m.key)).map((m) => tb('go:chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} ${m.name}`, m.codes.join('; '), S.page === 'chk:' + m.key)).join(''))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'results') {
     const res = st.results;
@@ -220,8 +219,8 @@ function nav() {
     const mx = Math.max(...rows.map((x) => x.utilisation || 0));
     return `<span class="pill ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? 'NOT OK' : (mx ? mx.toFixed(2) : 'OK')}</span>`;
   };
-  h += `<div class="ptitle">4–15 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}${row('chk:uls', MODULE_ICON.uls_shear || 'check', '4 + 5 · ULS shear, then flexure', vd(['uls_shear', 'uls_flexure']))}`
-    + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
+  h += `<div class="ptitle">4–15 · Design checks</div><div class="nav">${row('chk:inputs', 'check', 'Check inputs')}${row('chk:summary', 'results', 'Summary', ck ? (ck.summary.some((x) => x.verdict === 'NOT OK') ? '<span class="dot bad"></span>' : '<span class="dot ok"></span>') : '')}${row('chk:basis', 'classify', 'Basis of design')}${row('chk:uls', MODULE_ICON.uls_shear || 'check', '4 + 5 · ULS Design Check', vd(['uls_shear', 'uls_flexure']))}`
+    + S.meta.modules.filter((m) => CHK_KEYS.includes(m.key) && !ULS_MODS.includes(m.key)).map((m) => row('chk:' + m.key, MODULE_ICON[m.key] || 'check', `${m.number} · ${esc(m.name)}`, vd(m.key))).join('') + '</div>';
   h += `<div class="ptitle">Output</div><div class="nav">${row('results', 'results', 'Results', res ? '<span class="pill ok">up to date</span>' : '<span class="pill grey">not run</span>')}${row('report', 'pdf', 'Report')}</div>`;
   h += `<div class="ptitle">Coming next</div><div class="nav">` + S.meta.modules.filter((m) => !m.ready).map((m) => `<div class="nrow disabled">${icon(MODULE_ICON[m.key] || 'lock', 18)}<span>${m.number} · ${esc(m.name)}</span></div>`).join('') + '</div>';
   $('#left').innerHTML = h;
@@ -250,7 +249,7 @@ function page() {
   else if (p === 'chk:inputs') h = pCheckInputs();
   else if (p === 'chk:summary') h = pCheckSummary();
   else if (p === 'chk:basis') h = pBasis();
-  else if (p === 'chk:uls') h = pUlsCombined();
+  else if (p === 'chk:uls' || ULS_MODS.some((k) => p === 'chk:' + k)) h = pUlsCombined();
   else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
@@ -1137,8 +1136,8 @@ STAGES.uls = [
     'The steel web carries all the shear; check V ≤ V<sub>d</sub>, then the plastic moment M<sub>p</sub> of Annex I, reduced to M<sub>dv</sub> where V &gt; 0.6 V<sub>d</sub>.',
     ['shear_uls', 'shear_seismic', 'plastic_mp', 'hybrid_rh', 'shear_connection', 'flex_uls', 'flex_seismic']]];
 function pUlsCombined() {
-  const MK = ['uls_shear', 'uls_flexure'], title = '4 + 5 · ULS shear, then flexure';
-  const sub = 'Modules 4 and 5 together, in the order of your Excel sheet: V<sub>d</sub> first, then V against 0.6 V<sub>d</sub>, then M<sub>d</sub> or M<sub>dv</sub>. Same calculations as the two module pages.';
+  const MK = ['uls_shear', 'uls_flexure'], title = '4 + 5 · ULS Design Check';
+  const sub = 'Shear and flexure together, in the order of your Excel sheet: V<sub>d</sub> first, then V against 0.6 V<sub>d</sub>, then M<sub>d</sub> or M<sub>dv</sub>.';
   const ck = S.st.results && S.st.results.checks;
   if (!ck) return chkEmpty(title, sub);
   const by = {};
@@ -1154,7 +1153,7 @@ function pUlsCombined() {
   const one = [S.chkLoc];
   const body = stagedBody('uls', '4', critGroups(by, one), one) || '<div class="mut">No checks.</div>';
   return head(MODULE_ICON.uls_shear || 'check', title, sub, chips)
-    + `<div class="card sp"><div class="locbar">Design of <b>${esc(S.chkLoc)}</b> <span class="mut">· the separate pages 4 · ULS Flexure and 5 · ULS Shear stay as they were</span></div>${body}</div>`;
+    + `<div class="card sp"><div class="locbar">Design of <b>${esc(S.chkLoc)}</b>${locs.length > 1 ? ' <span class="mut">· pick another location above</span>' : ''} <span class="mut">· this check runs at End and Mid (set the location type on the Forces page)</span></div>${body}</div>`;
 }
 function stagedBody(mk, num, groups, one) {
   const keyOf = (g) => { const r = Object.values(g)[0]; return r && r.key; };
@@ -1648,7 +1647,9 @@ function renderChrome() {
   $('#stMods').textContent = S.meta.modules.filter((m) => m.ready).map((m) => `${m.name} v${m.version} (${m.status})`).join(' · ');
   ribbon(); nav();
 }
+const ULS_MODS = ['uls_flexure', 'uls_shear'];   // one ULS Design Check page (Viraj 2026-12-21: "keep one single tab")
 function go(pageKey, tab) {
+  if (ULS_MODS.some((k) => pageKey === 'chk:' + k)) pageKey = 'chk:uls';
   S.page = pageKey;
   if (tab) S.tab = tab;
   else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') || pageKey === 'secprops' ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';

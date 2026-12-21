@@ -1,3 +1,3 @@
 """Steel Composite Designer."""
-__version__ = "0.22.0"
+__version__ = "0.22.1"
 APP_NAME = "Steel Composite Designer"
