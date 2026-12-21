@@ -253,7 +253,7 @@ function page() {
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
   const keep = S._shown === p ? c.scrollTop : 0;   // same page re-drawn (End/Mid, Revised/Original): stay where you are (v0.21.4)
-  c.innerHTML = `<div class="page">${h}</div>`;
+  c.innerHTML = `<div class="page${p === 'secprops' || p.startsWith('sec:') ? ' pwide' : ''}">${h}</div>`;   // v0.21.6: sheet-3 table needs the width
   c.scrollTop = keep; S._shown = p;
   $('#main').classList.toggle('noright', p === 'welcome' || p === 'secprops');
   $('#main').classList.remove('wide');
