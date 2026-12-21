@@ -32,7 +32,7 @@ REFS: dict[str, Ref] = {
     "connector_spacing": Ref("IRC:22-2015", "cl. 606.9", "Limiting spacing of shear connectors", "IRC:SP:120 C.6.9, p.32"),
     "classification": Ref("IRC:22-2015", "cl. 603.1.4, Fig. 5, Table 2", "Classification of cross-sections",
                           "IRC:SP:120 C.3.1.2-C.3.1.4, pp.16-18; worked example p.60"),
-    "slender_web": Ref("IRC:22-2015", "cl. 603.1.3(4), Fig. 4b", "Effective section of a slender web",
+    "slender_web": Ref("IRC:22-2015", "cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017)", "Effective section of a slender web",
                        "IRC:SP:120 C.3.1.3(4), p.18"),
     "eff_width": Ref("IRC:22-2015", "cl. 603.2.1", "Effective width of slab, simply supported girder",
                      "IRC:SP:120 C.3.2.1, p.18"),
@@ -55,7 +55,7 @@ REFS: dict[str, Ref] = {
     "scope_ss": Ref("IRC:22-2015", "cl. 600.1, 603.1, Annex I.3", "Continuous girders: hogging moments, cracking and redistribution",
                     "IRC:22-2015 pp.2, 11, 72"),
     # IRC:SP:120-2018 Explanatory handbook to IRC:22
-    "slender_web_amd1": Ref("IRC:22-2015", "cl. 603.1.3(4), Fig. 4b (Amendment No. 1, 2017)", "Effective width of a slender web", "Indian Highways Aug 2017, p.38"),
+    "slender_web_amd1": Ref("IRC:22-2015", "cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017)", "Effective width of a slender web", "Indian Highways Aug 2017, p.38"),
     "web_revision": Ref("IRC:SP:120-2018", "Annexure 2", "Calculation of effective width of web",
                         "IRC:SP:120 pp.93-95"),
     # IRC:24-2010 Steel road bridges

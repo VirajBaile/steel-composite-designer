@@ -183,7 +183,7 @@ function ribbon() {
     const res = st.results;
     p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
       + (res ? grp('Section', res.sections.map((r) => tb('res:' + r.label, 'section', r.label, 'Results for ' + r.label, S.resSec === r.label)).join('')) : '')
-      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
+      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'report') {
     p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
@@ -288,7 +288,7 @@ function fieldHtml(fl, d) {
   const v = d[fl.name];
   if (fl.factor == null) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
-      ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      ? [['amd1', 'IRC:22 Amendment No. 1 (2017), Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
       : fl.name === 'web_stress' ? [['yield', 'At yield'], ['actual', 'Actual stresses']]
       : fl.name === 'web_r1' ? [['axial', 'Axial force only (IRC:24 Note 5)'], ['bending', 'Average web bending stress']]
       : fl.name === 'construction' ? [['unpropped', 'Un-propped'], ['propped', 'Propped']]
@@ -413,7 +413,7 @@ function pSecProps() {
     };
     const rows = MODROWS.map(([k, lab, sym, un]) => `<tr${k === 'Ze' || k === 'Zp' ? ' class="hl"' : ''}><td>${lab}</td><td>${sym}</td>${cols.map(([c]) => `<td>${m[c][k] == null ? '<span class="mut">–</span>' : sci(m[c][k])}</td>`).join('')}<td>${diff(k)}</td><td class="u">${u(un)}</td></tr>`).join('');
     const why = [];
-    const wm = m.web_method === 'sp120' ? 'IRC:SP:120 Annex 2 (d − 126 ε t<sub>w</sub>, as in the Excel design notes)' : 'IRC:22 Amendment 1, Fig. 4b (d<sub>c,eff</sub> = 120 ε t<sub>w</sub> / …)';
+    const wm = m.web_method === 'sp120' ? 'IRC:SP:120 Annex 2 (d − 126 ε t<sub>w</sub>, as in the Excel design notes)' : 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017): d<sub>c,eff</sub> = 120 ε t<sub>w</sub> / [(1 + (f<sub>cw</sub> − f<sub>tw</sub>)/f<sub>yw</sub>)(1 + f<sub>tw</sub>/f<sub>cw</sub>)]';
     if (m.hole) why.push(`The web is ${esc(m.class)} at f<sub>y</sub> = ${f0(m.fy)} MPa, so ${f1(m.hole[1])} mm of web, starting ${f1(m.hole[0])} mm below the top of the web, is left out of the effective section (IRC:22-2015 cl. 603.1.3(4)). Method in use: <b>${wm}</b>${m.web_method === 'sp120' ? '' : m.web_ratio >= 0.9999 ? ', web at yield (f<sub>cw</sub> = f<sub>yw</sub>)' : `, actual stresses (f<sub>cw</sub>/f<sub>yw</sub> = ${Number(m.web_ratio).toFixed(3)} from the construction moment)`}; change it under <a href="#" data-go="dd:materials">Design data › Materials › Slender web</a>. The composite columns leave out the same strip.`);
     if (m.trim) why.push(`The top flange outstand ${f1(m.trim.outstand)} mm is over the Semi-Compact limit ${f1(m.trim.limit)} mm, so the flange is cut back to ${f0(m.trim.b_eff)} mm wide (IRC:22 Amendment 1, cl. 603.1.1).`);
     if (!why.length) why.push('The section is not Slender, so the effective steel section is the gross section.');
@@ -481,7 +481,7 @@ function pResults() {
   return head('results', 'Results', 'Module 2 · Section properties and classification', chips)
     + `<div class="grid2" style="grid-template-columns:1fr 1.25fr">
       <div class="card"><h2>${icon('section', 18)} ${esc(r.label)} section</h2><div class="sketch">${SK.girder(r.girder, {deck: r.deck, hole: S.resView === 'revised' ? r.hole : null, yna: steel.yna, width: 430, height: 430})}</div>
-        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
+        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
       <div><div class="card"><h2>${icon('classify', 18)} Classification</h2><div class="bigclass"><div><div class="mut">Section class for design</div><div class="cls">${r.class}</div></div>
           ${r.class !== r.class_original ? `<span class="pill info">as built: ${r.class_original}</span>` : ''}</div>
           <div class="ladder">${LADDER.map((l) => `<span class="${l === r.class ? 'on' : ''}">${l}</span>`).join('')}</div>
@@ -544,7 +544,7 @@ function webCard(r) {
     <tr><td>Total depth of section, composite</td><td><b>${f0(w.depth_steel + dc)}</b> <span class="u">mm</span></td></tr>
     <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
     <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
-  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">${amd ? 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, 2017)' : 'IRC:SP:120-2018 Annexure 2 (as the Excel design note)'}</span></h2>
+  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">${amd ? 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017)' : 'IRC:SP:120-2018 Annexure 2 (as the Excel design note)'}</span></h2>
     <p class="mut" style="margin:0 0 12px">${amd ? 'The web is Slender. Per IRC:22 Amendment No. 1 the compression part of the web keeps d<sub>c(eff)</sub>: 0.4 d<sub>c(eff)</sub> next to the compression flange and 0.6 d<sub>c(eff)</sub> next to the neutral axis of the effective section (found by iteration); the part in between is left out. Stresses from the gross section with the compression edge at yield. Switch to the SP:120 working under Design data.' : 'The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.'}</p>
     <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
 }

@@ -308,7 +308,7 @@ def _web_revision(r: SectionReport) -> list:
     tb.setStyle(TableStyle([("ALIGN", (1, 1), (1, -1), "LEFT")]))
     return [KeepTogether([
         Paragraph("Revised web width", H2), _ref(*WEB_REFS),
-        Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, 2017) the compression "
+        Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, July 2017) the compression "
                   "part of the web keeps dc(eff): 0.4 dc(eff) next to the compression flange and 0.6 dc(eff) next to the "
                    "neutral axis of the effective section (iterated); the web between them is ineffective. fcw and ftw are taken from the gross section with the "
                   "compression edge at yield.", BODY) if amd else

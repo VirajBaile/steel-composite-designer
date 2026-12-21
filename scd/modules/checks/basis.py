@@ -43,7 +43,7 @@ BASIS: list[Basis] = [
           "cl. 606.9 may be taken as Class 1 (cl. 603.1.3(1)); this needs the edge distance of cl. 606.9(3), which is "
           "checked in Module 8."),
     Basis("Section", "Slender web: remove the ineffective part, then treat the section as Semi-Compact",
-          "IRC:22-2015 cl. 603.1.3(4), Fig. 4b; IRC:SP:120 Annexure 2",
+          "IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017); IRC:SP:120 Annexure 2",
           "As IRC:SP:120 worked example 7.1: the excess web width over the Class 3 limit is removed starting at 0.4 of the "
           "compression depth. The revised section is used for bending and, by default, for the shear area too."),
     # ---------------------------------------------------------------- forces

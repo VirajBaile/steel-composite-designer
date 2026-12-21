@@ -243,7 +243,7 @@ def sls_web_ctx(ctx: Ctx) -> tuple[Ctx, CalcRecord | None]:
                      f"({a['iterations']} rounds). Web left out for SLS: {L:.1f} mm (ULS, web at yield: {uls:.1f} mm)."
                      if hole else f"Web left out for SLS: none, the actual stresses keep the whole web effective "
                                   f"(ULS, web at yield: {uls:.1f} mm)."),
-               basis="IRC:22-2015 Amendment 1, cl. 603.1.3(4), Fig. 4b: fcw, ftw are the actual compressive and tensile "
+               basis="IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017): fcw, ftw are the actual compressive and tensile "
                      "stresses at the web edges.\nInput 'Slender web for SLS' = actual (Viraj 2026-12-21); ULS keeps the web at yield.")
     rec.result_sym = "strip"
     return c2, rec

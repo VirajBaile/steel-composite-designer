@@ -83,7 +83,7 @@ def run_shear(ctx: Ctx) -> list[CalcRecord]:
                      basis=("IRC:22 cl. 603.3.3.2: Vd = Vn/γm0, Vn the smaller of plastic shear and shear buckling resistance.\n"
                            "IRC:24 cl. 509.4.1.1: Av = d tw for a welded I-section.\n"
                            "IRC:SP:120 ex. 7.2(B), EN 1993-1-5 cl. 5: d = full web depth (switch in Check inputs).\n"
-                           "IRC:22 cl. 603.1.3(4): the effective web applies to bending only.")))
+                           "IRC:22 cl. 603.1.3(4) (Amendment No. 1, July 2017): the effective web applies to bending only.")))
     recs.append(info("shear_buckling", "Shear buckling, simple post-critical method", ("vertical_shear", "shear_steel"),
                      "Kv = 5.35 + 4/(c/d)² for c/d ≥ 1, 4 + 5.35/(c/d)² for c/d < 1 (5.35 without transverse stiffeners); τcr,e = Kv π² E / [12(1 − μ²)(d/tw)²]; λw = √(fyw/(√3 τcr,e)); Vd = d tw τb / γm0",
                      {"c": (s["c"], "mm"), "Kv": (s["Kv"], ""), "τcr,e": (s["tau_cre"], "MPa"),
@@ -339,7 +339,7 @@ def run_flexure(ctx: Ctx) -> list[CalcRecord]:
                         f"{trim['b_eff']:.0f} mm of {trim['b']:.0f} mm, designed as Semi-Compact." if trim else ""),
                      basis=("IRC:22 cl. 603.3.3.1: the steel girder alone carries wet concrete and self weight before the deck hardens.\n"
                            "IRC:24 cl. 509.2.1.2: Md = βb Zp fy/γm0 ≤ 1.2 Ze fy/γm0.\n"
-                           "IRC:22 cl. 603.1.3(4): slender web revised, section treated as Semi-Compact.\n"
+                           "IRC:22 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017): slender web revised, section treated as Semi-Compact.\n"
                            "IS 2062 Table 2: fy the least of the plates, by thickness.")))
     r0 = recs[-1]
     r0.result_sym = "Md"

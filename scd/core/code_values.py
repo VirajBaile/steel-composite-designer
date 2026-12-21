@@ -46,7 +46,7 @@ PICKS: dict[str, dict] = {
     "mcr_gross": _p(f"{IRC24} Annex C", [(0.0, "Effective section (cut-back flange)"), (1.0, "Gross steel section")], strict=True),
     "ltb_load_top": _p(f"{IRC24} Annex C", [(0.0, "Centroid (IRC:SP:120)"), (1.0, "Top flange (destabilising)")], strict=True),
     "sls_source": _p("IRC:22-2015 cl. 604.3", [(1.0, "Load cases of each location (M/Z per case)"), (0.0, "Rare combination rows")], strict=True),
-    "sls_web": _p("IRC:22-2015 Amd. 1 cl. 603.1.3(4), Fig. 4b", [(0.0, "Same strip as ULS (web at yield)"), (1.0, "From the actual rare stresses (iterated)")], strict=True),
+    "sls_web": _p("IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017)", [(0.0, "Same strip as ULS (web at yield)"), (1.0, "From the actual rare stresses (iterated)")], strict=True),
     "g_sls_wc": _p("IRC:6 Table B.4 (rare), IRC:SP:120 SLS table", [(1.2, "1.20 (surfacing)"), (1.0, "1.00")]),
     "temp_method": _p("IRC:22-2015 cl. 604.5, IRC:6 cl. 215.3 Fig. 16b", [(1.0, "Calculate from IRC:6 Fig. 16b"), (0.0, "Enter the stresses by hand (per location)")], strict=True),
     "psi_temp": _p("IRC:6 Table B.4 (rare), IRC:SP:120", [(0.6, "0.60 (live load leading)"), (1.0, "1.00 (full + full)")]),

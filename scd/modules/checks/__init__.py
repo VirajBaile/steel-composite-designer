@@ -10,12 +10,15 @@ def _m(key, name, *refs, version="0.1.0", status=ModuleStatus.DRAFT):
 # Locked by Viraj on 2026-12-16 ("lock down ULS flexure and shear"): results are pinned by
 # tests/modules/checks/test_locked_uls.py. Change them only with his approval and a new version.
 LOCKED = {"uls_flexure", "uls_shear"}
+# Locked by Viraj on 2026-12-21 ("yeah lets lock it", slender web per IRC:22 Amendment No. 1, July 2017): SLS results
+# and the Section Properties of the default project are pinned by tests/modules/test_locked_sp_sls.py.
+LOCKED_SLS = {"sls"}
 
 
 MODULES = (
     _m("uls_flexure", "ULS Flexure", "plastic_moment", "bending_steel", "ltb_strength", version="1.3.0", status=ModuleStatus.FINAL),
     _m("uls_shear", "ULS Shear", "vertical_shear", "shear_steel", version="1.0.0", status=ModuleStatus.FINAL),
-    _m("sls", "SLS Stresses and Deflection", "sls_stress", "deflection"),
+    _m("sls", "SLS Stresses and Deflection", "sls_stress", "deflection", version="1.0.0", status=ModuleStatus.FINAL),
     _m("fatigue", "Fatigue", "fatigue_strength", "fatigue_assess"),
     _m("shear_studs", "Shear Connectors", "connector_static", "connector_uls", "transverse_shear"),
     _m("stiffeners", "Web Stiffeners", "int_stiffener", "bearing_stiffener"),
