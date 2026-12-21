@@ -311,7 +311,8 @@ def _web_revision(r: SectionReport) -> list:
         Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, July 2017) the compression "
                   "part of the web keeps dc(eff): 0.4 dc(eff) next to the compression flange and 0.6 dc(eff) next to the "
                    "neutral axis of the effective section (iterated); the web between them is ineffective. fcw and ftw are taken from the gross section with the "
-                  "compression edge at yield.", BODY) if amd else
+                  "compression edge at yield (default), or at the actual construction-stage stress when 'Slender web stresses (ULS)' "
+                  "is set to actual.", BODY) if amd else
         Paragraph("The web is Slender, so the section is revised to Semi-Compact (IRC:SP:120-2018 Annexure 2): the "
                   "effective web is limited to the Semi-Compact depth 126 e tw. The effective width is split as in "
                   "IRC:22-2015 Fig. 4b into 0.4 dc from the top of the web and 0.6 dc above the elastic neutral axis; "
