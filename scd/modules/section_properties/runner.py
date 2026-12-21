@@ -47,7 +47,9 @@ def _stages(g: IGirder, deck: Deck, m_short: float, m_long: float, hole) -> list
 
 
 def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long: float,
-                      method: str = "amd1", r1_mode: str = "axial") -> SectionReport:
+                      method: str = "amd1", r1_mode: str = "axial", fcw_ratio: float = 1.0) -> SectionReport:
+    """fcw_ratio: fcw/fyw of the Amendment 1 web (1.0 at yield, the default; below 1 with the "actual stresses" switch,
+    taken from the governing location of the section so Results and the PDF match the checks)."""
     original = _stages(g, deck, m_short, m_long, None)
     cls0, records = classify_section(g, composite=False, r1_mode=r1_mode)
     _, comp_recs = classify_section(g, composite=True, r1_mode=r1_mode)
@@ -57,14 +59,14 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
     records.append(tf_comp)
 
     ytop = original[0].props.ytop_girder
-    hole = effective_web_hole(g, ytop, method, r1_mode)
+    hole = effective_web_hole(g, ytop, method, r1_mode, fcw_ratio)
     cls = cls0
     if hole is not None:
         s, L = hole
         fy_w = fy_of(g.grade, g.web_t)
         eps = epsilon(fy_w)
         limit = 126 * eps * g.web_t
-        w = web_revision(g, ytop, method, r1_mode)
+        w = web_revision(g, ytop, method, r1_mode, fcw_ratio)
         if method == "sp120":
             dc = ytop - L - g.t_top
             records.append(CalcRecord(
@@ -98,4 +100,4 @@ def run_section_calcs(label: str, g: IGirder, deck: Deck, m_short: float, m_long
     revised = _stages(g, deck, m_short, m_long, hole) if hole else original
     return SectionReport(label=label, girder=g, deck=deck, cls_original=cls0, cls=cls,
                          hole=hole, original=original, revised=revised, records=records,
-                         web_rev=web_revision(g, ytop, method, r1_mode), class_table=classification_table(g, r1_mode))
+                         web_rev=web_revision(g, ytop, method, r1_mode, fcw_ratio), class_table=classification_table(g, r1_mode))

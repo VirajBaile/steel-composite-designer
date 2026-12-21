@@ -195,6 +195,26 @@ class Session:
         return {"class": cls.label, "depth": g.depth, "A": sp.A, "I": sp.I, "yna": sp.yna,
                 "mass": sp.A * 1e-6 * 7850}
 
+    def _web_loc(self, name: str, g):
+        """(location, fcw/fyw) that sets this section's effective web: a location using the section where ULS flexure
+        runs (not a splice), with the largest factored construction moment. At yield (default) the ratio is 1.0 at
+        every location. Used so the Section properties page, Results and the PDF show the strip the checks use."""
+        from scd.modules.checks.context import web_stress_ratio
+        from scd.modules.section_properties.stages import steel_props as _sp
+        p = self.project
+        locs = p.forces.locations
+        mine = [l for l in locs if l.section == name]
+        pool = [l for l in mine if l.role != "splice"] or mine
+        if not pool:
+            return (locs[0] if locs else None), 1.0
+        mode = getattr(p.design, "web_stress", "yield")
+        if mode != "actual" or g.validate():
+            return pool[0], 1.0
+        gross = _sp(g)
+        with_c = [l for l in pool if any(r.My for r in l.combos.get("Construction", []))] or pool
+        best = max(with_c, key=lambda l: web_stress_ratio(l, g, gross, mode))
+        return best, web_stress_ratio(best, g, gross, mode)
+
     def _moduli(self, name: str, g) -> dict:
         """Zp, Ze and the elastic properties of one section, gross and as the ULS checks use them (Viraj 2026-12-21:
         Excel and app Zp/Ze differ). Live: needs no Run."""
@@ -206,8 +226,7 @@ class Session:
         from scd.modules.section_properties.stages import steel_rects
         p = self.project
         try:
-            locs = p.forces.locations
-            loc = next((l for l in locs if l.section == name), locs[0] if locs else None)
+            loc = self._web_loc(name, g)[0]
             if loc is None:
                 return {}
             ctx = build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
@@ -385,7 +404,7 @@ class Session:
         if errs:
             return {"errors": errs}
         try:
-            reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method, p.design.web_r1) for k, g in p.sections.items()]
+            reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method, p.design.web_r1, self._web_loc(k, g)[1]) for k, g in p.sections.items()]
         except ValueError as e:
             return {"errors": [str(e)]}
         self.last_run = {"errors": [], "sections": [self._report(r) for r in reps], "checks": self._checks()}
@@ -500,7 +519,7 @@ class Session:
         if r["errors"]:
             return {"ok": False, "error": r["errors"][0]}
         p = self.project
-        reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method, p.design.web_r1) for k, g in p.sections.items()]
+        reps = [run_section_calcs(k, g, p.deck, p.m_short, p.m_long, p.design.web_method, p.design.web_r1, self._web_loc(k, g)[1]) for k, g in p.sections.items()]
         target = Path(path)
         if target.suffix.lower() != ".pdf":
             target = target.with_suffix(".pdf")

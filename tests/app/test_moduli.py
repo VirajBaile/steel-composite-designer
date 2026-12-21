@@ -66,3 +66,21 @@ def test_web_stress_switch_yield_default_and_actual_option():
     p.checks.sls_web = 1
     c2, rec = sls_web_ctx(build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks))
     assert rec is not None and rec.key == "sls_web_actual" and "fcw" in rec.values
+
+
+def test_actual_stress_switch_page_results_and_checks_agree():
+    """Device QA v0.21.1: with 'actual stresses' the Section properties page, Results/PDF and the ULS check at the
+    governing (non-splice) location must use the same web strip."""
+    from scd.modules.checks.context import build_ctx
+    s = _indore()
+    p = s.project
+    p.design.web_stress = "actual"
+    for loc in p.forces.locations:                       # lower the construction moments so fcw < fyw
+        for r in loc.combos.get("Construction", []):
+            r.My *= 0.45
+    m = s.state()["moduli"]["Mid"]
+    rep = next(x for x in s.run()["sections"] if x["label"] == "Mid")
+    mid = next(l for l in p.forces.locations if l.name == m["location"])
+    c = build_ctx(mid, p.forces, p.sections["Mid"], p.deck, p.design, p.checks)
+    assert mid.role != "splice" and c.web_ratio < 1
+    assert m["hole"][1] == pytest.approx(c.hole[1]) and rep["hole"][1] == pytest.approx(c.hole[1])

@@ -288,7 +288,7 @@ function fieldHtml(fl, d) {
   const v = d[fl.name];
   if (fl.factor == null) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
-      ? [['amd1', 'IRC:22 Amendment No. 1 (2017), Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      ? [['amd1', 'IRC:22 Amd. 1 (2017)'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
       : fl.name === 'web_stress' ? [['yield', 'At yield'], ['actual', 'Actual stresses']]
       : fl.name === 'web_r1' ? [['axial', 'Axial force only (IRC:24 Note 5)'], ['bending', 'Average web bending stress']]
       : fl.name === 'construction' ? [['unpropped', 'Un-propped'], ['propped', 'Propped']]
