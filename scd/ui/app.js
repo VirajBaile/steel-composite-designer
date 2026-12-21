@@ -1597,7 +1597,7 @@ function inspector() {
   const st = S.st, der = Object.fromEntries(st.derived.map((r) => [r.key, r]));
   let h = '';
   if (S.page.startsWith('chk:') && !['chk:inputs', 'chk:summary', 'chk:basis'].includes(S.page)) {
-    h = designPanel(S.page === 'chk:uls' ? 'uls_flexure' : S.page.slice(4));
+    h = designPanel(panelMod());
   } else if (S.page.startsWith('chk:') && S.page !== 'chk:inputs') {
     const ck = st.results && st.results.checks;
     h = `<div class="ptitle">Governing checks</div><div class="insp">` + (ck ? ck.locations.map((l) => {
@@ -1786,6 +1786,8 @@ function locSection(loc) {
   const f = S.st.project.forces, L = f && f.locations.find((l) => l.name === loc);
   return L ? L.section : null;
 }
+/* the module behind the right panel; the combined ULS page shows flexure there, so Apply must send that name (v0.22.0) */
+const panelMod = () => S.page === 'chk:uls' ? 'uls_flexure' : S.page.slice(4);
 function designPanel(mk) {
   const ck = S.st.results && S.st.results.checks;
   if (!S.chkLoc) { const f = S.st.project.forces; S.chkLoc = f && f.locations[0] ? f.locations[0].name : ''; }
@@ -1855,12 +1857,12 @@ async function pushRightSection() {
 function bindRight() {
   const c = $('#right');
   c.querySelectorAll('[data-apply]').forEach((el) => el.onclick = async () => {
-    const mk = S.page.slice(4), r = await api('apply_option', {module: mk, location: S.chkLoc, option: el.dataset.apply});
+    const mk = panelMod(), r = await api('apply_option', {module: mk, location: S.chkLoc, option: el.dataset.apply});
     if (r.errors && r.errors.length) { toast(esc(r.errors[0]), 'bad'); return; }
     await refresh(); page(); await CMD.run();
   });
   c.querySelectorAll('[data-applyall]').forEach((el) => el.onclick = async () => {
-    const r = await api('apply_all_options', {module: S.page.slice(4), location: S.chkLoc, ids: el.dataset.applyall.split(',')});
+    const r = await api('apply_all_options', {module: panelMod(), location: S.chkLoc, ids: el.dataset.applyall.split(',')});
     if (r.errors && r.errors.length) { toast(esc(r.errors[0]), 'bad'); return; }
     toast(`${r.applied.length} changes applied. Running again…`);
     await refresh(); page(); await CMD.run();
