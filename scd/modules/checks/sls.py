@@ -189,8 +189,69 @@ def _extra(ctx: Ctx) -> dict:
     return {"deck_top": i.extra_deck_top, "girder_top": i.extra_girder_top, "girder_bot": i.extra_girder_bot}
 
 
+def sls_stage_moments(ctx: Ctx) -> tuple[dict, str]:
+    """Rare-combination moment by stage (kNm) for the SLS effective web: load cases x rare factors, or the governing
+    rare row split by stage."""
+    i = ctx.inp
+    if i.sls_source == 1 and ctx.loc.has_cases:
+        gam = {"steel": i.g_sls_dl, "wet": i.g_sls_dl, "sidl": i.g_sls_sidl, "wc": i.g_sls_wc, "ll": 1.0}
+        out = {"steel": 0.0, "long": 0.0, "short": 0.0}
+        for k, r in case_moments(ctx).items():
+            out[case_stage(ctx, k)] += gam[k] * r.My
+        return out, "load cases x rare factors"
+    rows = ctx.rows("Rare")
+    if not rows:
+        return {"steel": 0.0, "long": 0.0, "short": 0.0}, "no rare rows"
+    r = max(rows, key=lambda x: x.My)
+    return ctx.split("Rare", r), f"rare row {r.name}"
+
+
+def sls_web_ctx(ctx: Ctx) -> tuple[Ctx, CalcRecord | None]:
+    """Option sls_web = 1 (Viraj 2026-12-21): the effective web for SLS from the actual rare stresses, IRC:22 Amd. 1
+    Fig. 4b, iterated. Returns the SLS context (same as ctx when the option is off or the web is not slender)."""
+    import dataclasses
+    from scd.modules.section_properties.classification import SectionClass, classify_web, web_r1
+    from scd.modules.section_properties.effective_web import actual_stress_hole
+    from scd.modules.section_properties.stages import composite_props, steel_props
+    g = ctx.g
+    if not ctx.inp.sls_web or classify_web(g.web_d, g.web_t, ctx.fy_web, web_r1(g, ctx.web_r1))[0] is not SectionClass.SLENDER:
+        return ctx, None
+    Ms, src = sls_stage_moments(ctx)
+    y_top, y_bot = g.t_bottom + g.web_d, g.t_bottom
+
+    def props(hole):
+        return (steel_props(g, hole), composite_props(g, ctx.deck, ctx.m_long, hole), composite_props(g, ctx.deck, ctx.m_short, hole))
+
+    def edge(hole):
+        P = dict(zip(("steel", "long", "short"), props(hole)))
+        sig = lambda y: sum(Ms[k] * 1e6 * (y - P[k].yna) / P[k].I for k in P)
+        return sig(y_top), -sig(y_bot)
+    a = actual_stress_hole(g, edge, ctx.fy_web)
+    hole = a["hole"]
+    st, lg, sh = props(hole)
+    c2 = dataclasses.replace(ctx, hole=hole, steel=st, long=lg, short=sh)
+    uls = ctx.hole[1] if ctx.hole else 0.0
+    vals = {"Ms": (Ms["steel"], "kNm"), "Ml": (Ms["long"], "kNm"), "Mx": (Ms["short"], "kNm"),
+            "fcw": (a["fcw"], "MPa"), "ftw": (a["ftw"], "MPa"), "fyw": (ctx.fy_web, "MPa")}
+    if a["dc_eff"]:
+        vals.update({"ψ": (a["psi"], ""), "dc,eff": (a["dc_eff"], "mm")})
+    L = hole[1] if hole else 0.0
+    rec = info("sls_web_actual", "Effective web for SLS from the actual stresses", ("slender_web_amd1",),
+               "dc(eff) = 120 ε tw / [(1 + (fcw − ftw)/fyw)(1 + ftw/fcw)]; strip = web in compression − dc(eff), "
+               "0.4 dc(eff) below the top flange", vals, L, "mm",
+               note=(f"Stage moments from the {src}, summed on the gross section, then iterated on the effective section "
+                     f"({a['iterations']} rounds). Web left out for SLS: {L:.1f} mm (ULS, web at yield: {uls:.1f} mm)."
+                     if hole else f"Web left out for SLS: none, the actual stresses keep the whole web effective "
+                                  f"(ULS, web at yield: {uls:.1f} mm)."),
+               basis="IRC:22-2015 Amendment 1, cl. 603.1.3(4), Fig. 4b: fcw, ftw are the actual compressive and tensile "
+                     "stresses at the web edges.\nInput 'Slender web for SLS' = actual (Viraj 2026-12-21); ULS keeps the web at yield.")
+    rec.result_sym = "strip"
+    return c2, rec
+
+
 def run_sls(ctx: Ctx, deflection: bool = False) -> list[CalcRecord]:
-    i, recs = ctx.inp, []
+    ctx, web_rec = sls_web_ctx(ctx)
+    i, recs = ctx.inp, ([web_rec] if web_rec else [])
     rows = ctx.rows("Rare")
     fy_lim = {"girder_top": ctx.fy_top / i.gamma_m_ser, "girder_bot": ctx.fy_bot / i.gamma_m_ser}
     sh = shrinkage_stresses(ctx)

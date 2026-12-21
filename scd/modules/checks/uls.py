@@ -159,7 +159,7 @@ def steel_effective(ctx: Ctx) -> tuple:
         return g, ctx.steel, steel_rects_revised(ctx), None
     b_eff = g.web_t + 2 * lim
     g2 = dataclasses.replace(g, top=[Plate(min(p.b, b_eff), p.t) for p in g.top])
-    hole = effective_web_hole(g2, steel_props(g2).ytop_girder, ctx.web_method, ctx.web_r1)
+    hole = effective_web_hole(g2, steel_props(g2).ytop_girder, ctx.web_method, ctx.web_r1, ctx.web_ratio)
     trim = {"b": g.top[0].b, "b_eff": b_eff, "outstand": (g.top[0].b - g.web_t) / 2, "limit": lim, "k": k3, "eps": eps,
             "tf": g.t_top}
     return g2, steel_props(g2, hole), steel_rects(g2, hole), trim

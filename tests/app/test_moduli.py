@@ -46,3 +46,23 @@ def test_sp120_web_method_reproduces_viraj_excel_r3():
         assert m[n]["hole"][1] == pytest.approx(1950 - 38429.6 / 20, abs=0.1)
         assert e["I"] == pytest.approx(I, rel=0.01)
         assert e["Ztop"] == pytest.approx(zt, rel=0.02) and e["Zbot"] == pytest.approx(zb, rel=0.02)
+
+
+def test_web_stress_switch_yield_default_and_actual_option():
+    """Viraj 2026-12-21: Amendment 1 at yield by default (238 mm at Mid); actual stresses as a switch; SLS option."""
+    from scd.modules.checks.context import build_ctx
+    from scd.modules.checks.sls import sls_web_ctx
+    s = _indore()
+    p = s.project
+    assert p.design.web_stress == "yield" and p.checks.sls_web == 0
+    loc = next(l for l in p.forces.locations if l.name == "Mid span")
+    c = build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks)
+    assert c.web_ratio == 1.0 and c.hole[1] == pytest.approx(238.4, abs=0.2)
+    assert sls_web_ctx(c) == (c, None)                       # option off: SLS uses the ULS strip
+    end = next(l for l in p.forces.locations if l.name == "End span")
+    p.design.web_stress = "actual"
+    ce = build_ctx(end, p.forces, p.sections[end.section], p.deck, p.design, p.checks)
+    assert 0 < ce.web_ratio < 1
+    p.checks.sls_web = 1
+    c2, rec = sls_web_ctx(build_ctx(loc, p.forces, p.sections[loc.section], p.deck, p.design, p.checks))
+    assert rec is not None and rec.key == "sls_web_actual" and "fcw" in rec.values

@@ -229,7 +229,7 @@ class Session:
         gross["beta"] = gross["Ze"] / gross["Zp"] if semi else 1.0
         eff["beta"] = sb["beta"]
         gross["Md"], eff["Md"] = md(gross["Zp"], gross["Ze"], gross["beta"]), sb["Md"] / 1e6
-        return {"location": loc.name, "class": sb["cls"].label, "web_method": p.design.web_method, "semi": semi, "fy": fy, "gamma_m0": gm0,
+        return {"location": loc.name, "class": sb["cls"].label, "web_method": p.design.web_method, "web_ratio": ctx.web_ratio, "semi": semi, "fy": fy, "gamma_m0": gm0,
                 "hole": list(ctx.hole) if ctx.hole else None, "trim": trim,
                 "gross": gross, "effective": eff,
                 "short": el(ctx.short), "long": el(ctx.long), "m_short": ctx.m_short, "m_long": ctx.m_long,

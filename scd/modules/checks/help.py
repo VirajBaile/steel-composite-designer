@@ -53,6 +53,9 @@ HELP: dict[str, str] = {
                   "the section of each stage (steel, long term, short term), and the rare combinations are built here "
                   "(LL leading and thermal leading). Rare rows: the older way, the total rare moment split with the "
                   "permanent loads by stage.",
+    "sls_web": "Same as ULS: the SLS stresses use the effective web of the ULS checks (web at yield). Actual: the strip "
+               "is found again with IRC:22 Amendment 1 Fig. 4b from the actual web stresses of the rare combination "
+               "(stage moments on the gross section, then iterated on the effective section).",
     "g_sls_dl": "Rare combination factor on steel girder and wet concrete (IRC:6 Table B.4): 1.0.",
     "g_sls_sidl": "Rare combination factor on SIDL (crash barrier, railing) (IRC:6 Table B.4): 1.0.",
     "g_sls_wc": "Rare combination factor on surfacing (IRC:6 Table B.4, IRC:SP:120 SLS table): 1.2.",

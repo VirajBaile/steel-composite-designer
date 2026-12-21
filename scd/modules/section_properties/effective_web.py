@@ -19,21 +19,22 @@ from .geometry import IGirder
 METHODS = ("amd1", "sp120")
 
 
-def _amd1(d: float, tw: float, fy: float, ytop_steel: float, t_top: float) -> dict:
+def _amd1(d: float, tw: float, fy: float, ytop_steel: float, t_top: float, fcw_ratio: float = 1.0) -> dict:
+    """fcw_ratio = fcw / fyw: 1.0 = compression edge at yield (ULS default, Viraj 2026-12-21); below 1 for actual stresses."""
     e = epsilon(fy)
     Dc = ytop_steel - t_top                       # web depth in compression (gross section)
     Dt = d - Dc                                   # web depth in tension
     if Dc <= 0:
         raise ValueError("Compression depth of web is not positive; check the section.")
     psi = max(Dt, 0.0) / Dc                       # ftw / fcw
-    k1 = 1 + (1 - psi)                            # 1 + (fcw - ftw)/fyw with fcw = fyw
+    k1 = 1 + fcw_ratio * (1 - psi)                # 1 + (fcw - ftw)/fyw = 1 + (fcw/fyw)(1 - ftw/fcw)
     k2 = 1 + psi                                  # 1 + ftw/fcw
     dce = 120 * e * tw / (k1 * k2)
-    return {"eps": e, "Dc": Dc, "psi": psi, "k1": k1, "k2": k2, "dc_eff": dce, "excess": Dc - dce}
+    return {"eps": e, "Dc": Dc, "psi": psi, "k1": k1, "k2": k2, "dc_eff": dce, "excess": Dc - dce, "fcw_ratio": fcw_ratio}
 
 
 def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
-                      t_top: float, method: str = "amd1", r1: float = 0.0) -> tuple[float, float] | None:
+                      t_top: float, method: str = "amd1", r1: float = 0.0, fcw_ratio: float = 1.0) -> tuple[float, float] | None:
     """(start below top of web, length) of the ineffective strip, or None if not slender."""
     from .classification import SectionClass, classify_web
     if classify_web(d, tw, fy, r1)[0] is not SectionClass.SLENDER:
@@ -45,21 +46,22 @@ def ineffective_strip(d: float, tw: float, fy: float, ytop_steel: float,
         if dc <= 0:
             raise ValueError("Compression depth of web is not positive; check the section.")
         return 0.4 * dc, excess
-    a = _amd1(d, tw, fy, ytop_steel, t_top)
+    a = _amd1(d, tw, fy, ytop_steel, t_top, fcw_ratio)
     if a["excess"] <= 0:
         return None
     return 0.4 * a["dc_eff"], a["excess"]
 
 
 def effective_web_hole(g: IGirder, ytop_steel: float, method: str = "amd1",
-                       r1_mode: str = "axial") -> tuple[float, float] | None:
+                       r1_mode: str = "axial", fcw_ratio: float = 1.0) -> tuple[float, float] | None:
     """ytop_steel: steel-only distance from the neutral axis to top of steel (gross section).
 
     Amendment 1: dc(eff) from the gross-section stresses; 0.4 dc(eff) below the compression flange and 0.6 dc(eff)
     above the neutral axis of the EFFECTIVE section (Fig. 4b), found by iteration as the hole moves the axis down.
     """
     from .classification import web_r1
-    first = ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method, web_r1(g, r1_mode))
+    first = ineffective_strip(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, method, web_r1(g, r1_mode),
+                              fcw_ratio)
     if first is None or method == "sp120":
         return first
     from .stages import steel_props
@@ -104,8 +106,9 @@ class WebRevision:
     yt_eff: float = 0.0    # NA to top of steel, effective section
 
 
-def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1", r1_mode: str = "axial") -> WebRevision | None:
-    hole = effective_web_hole(g, ytop_steel, method, r1_mode)
+def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1", r1_mode: str = "axial",
+                 fcw_ratio: float = 1.0) -> WebRevision | None:
+    hole = effective_web_hole(g, ytop_steel, method, r1_mode, fcw_ratio)
     if hole is None:
         return None
     s, L = hole
@@ -115,7 +118,7 @@ def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1", r1_mode: s
     if method == "sp120":
         dc = ytop_steel - L - g.t_top
     else:
-        a = _amd1(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top)
+        a = _amd1(g.web_d, g.web_t, fy_of(g.grade, g.web_t), ytop_steel, g.t_top, fcw_ratio)
         dc = a["dc_eff"]
         from .stages import steel_props
         yt_eff = steel_props(g, hole).ytop_girder
@@ -127,3 +130,40 @@ def web_revision(g: IGirder, ytop_steel: float, method: str = "amd1", r1_mode: s
                        excess=L, yt=ytop_steel, tf=g.t_top, dc=dc, start=s, end=s + L, comp_web=comp,
                        lower_eff=0.6 * dc, below_na=g.web_d - comp, d_revised=g.web_d - L, depth_steel=g.depth,
                        method=method, **extra)
+
+
+def actual_stress_hole(g: IGirder, edge_stresses, fyw: float, max_iter: int = 20) -> dict:
+    """IRC:22 Amendment 1 Fig. 4b with the ACTUAL web edge stresses (option, Viraj 2026-12-21: SLS from real stresses).
+
+    edge_stresses(hole) -> (fcw, ftw): compression at the top of the web (+) and tension at its bottom (+), N/mm2, on
+    the section with that hole (None = gross). dc(eff) is fixed from the gross-section stresses, as the ULS method;
+    the compression web is then re-found on the effective section until the strip stops changing."""
+    fcw, ftw = edge_stresses(None)
+    out = {"fcw": fcw, "ftw": ftw, "hole": None, "dc_eff": None, "psi": None, "k1": None, "k2": None, "iterations": 0}
+    if fcw <= 0:
+        return out                                            # web wholly in tension: nothing to remove
+    e = epsilon(fyw)
+    psi = ftw / fcw
+    k1, k2 = 1 + (fcw - ftw) / fyw, 1 + psi
+    if k2 <= 0:
+        k2 = 1e-6
+    dce = 120 * e * g.web_t / (k1 * k2)
+    out.update({"dc_eff": dce, "psi": psi, "k1": k1, "k2": k2, "eps": e})
+    hole = None
+    for it in range(max_iter):
+        fc, ft = edge_stresses(hole)
+        if fc <= 0:
+            break
+        Dc = g.web_d * fc / (fc + max(ft, 0.0)) if ft > -fc else g.web_d
+        L = Dc - dce
+        if L <= 0:
+            hole = None
+            break
+        new = (0.4 * dce, min(L, g.web_d - 0.4 * dce - 1e-6))
+        out["iterations"] = it + 1
+        if hole is not None and abs(new[1] - hole[1]) < 0.01:
+            hole = new
+            break
+        hole = new
+    out["hole"] = hole
+    return out

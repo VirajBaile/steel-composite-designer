@@ -289,6 +289,7 @@ function fieldHtml(fl, d) {
   if (fl.factor == null) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
       ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      : fl.name === 'web_stress' ? [['yield', 'At yield, fcw = fyw (ULS)'], ['actual', 'Actual stresses (construction M on steel)']]
       : fl.name === 'web_r1' ? [['axial', 'Axial force only (IRC:24 Note 5)'], ['bending', 'Average web bending stress']]
       : fl.name === 'construction' ? [['unpropped', 'Un-propped'], ['propped', 'Propped']]
       : fl.name === 'aggregate' ? [['quartzite', 'Granite (1.0)'], ['limestone', 'Limestone (0.9)'], ['sandstone', 'Sandstone (0.7)'], ['basalt', 'Basalt (1.2)']]
@@ -413,7 +414,7 @@ function pSecProps() {
     const rows = MODROWS.map(([k, lab, sym, un]) => `<tr${k === 'Ze' || k === 'Zp' ? ' class="hl"' : ''}><td>${lab}</td><td>${sym}</td>${cols.map(([c]) => `<td>${m[c][k] == null ? '<span class="mut">–</span>' : sci(m[c][k])}</td>`).join('')}<td>${diff(k)}</td><td class="u">${u(un)}</td></tr>`).join('');
     const why = [];
     const wm = m.web_method === 'sp120' ? 'IRC:SP:120 Annex 2 (d − 126 ε t<sub>w</sub>, as in the Excel design notes)' : 'IRC:22 Amendment 1, Fig. 4b (d<sub>c,eff</sub> = 120 ε t<sub>w</sub> / …)';
-    if (m.hole) why.push(`The web is ${esc(m.class)} at f<sub>y</sub> = ${f0(m.fy)} MPa, so ${f1(m.hole[1])} mm of web, starting ${f1(m.hole[0])} mm below the top of the web, is left out of the effective section (IRC:22-2015 cl. 603.1.3(4)). Method in use: <b>${wm}</b>; change it under <a href="#" data-go="dd:materials">Design data › Materials › Slender web</a>. The composite columns leave out the same strip.`);
+    if (m.hole) why.push(`The web is ${esc(m.class)} at f<sub>y</sub> = ${f0(m.fy)} MPa, so ${f1(m.hole[1])} mm of web, starting ${f1(m.hole[0])} mm below the top of the web, is left out of the effective section (IRC:22-2015 cl. 603.1.3(4)). Method in use: <b>${wm}</b>${m.web_method === 'sp120' ? '' : m.web_ratio >= 0.9999 ? ', web at yield (f<sub>cw</sub> = f<sub>yw</sub>)' : `, actual stresses (f<sub>cw</sub>/f<sub>yw</sub> = ${Number(m.web_ratio).toFixed(3)} from the construction moment)`}; change it under <a href="#" data-go="dd:materials">Design data › Materials › Slender web</a>. The composite columns leave out the same strip.`);
     if (m.trim) why.push(`The top flange outstand ${f1(m.trim.outstand)} mm is over the Semi-Compact limit ${f1(m.trim.limit)} mm, so the flange is cut back to ${f0(m.trim.b_eff)} mm wide (IRC:22 Amendment 1, cl. 603.1.1).`);
     if (!why.length) why.push('The section is not Slender, so the effective steel section is the gross section.');
     return `<div class="card"><h2>${icon('section', 18)} ${esc(n)} <span class="hint">steel class (construction) ${esc(m.class)} · f<sub>y</sub> ${f0(m.fy)} MPa · γ<sub>m0</sub> ${m.gamma_m0}</span></h2>
