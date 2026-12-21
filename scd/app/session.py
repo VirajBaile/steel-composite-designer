@@ -223,7 +223,7 @@ class Session:
         from scd.modules.checks import formulas as F
         from scd.modules.checks.context import build_ctx
         from scd.modules.checks.uls import steel_bending, steel_effective
-        from scd.modules.section_properties.stages import steel_rects
+        from scd.modules.section_properties.stages import composite_props, steel_rects
         p = self.project
         try:
             loc = self._web_loc(name, g)[0]
@@ -239,7 +239,7 @@ class Session:
                     "Zbot": sp.Zbot, "Ze": min(sp.Ztop_girder, sp.Zbot), "Ztop_deck": sp.Ztop_deck}
         gross = el(ctx.steel_gross)
         gross["Zp"] = F.plastic_modulus(steel_rects(g))
-        _, eff_sp, _, trim = steel_effective(ctx)
+        g_eff, eff_sp, _, trim = steel_effective(ctx)
         eff = el(eff_sp)
         eff["Zp"] = sb["Zp"]
         semi = sb["beta"] < 1.0
@@ -252,6 +252,12 @@ class Session:
                 "hole": list(ctx.hole) if ctx.hole else None, "trim": trim,
                 "gross": gross, "effective": eff,
                 "short": el(ctx.short), "long": el(ctx.long), "m_short": ctx.m_short, "m_long": ctx.m_long,
+                # original (gross) composite, for the Original | Revised sheet-3 table (Viraj 2026-12-21)
+                "short_gross": el(composite_props(g, p.deck, ctx.m_short, None)),
+                "long_gross": el(composite_props(g, p.deck, ctx.m_long, None)),
+                "revised": bool(ctx.hole) or trim is not None,
+                "plates_eff": {"bt": g_eff.top[0].b, "At": sum(q.b * q.t for q in g_eff.top),
+                               "Aw": eff_sp.A - sum(q.b * q.t for q in g_eff.top) - sum(q.b * q.t for q in g.bottom)},
                 "plates": {"bt": g.top[0].b, "tt": g.t_top, "tw": g.web_t, "d": g.web_d, "bb": g.bottom[0].b,
                            "tb": g.t_bottom, "At": sum(q.b * q.t for q in g.top), "Ab": sum(q.b * q.t for q in g.bottom),
                            "Aw": g.web_t * (g.web_d - (ctx.hole[1] if ctx.hole else 0.0)), "Aw_gross": g.web_t * g.web_d},

@@ -84,3 +84,18 @@ def test_actual_stress_switch_page_results_and_checks_agree():
     c = build_ctx(mid, p.forces, p.sections["Mid"], p.deck, p.design, p.checks)
     assert mid.role != "splice" and c.web_ratio < 1
     assert m["hole"][1] == pytest.approx(c.hole[1]) and rep["hole"][1] == pytest.approx(c.hole[1])
+
+
+def test_original_and_revised_columns_data():
+    """v0.21.5 (Viraj 2026-12-21): original and revised properties side by side on Section properties."""
+    m = _indore().state()["moduli"]
+    for n in ("End", "Mid"):
+        x = m[n]
+        assert x["revised"] is True                      # slender web at E450
+        assert x["short_gross"]["A"] > x["short"]["A"]   # gross composite keeps the whole web
+        assert x["long_gross"]["I"] > x["long"]["I"]
+        assert x["plates_eff"]["Aw"] == pytest.approx(x["effective"]["A"] - x["plates_eff"]["At"] - x["plates"]["Ab"])
+    s = Session()                                        # default E350 section with a stocky web: no revision
+    for g in s.project.sections.values():
+        g.web_d, g.web_t = 1000, 20
+    assert not any(v["revised"] for v in s.state()["moduli"].values())

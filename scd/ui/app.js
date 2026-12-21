@@ -446,42 +446,54 @@ function propsWorking() {
 }
 /* Sheet-3 layout (Viraj 2026-12-21): Sr No | Sectional properties | Units | per section: Steel only, Composite m short, m long. SI units as the Excel. */
 function xlTable(M, names) {
+  /* v0.21.5 (Viraj 2026-12-21): original AND revised properties under one heading per section, so nobody needs
+     Results for the final properties. Revised columns only when the section is revised (slender web strip and/or
+     slender top flange cut back); otherwise the original columns alone. */
   const ok = names.filter((n) => M[n] && M[n].gross && !M[n].error);
   if (!ok.length) return '';
   const nf = (v, dp) => v == null || !Number.isFinite(v) ? '–' : Number(v).toFixed(dp);
   const sig = (v) => v == null || !Number.isFinite(v) ? '–' : (Math.abs(v) >= 1 ? Number(v).toFixed(4) : Number(v).toPrecision(4));
   const dash = '<span class="mut">--</span>';
-  // each row: [label, unit, fn(m, stage) -> value or null, formatter]; stage = 'effective' | 'short' | 'long'
-  const P = (k) => (m) => m.plates[k];
-  const comp = (fn) => (m, st) => st === 'effective' ? null : fn(m, st);
-  const mm = (m, st) => st === 'short' ? m.m_short : m.m_long;
+  // column keys: original gross / short_gross / long_gross, revised effective / short / long
+  const ORIG = ['gross', 'short_gross', 'long_gross'], REV = ['effective', 'short', 'long'];
+  const steelCol = (c) => c === 'gross' || c === 'effective', rev = (c) => REV.includes(c);
+  const mm = (m, c) => c.startsWith('short') ? m.m_short : m.m_long;
+  const comp = (fn) => (m, c) => steelCol(c) ? null : fn(m, c);
+  const P = (m, k) => m.plates[k];
+  const bt = (m, c) => c === 'effective' && m.plates_eff ? m.plates_eff.bt : P(m, 'bt');
+  const At = (m, c) => c === 'effective' && m.plates_eff ? m.plates_eff.At : P(m, 'At');
+  const Aw = (m, c) => !rev(c) ? P(m, 'Aw_gross') : c === 'effective' && m.plates_eff ? m.plates_eff.Aw : P(m, 'Aw');
   const R = [
-    ['Top flange width', 'm', (m) => P('bt')(m) / 1e3, 3], ['Top flange thickness', 'm', (m) => P('tt')(m) / 1e3, 3],
-    ['Web thickness', 'm', (m) => P('tw')(m) / 1e3, 3], ['Web depth', 'm', (m) => P('d')(m) / 1e3, 3],
-    ['Bottom flange width', 'm', (m) => P('bb')(m) / 1e3, 3], ['Bottom flange thickness', 'm', (m) => P('tb')(m) / 1e3, 3],
-    ['Top flange area', 'm2', (m) => P('At')(m) / 1e6, 's'], ['Web area (effective)', 'm2', (m) => P('Aw')(m) / 1e6, 's'],
-    ['Bottom flange area', 'm2', (m) => P('Ab')(m) / 1e6, 's'], ['Steel section area', 'm2', (m) => m.effective.A / 1e6, 's'],
+    ['Top flange width', 'm', (m, c) => bt(m, c) / 1e3, 3], ['Top flange thickness', 'm', (m) => P(m, 'tt') / 1e3, 3],
+    ['Web thickness', 'm', (m) => P(m, 'tw') / 1e3, 3], ['Web depth (effective in revised columns)', 'm', (m, c) => Aw(m, c) / P(m, 'tw') / 1e3, 3],
+    ['Bottom flange width', 'm', (m) => P(m, 'bb') / 1e3, 3], ['Bottom flange thickness', 'm', (m) => P(m, 'tb') / 1e3, 3],
+    ['Top flange area', 'm2', (m, c) => At(m, c) / 1e6, 's'], ['Web area', 'm2', (m, c) => Aw(m, c) / 1e6, 's'],
+    ['Bottom flange area', 'm2', (m) => P(m, 'Ab') / 1e6, 's'], ['Steel section area', 'm2', (m, c) => (At(m, c) + Aw(m, c) + P(m, 'Ab')) / 1e6, 's'],
     ['Area of deck', 'm2', comp((m) => m.deck.b_eff * m.deck.t / 1e6), 's'], ['Thickness of deck', 'm', comp((m) => m.deck.t / 1e3), 4],
-    ['Effective deck width', 'm', comp((m) => m.deck.b_eff / 1e3), 3], ['Effective deck area (÷ m)', 'm2', comp((m, st) => m.deck.b_eff * m.deck.t / mm(m, st) / 1e6), 's'],
-    ['Total area of section', 'm2', (m, st) => m[st].A / 1e6, 's'], ['I<sub>yy</sub>', 'm4', (m, st) => m[st].I / 1e12, 's'],
-    ['y<sub>bot</sub>', 'm', (m, st) => m[st].ybot / 1e3, 4], ['y<sub>top,girder</sub>', 'm', (m, st) => m[st].ytop / 1e3, 4],
-    ['y<sub>top,deck</sub>', 'm', comp((m, st) => m[st].Ztop_deck ? m[st].I / m[st].Ztop_deck / 1e3 : null), 4],
-    ['Z<sub>bot</sub>', 'm3', (m, st) => m[st].Zbot / 1e9, 's'], ['Z<sub>top,girder</sub>', 'm3', (m, st) => m[st].Ztop / 1e9, 's'],
-    ['Z<sub>top,deck</sub>', 'm3', comp((m, st) => m[st].Ztop_deck != null ? m[st].Ztop_deck / 1e9 : null), 's'],
-    ['Z<sub>e</sub> = min(Z<sub>bot</sub>, Z<sub>top,girder</sub>)', 'm3', (m, st) => m[st].Ze / 1e9, 's', true],
-    ['Z<sub>p</sub> (plastic modulus)', 'm3', (m, st) => st === 'effective' ? m.effective.Zp / 1e9 : null, 's', true],
-    ['β<sub>b</sub> = Z<sub>e</sub>/Z<sub>p</sub> (Semi-Compact, or Slender with the web made effective), 1.0 otherwise', '', (m, st) => st === 'effective' ? m.effective.beta : null, 3],
-    ['M<sub>d</sub> = min(β<sub>b</sub> Z<sub>p</sub>, 1.2 Z<sub>e</sub>) f<sub>y</sub>/γ<sub>m0</sub>, no LTB', 'kNm', (m, st) => st === 'effective' ? m.effective.Md : null, 0, true],
+    ['Effective deck width', 'm', comp((m) => m.deck.b_eff / 1e3), 3], ['Effective deck area (÷ m)', 'm2', comp((m, c) => m.deck.b_eff * m.deck.t / mm(m, c) / 1e6), 's'],
+    ['Total area of section', 'm2', (m, c) => m[c].A / 1e6, 's'], ['I<sub>yy</sub>', 'm4', (m, c) => m[c].I / 1e12, 's'],
+    ['y<sub>bot</sub>', 'm', (m, c) => m[c].ybot / 1e3, 4], ['y<sub>top,girder</sub>', 'm', (m, c) => m[c].ytop / 1e3, 4],
+    ['y<sub>top,deck</sub>', 'm', comp((m, c) => m[c].Ztop_deck ? m[c].I / m[c].Ztop_deck / 1e3 : null), 4],
+    ['Z<sub>bot</sub>', 'm3', (m, c) => m[c].Zbot / 1e9, 's'], ['Z<sub>top,girder</sub>', 'm3', (m, c) => m[c].Ztop / 1e9, 's'],
+    ['Z<sub>top,deck</sub>', 'm3', comp((m, c) => m[c].Ztop_deck != null ? m[c].Ztop_deck / 1e9 : null), 's'],
+    ['Z<sub>e</sub> = min(Z<sub>bot</sub>, Z<sub>top,girder</sub>)', 'm3', (m, c) => m[c].Ze / 1e9, 's', true],
+    ['Z<sub>p</sub> (plastic modulus)', 'm3', (m, c) => steelCol(c) ? m[c].Zp / 1e9 : null, 's', true],
+    ['β<sub>b</sub> = Z<sub>e</sub>/Z<sub>p</sub> (Semi-Compact, or Slender with the web made effective), 1.0 otherwise', '', (m, c) => steelCol(c) ? m[c].beta : null, 3],
+    ['M<sub>d</sub> = min(β<sub>b</sub> Z<sub>p</sub>, 1.2 Z<sub>e</sub>) f<sub>y</sub>/γ<sub>m0</sub>, no LTB', 'kNm', (m, c) => steelCol(c) ? m[c].Md : null, 0, true],
   ];
-  const stages = ['effective', 'short', 'long'];
-  const th1 = ok.map((n) => `<th colspan="3" class="c xlsec">${esc(n)} section</th>`).join('');
-  const th2 = ok.map((n) => `<th rowspan="2" class="c xlsub">Steel only</th><th colspan="2" class="c xlsub">Composite</th>`).join('');
-  const th3 = ok.map((n) => `<th class="c xlsub">${M[n].m_short}</th><th class="c xlsub">${M[n].m_long}</th>`).join('');
+  const cols = (n) => M[n].revised ? [...ORIG, ...REV] : ORIG;
+  const why = (m) => [m.hole ? 'slender web' : '', m.trim ? 'slender top flange' : ''].filter(Boolean).join(' + ');
+  const th1 = ok.map((n) => `<th colspan="${cols(n).length}" class="c xlsec">${esc(n)} section</th>`).join('');
+  const th2 = ok.map((n) => `<th colspan="3" class="c xlsub">Original</th>` + (M[n].revised ? `<th colspan="3" class="c xlsub xlrev">Revised (${why(M[n])})</th>` : '')).join('');
+  const th3 = ok.map((n) => cols(n).filter(steelCol).map((c) => `<th rowspan="2" class="c xlsub${rev(c) ? ' xlrev' : ''}">Steel only</th><th colspan="2" class="c xlsub${rev(c) ? ' xlrev' : ''}">Composite</th>`).join('')).join('');
+  const th4 = ok.map((n) => cols(n).filter((c) => !steelCol(c)).map((c) => `<th class="c xlsub${rev(c) ? ' xlrev' : ''}">${mm(M[n], c)}</th>`).join('')).join('');
   const body = R.map(([lab, un, fn, dp, hl], i) => `<tr${hl ? ' class="hl"' : ''}><td class="c">${i + 1}</td><td class="xll">${lab}</td><td class="c">${un ? u(un) : ''}</td>`
-    + ok.map((n) => stages.map((st) => { const v = fn(M[n], st); return `<td class="r xlv${st === 'effective' ? ' xlfirst' : ''}">${v == null ? dash : dp === 's' ? sig(v) : nf(v, dp)}</td>`; }).join('')).join('') + '</tr>').join('');
-  return `<div class="card"><h2>${icon('props', 18)} Sectional properties <span class="hint">steel section with the ineffective web removed (as used in the checks) · composite with the slab ÷ modular ratio m</span></h2>
-    <div style="overflow-x:auto"><table class="tbl xltbl"><thead><tr><th rowspan="3" class="c">Sr No</th><th rowspan="3" class="xll">Sectional properties</th><th rowspan="3" class="c">Units</th>${th1}</tr><tr>${th2}</tr><tr>${th3}</tr></thead><tbody>${body}</tbody></table></div>
-    <div class="note" style="margin-top:8px">Rows 1 to 22 follow sheet 3 of the Excel design note. Rows 23 to 26 add the values the ULS flexure check uses. y<sub>bot</sub> is from the bottom of steel; y<sub>top</sub> are from the neutral axis.</div></div>`;
+    + ok.map((n) => cols(n).map((c) => { const v = fn(M[n], c); return `<td class="r xlv${steelCol(c) ? ' xlfirst' : ''}${rev(c) ? ' xlrevv' : ''}">${v == null ? dash : dp === 's' ? sig(v) : nf(v, dp)}</td>`; }).join('')).join('') + '</tr>').join('');
+  const none = ok.filter((n) => !M[n].revised);
+  return `<div class="card"><h2>${icon('props', 18)} Sectional properties <span class="hint">original (gross) and, where the section is revised, revised (as used in the checks) · composite with the slab ÷ modular ratio m</span></h2>
+    <div style="overflow-x:auto"><table class="tbl xltbl"><thead><tr><th rowspan="4" class="c">Sr No</th><th rowspan="4" class="xll">Sectional properties</th><th rowspan="4" class="c">Units</th>${th1}</tr><tr>${th2}</tr><tr>${th3}</tr><tr>${th4}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="note" style="margin-top:8px">Rows 1 to 22 follow sheet 3 of the Excel design note. Rows 23 to 26 add the values the ULS flexure check uses. y<sub>bot</sub> is from the bottom of steel; y<sub>top</sub> are from the neutral axis.
+    Revised columns leave out the ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017) and, in the steel-only column, cut a slender top flange back (Amendment No. 1, cl. 603.1.1); the checks use the revised values.${none.length ? ` ${none.map(esc).join(', ')}: not revised, so the original properties are the final ones.` : ''}</div></div>`;
 }
 
 const PROPS = [['A', 'Area', 'mm2'], ['I', 'Second moment of area I', 'mm4'], ['ybot', 'y bottom', 'mm'], ['ytop_girder', 'y top of girder', 'mm'], ['ytop_deck', 'y top of deck', 'mm'],

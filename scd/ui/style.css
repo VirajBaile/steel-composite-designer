@@ -567,3 +567,6 @@ html.dark svg.tsk text{fill:#222}
 .xltbl td, .xltbl th{padding:5px 9px;white-space:nowrap}
 .xltbl td.xll, .xltbl th.xll{text-align:left}
 .xltbl td.c, .xltbl th.c{text-align:center}
+/* v0.21.5: revised columns beside the original ones */
+.xltbl th.xlrev{background:color-mix(in srgb, var(--ok, #1a7f37) 12%, transparent)}
+.xltbl td.xlrevv{background:color-mix(in srgb, var(--ok, #1a7f37) 7%, transparent);font-weight:600}
