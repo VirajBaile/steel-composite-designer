@@ -125,6 +125,7 @@ class Session:
                 "bridge": self._bridge(),
                 "deck": dataclasses.asdict(p.deck), "derived": self._derived(),
                 "previews": {k: self._preview(g) for k, g in p.sections.items()},
+                "moduli": {k: self._moduli(k, g) for k, g in p.sections.items()},
                 "forces_warnings": p.forces.warnings(), "forces_note": self.forces_note,
                 "path": str(self.path) if self.path else None, "dirty": self.dirty,
                 "results": self.last_run}
@@ -193,6 +194,45 @@ class Session:
         sp = steel_props(g)
         return {"class": cls.label, "depth": g.depth, "A": sp.A, "I": sp.I, "yna": sp.yna,
                 "mass": sp.A * 1e-6 * 7850}
+
+    def _moduli(self, name: str, g) -> dict:
+        """Zp, Ze and the elastic properties of one section, gross and as the ULS checks use them (Viraj 2026-12-21:
+        Excel and app Zp/Ze differ). Live: needs no Run."""
+        if g.validate():
+            return {}
+        from scd.modules.checks import formulas as F
+        from scd.modules.checks.context import build_ctx
+        from scd.modules.checks.uls import steel_bending, steel_effective
+        from scd.modules.section_properties.stages import steel_rects
+        p = self.project
+        try:
+            locs = p.forces.locations
+            loc = next((l for l in locs if l.section == name), locs[0] if locs else None)
+            if loc is None:
+                return {}
+            ctx = build_ctx(loc, p.forces, g, p.deck, p.design, p.checks)
+            sb = steel_bending(ctx)
+        except Exception as e:      # an input that the checks cannot use yet: say so on the page
+            return {"error": str(e)}
+
+        def el(sp):
+            return {"A": sp.A, "I": sp.I, "ybot": sp.ybot, "ytop": sp.ytop_girder, "Ztop": sp.Ztop_girder,
+                    "Zbot": sp.Zbot, "Ze": min(sp.Ztop_girder, sp.Zbot), "Ztop_deck": sp.Ztop_deck}
+        gross = el(ctx.steel_gross)
+        gross["Zp"] = F.plastic_modulus(steel_rects(g))
+        _, eff_sp, _, trim = steel_effective(ctx)
+        eff = el(eff_sp)
+        eff["Zp"] = sb["Zp"]
+        semi = sb["beta"] < 1.0
+        fy, gm0 = sb["fy"], p.checks.gamma_m0
+        md = lambda zp, ze, beta: min(beta * zp * fy / gm0, 1.2 * ze * fy / gm0) / 1e6
+        gross["beta"] = gross["Ze"] / gross["Zp"] if semi else 1.0
+        eff["beta"] = sb["beta"]
+        gross["Md"], eff["Md"] = md(gross["Zp"], gross["Ze"], gross["beta"]), sb["Md"] / 1e6
+        return {"location": loc.name, "class": sb["cls"].label, "web_method": p.design.web_method, "semi": semi, "fy": fy, "gamma_m0": gm0,
+                "hole": list(ctx.hole) if ctx.hole else None, "trim": trim,
+                "gross": gross, "effective": eff,
+                "short": el(ctx.short), "long": el(ctx.long), "m_short": ctx.m_short, "m_long": ctx.m_long}
 
     def _changed(self):
         self.dirty = True

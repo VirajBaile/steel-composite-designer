@@ -164,6 +164,7 @@ function ribbon() {
     const names = Object.keys(st.project.sections), cur = curSection();
     p = grp('Sections', names.map((n) => tb('go:sec:' + n, 'section', n, 'Edit section ' + n, S.page === 'sec:' + n)).join(''))
       + grp('Edit', tb('addSection', 'add', 'Add', 'Add a design section') + tb('dupSection', 'duplicate', 'Duplicate', 'Copy the current section') + tb('renameSection', 'rename', 'Rename', 'Rename the current section') + tb('deleteSection', 'delete', 'Delete', 'Delete the current section', false, names.length < 2))
+      + grp('Properties', tb('go:secprops', 'props', 'Zp, Ze', 'Section properties of every section: gross and as used in the checks, with Zp, Ze and βb', S.page === 'secprops'))
       + grp('Check', tb('run', 'run', 'Run', 'Section properties and classification (F5)'));
   } else if (S.tab === 'forces') {
     const locs = (S.fd || st.project.forces).locations, li = S.page.startsWith('forces:') ? fLocIdx() : -1;   /* nothing highlighted on Axes & signs (v0.16.1) */
@@ -204,7 +205,7 @@ function nav() {
   h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:bridge', 'geometry', 'Bridge in 3D', S.st.bridge && S.st.bridge.errors.length ? '<span class="dot bad" title="Check the layout"></span>' : '')}${row('dd:spans', 'geometry', 'Spans and supports')}${row('dd:girders', 'section', 'Girders, splices, zones')}${row('dd:bracing', 'check', 'Diaphragms, bracing, stoppers')}${row('dd:stiff', 'flange', 'Stiffeners')}${row('dd:geometry', 'geometry', 'Deck geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
   h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n, _, all) => row('sec:' + n, 'section', esc(n), (prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')
       + (all.length > 1 ? `<button class="nbin" data-cmd="delsec:${esc(n)}" title="Delete section ${esc(n)}">${icon('delete', 14)}</button>` : ''))).join('')
-    + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
+    + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div>${row('secprops', 'props', 'Section properties (Zp, Ze)')}</div>`;
   const fl = (S.fd || st.project.forces).locations;
   h += `<div class="ptitle">3 · Forces</div><div class="nav">${row('forces', 'axes', 'Axes and signs', (st.forces_warnings || []).length ? '<span class="dot bad" title="Check the sign of My"></span>' : '')}`
     + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`
@@ -241,6 +242,7 @@ function page() {
   else if (p === 'info') h = pInfo();
   else if (typeof LYPAGES !== 'undefined' && LYPAGES[p]) h = pLayout(p);
   else if (PAGES[p]) h = pDesign(p);
+  else if (p === 'secprops') h = pSecProps();
   else if (p.startsWith('sec:')) h = pSection(p.slice(4));
   else if (p === 'forces') h = pForcesHome();
   else if (p.startsWith('forces:')) h = pForcesLoc(+p.slice(7));
@@ -252,7 +254,7 @@ function page() {
   else if (p === 'report') h = pReport();
   c.innerHTML = `<div class="page">${h}</div>`;
   c.scrollTop = 0;
-  $('#main').classList.toggle('noright', p === 'welcome');
+  $('#main').classList.toggle('noright', p === 'welcome' || p === 'secprops');
   $('#main').classList.remove('wide');
   inspector();
   bindPage();
@@ -386,6 +388,40 @@ function kpis(name) {
   const pv = S.st.previews[name] || {};
   const k = (lab, v, unit) => `<div class="kpi"><div class="k">${lab}</div><div class="v">${v}<small>${unit}</small></div></div>`;
   return `<h2>At a glance <span class="hint">steel section alone</span></h2><div class="kpis">${k('Depth', f0(pv.depth), 'mm')}${k('Area', f0(pv.A), 'mm²')}${k('Steel weight', pv.mass ? pv.mass.toFixed(0) : '–', 'kg/m')}${k('Class (as built)', pv.class || '–', '')}</div>`;
+}
+
+/* Section properties with Zp and Ze, live (v0.20.0, Viraj 2026-12-21: "where did section properties go", Excel Zp/Ze differ).
+   Added beside Results, which stays as it was. */
+const MODROWS = [['A', 'Area', 'A', 'mm2'], ['I', 'Second moment of area', 'I', 'mm4'], ['ybot', 'NA above bottom of steel', 'y<sub>bot</sub>', 'mm'],
+  ['ytop', 'NA below top of girder', 'y<sub>top</sub>', 'mm'], ['Ztop', 'Elastic modulus, top of girder', 'Z<sub>top</sub>', 'mm3'],
+  ['Zbot', 'Elastic modulus, bottom of girder', 'Z<sub>bot</sub>', 'mm3'], ['Ze', 'Elastic modulus Ze = min(Z<sub>top</sub>, Z<sub>bot</sub>)', 'Z<sub>e</sub>', 'mm3'],
+  ['Zp', 'Plastic modulus', 'Z<sub>p</sub>', 'mm3'], ['beta', 'β<sub>b</sub> = Ze/Zp (Semi-Compact), 1.0 (Plastic, Compact)', 'β<sub>b</sub>', ''],
+  ['Md', 'Md = min(β<sub>b</sub> Zp, 1.2 Ze) f<sub>y</sub>/γ<sub>m0</sub> (no LTB)', 'M<sub>d</sub>', 'kNm']];
+function pSecProps() {
+  const M = S.st.moduli || {}, names = Object.keys(M);
+  const sci = (v) => v == null ? '–' : Math.abs(v) >= 1e6 ? Number(v).toExponential(4).replace('e+', ' × 10^').replace(/\^(\d+)/, (_, d) => '<sup>' + d + '</sup>') : Number(v).toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) < 10 ? 3 : 0});
+  const card = (n) => {
+    const m = M[n];
+    if (!m || m.error || !m.gross) return `<div class="card"><h2>${icon('section', 18)} ${esc(n)}</h2><p class="mut">${m && m.error ? 'Not available: ' + esc(m.error) : 'Check the section inputs.'}</p></div>`;
+    const cols = [['gross', 'Steel, gross'], ['effective', 'Steel, effective (used in ULS)'], ['long', `Composite long-term (m = ${m.m_long})`], ['short', `Composite short-term (m = ${m.m_short})`]];
+    const diff = (k) => {
+      const a = m.gross[k], b = m.effective[k];
+      if (a == null || b == null || !a) return '';
+      const d = (b / a - 1) * 100;
+      return Math.abs(d) < 0.05 ? '<span class="mut">same</span>' : `<span class="${Math.abs(d) >= 3 ? 'pill warn' : 'mut'}">${d > 0 ? '+' : ''}${d.toFixed(1)}%</span>`;
+    };
+    const rows = MODROWS.map(([k, lab, sym, un]) => `<tr${k === 'Ze' || k === 'Zp' ? ' class="hl"' : ''}><td>${lab}</td><td>${sym}</td>${cols.map(([c]) => `<td>${m[c][k] == null ? '<span class="mut">–</span>' : sci(m[c][k])}</td>`).join('')}<td>${diff(k)}</td><td class="u">${u(un)}</td></tr>`).join('');
+    const why = [];
+    const wm = m.web_method === 'sp120' ? 'IRC:SP:120 Annex 2 (d − 126 ε t<sub>w</sub>, as in the Excel design notes)' : 'IRC:22 Amendment 1, Fig. 4b (d<sub>c,eff</sub> = 120 ε t<sub>w</sub> / …)';
+    if (m.hole) why.push(`The web is ${esc(m.class)} at f<sub>y</sub> = ${f0(m.fy)} MPa, so ${f1(m.hole[1])} mm of web, starting ${f1(m.hole[0])} mm below the top of the web, is left out of the effective section (IRC:22-2015 cl. 603.1.3(4)). Method in use: <b>${wm}</b>; change it under <a href="#" data-go="dd:materials">Design data › Materials › Slender web</a>. The composite columns leave out the same strip.`);
+    if (m.trim) why.push(`The top flange outstand ${f1(m.trim.outstand)} mm is over the Semi-Compact limit ${f1(m.trim.limit)} mm, so the flange is cut back to ${f0(m.trim.b_eff)} mm wide (IRC:22 Amendment 1, cl. 603.1.1).`);
+    if (!why.length) why.push('The section is not Slender, so the effective steel section is the gross section.');
+    return `<div class="card"><h2>${icon('section', 18)} ${esc(n)} <span class="hint">steel class (construction) ${esc(m.class)} · f<sub>y</sub> ${f0(m.fy)} MPa · γ<sub>m0</sub> ${m.gamma_m0}</span></h2>
+      <table class="tbl"><thead><tr><th>Property</th><th></th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th>Effective vs gross</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="note" style="margin-top:10px">${why.join('<br>')} Zp is the first moment of area about the equal-area axis of the steel section; Ze uses the fibre with the smaller Z. The ULS flexure checks (construction stage, Md and Md,LT) use the <b>effective</b> column; the composite stage uses the short-term Ze for the high-shear limit.</div></div>`;
+  };
+  return head('props', 'Section properties', 'Zp, Ze and the elastic properties of every section, gross and as the checks use them. Updates as you type; no Run needed.')
+    + (names.length ? names.map(card).join('') : `<div class="card empty"><p>No sections yet.</p></div>`);
 }
 
 const PROPS = [['A', 'Area', 'mm2'], ['I', 'Second moment of area I', 'mm4'], ['ybot', 'y bottom', 'mm'], ['ytop_girder', 'y top of girder', 'mm'], ['ytop_deck', 'y top of deck', 'mm'],
@@ -1510,7 +1546,7 @@ function renderChrome() {
 function go(pageKey, tab) {
   S.page = pageKey;
   if (tab) S.tab = tab;
-  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
+  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') || pageKey === 'secprops' ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
   renderChrome(); page();
 }
 
