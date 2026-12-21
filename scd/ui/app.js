@@ -252,8 +252,9 @@ function page() {
   else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
+  const keep = S._shown === p ? c.scrollTop : 0;   // same page re-drawn (End/Mid, Revised/Original): stay where you are (v0.21.4)
   c.innerHTML = `<div class="page">${h}</div>`;
-  c.scrollTop = 0;
+  c.scrollTop = keep; S._shown = p;
   $('#main').classList.toggle('noright', p === 'welcome' || p === 'secprops');
   $('#main').classList.remove('wide');
   inspector();
