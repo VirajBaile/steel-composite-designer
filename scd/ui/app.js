@@ -420,8 +420,47 @@ function pSecProps() {
       <table class="tbl"><thead><tr><th>Property</th><th></th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th>Effective vs gross</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       <div class="note" style="margin-top:10px">${why.join('<br>')} Zp is the first moment of area about the equal-area axis of the steel section; Ze uses the fibre with the smaller Z. The ULS flexure checks (construction stage, Md and Md,LT) use the <b>effective</b> column; the composite stage uses the short-term Ze for the high-shear limit.</div></div>`;
   };
-  return head('props', 'Section properties', 'Zp, Ze and the elastic properties of every section, gross and as the checks use them. Updates as you type; no Run needed.')
-    + (names.length ? names.map(card).join('') : `<div class="card empty"><p>No sections yet.</p></div>`);
+  return head('props', 'Section properties', 'Laid out like sheet 3 of your Excel design note. Updates as you type; no Run needed.')
+    + (names.length ? xlTable(M, names) + `<h3 style="margin:22px 0 8px">Gross and effective, section by section</h3>` + names.map(card).join('') : `<div class="card empty"><p>No sections yet.</p></div>`);
+}
+/* Sheet-3 layout (Viraj 2026-12-21): Sr No | Sectional properties | Units | per section: Steel only, Composite m short, m long. SI units as the Excel. */
+function xlTable(M, names) {
+  const ok = names.filter((n) => M[n] && M[n].gross && !M[n].error);
+  if (!ok.length) return '';
+  const nf = (v, dp) => v == null || !Number.isFinite(v) ? '–' : Number(v).toFixed(dp);
+  const sig = (v) => v == null || !Number.isFinite(v) ? '–' : (Math.abs(v) >= 1 ? Number(v).toFixed(4) : Number(v).toPrecision(4));
+  const dash = '<span class="mut">--</span>';
+  // each row: [label, unit, fn(m, stage) -> value or null, formatter]; stage = 'effective' | 'short' | 'long'
+  const P = (k) => (m) => m.plates[k];
+  const comp = (fn) => (m, st) => st === 'effective' ? null : fn(m, st);
+  const mm = (m, st) => st === 'short' ? m.m_short : m.m_long;
+  const R = [
+    ['Top flange width', 'm', (m) => P('bt')(m) / 1e3, 3], ['Top flange thickness', 'm', (m) => P('tt')(m) / 1e3, 3],
+    ['Web thickness', 'm', (m) => P('tw')(m) / 1e3, 3], ['Web depth', 'm', (m) => P('d')(m) / 1e3, 3],
+    ['Bottom flange width', 'm', (m) => P('bb')(m) / 1e3, 3], ['Bottom flange thickness', 'm', (m) => P('tb')(m) / 1e3, 3],
+    ['Top flange area', 'm2', (m) => P('At')(m) / 1e6, 's'], ['Web area (effective)', 'm2', (m) => P('Aw')(m) / 1e6, 's'],
+    ['Bottom flange area', 'm2', (m) => P('Ab')(m) / 1e6, 's'], ['Steel section area', 'm2', (m) => m.effective.A / 1e6, 's'],
+    ['Area of deck', 'm2', comp((m) => m.deck.b_eff * m.deck.t / 1e6), 's'], ['Thickness of deck', 'm', comp((m) => m.deck.t / 1e3), 4],
+    ['Effective deck width', 'm', comp((m) => m.deck.b_eff / 1e3), 3], ['Effective deck area (÷ m)', 'm2', comp((m, st) => m.deck.b_eff * m.deck.t / mm(m, st) / 1e6), 's'],
+    ['Total area of section', 'm2', (m, st) => m[st].A / 1e6, 's'], ['I<sub>yy</sub>', 'm4', (m, st) => m[st].I / 1e12, 's'],
+    ['y<sub>bot</sub>', 'm', (m, st) => m[st].ybot / 1e3, 4], ['y<sub>top,girder</sub>', 'm', (m, st) => m[st].ytop / 1e3, 4],
+    ['y<sub>top,deck</sub>', 'm', comp((m, st) => m[st].Ztop_deck ? m[st].I / m[st].Ztop_deck / 1e3 : null), 4],
+    ['Z<sub>bot</sub>', 'm3', (m, st) => m[st].Zbot / 1e9, 's'], ['Z<sub>top,girder</sub>', 'm3', (m, st) => m[st].Ztop / 1e9, 's'],
+    ['Z<sub>top,deck</sub>', 'm3', comp((m, st) => m[st].Ztop_deck != null ? m[st].Ztop_deck / 1e9 : null), 's'],
+    ['Z<sub>e</sub> = min(Z<sub>bot</sub>, Z<sub>top,girder</sub>)', 'm3', (m, st) => m[st].Ze / 1e9, 's', true],
+    ['Z<sub>p</sub> (plastic modulus)', 'm3', (m, st) => st === 'effective' ? m.effective.Zp / 1e9 : null, 's', true],
+    ['β<sub>b</sub> = Z<sub>e</sub>/Z<sub>p</sub> (Semi-Compact), 1.0 otherwise', '', (m, st) => st === 'effective' ? m.effective.beta : null, 3],
+    ['M<sub>d</sub> = min(β<sub>b</sub> Z<sub>p</sub>, 1.2 Z<sub>e</sub>) f<sub>y</sub>/γ<sub>m0</sub>, no LTB', 'kNm', (m, st) => st === 'effective' ? m.effective.Md : null, 0, true],
+  ];
+  const stages = ['effective', 'short', 'long'];
+  const th1 = ok.map((n) => `<th colspan="3" class="c xlsec">${esc(n)} section</th>`).join('');
+  const th2 = ok.map((n) => `<th rowspan="2" class="c xlsub">Steel only</th><th colspan="2" class="c xlsub">Composite</th>`).join('');
+  const th3 = ok.map((n) => `<th class="c xlsub">${M[n].m_short}</th><th class="c xlsub">${M[n].m_long}</th>`).join('');
+  const body = R.map(([lab, un, fn, dp, hl], i) => `<tr${hl ? ' class="hl"' : ''}><td class="c">${i + 1}</td><td class="xll">${lab}</td><td class="c">${un ? u(un) : ''}</td>`
+    + ok.map((n) => stages.map((st) => { const v = fn(M[n], st); return `<td class="r xlv${st === 'effective' ? ' xlfirst' : ''}">${v == null ? dash : dp === 's' ? sig(v) : nf(v, dp)}</td>`; }).join('')).join('') + '</tr>').join('');
+  return `<div class="card"><h2>${icon('props', 18)} Sectional properties <span class="hint">steel section with the ineffective web removed (as used in the checks) · composite with the slab ÷ modular ratio m</span></h2>
+    <div style="overflow-x:auto"><table class="tbl xltbl"><thead><tr><th rowspan="3" class="c">Sr No</th><th rowspan="3" class="xll">Sectional properties</th><th rowspan="3" class="c">Units</th>${th1}</tr><tr>${th2}</tr><tr>${th3}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="note" style="margin-top:8px">Rows 1 to 22 follow sheet 3 of the Excel design note. Rows 23 to 26 add the values the ULS flexure check uses. y<sub>bot</sub> is from the bottom of steel; y<sub>top</sub> are from the neutral axis.</div></div>`;
 }
 
 const PROPS = [['A', 'Area', 'mm2'], ['I', 'Second moment of area I', 'mm4'], ['ybot', 'y bottom', 'mm'], ['ytop_girder', 'y top of girder', 'mm'], ['ytop_deck', 'y top of deck', 'mm'],

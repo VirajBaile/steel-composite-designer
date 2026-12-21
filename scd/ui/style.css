@@ -557,3 +557,13 @@ svg.tsk{background:linear-gradient(#f7f8fb,#eceff4);border-radius:8px;max-width:
 html.dark svg.tsk text{fill:#222}
 .ftbl.tmp td input.num{width:80px}
 .ftbl.tmp td.nm{font-size:12px;white-space:nowrap}
+
+/* Section properties in the Excel sheet-3 layout (v0.20.1) */
+.xltbl th.xlsec{background:var(--accbg, #e8f0fe);border-left:2px solid var(--line)}
+.xltbl th.xlsub{font-weight:600}
+.xltbl td.xlv{font-variant-numeric:tabular-nums;background:color-mix(in srgb, var(--acc) 4%, transparent)}
+.xltbl td.xlfirst{border-left:2px solid var(--line)}
+.xltbl td.r{text-align:right}
+.xltbl td, .xltbl th{padding:5px 9px;white-space:nowrap}
+.xltbl td.xll, .xltbl th.xll{text-align:left}
+.xltbl td.c, .xltbl th.c{text-align:center}

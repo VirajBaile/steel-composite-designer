@@ -232,7 +232,11 @@ class Session:
         return {"location": loc.name, "class": sb["cls"].label, "web_method": p.design.web_method, "semi": semi, "fy": fy, "gamma_m0": gm0,
                 "hole": list(ctx.hole) if ctx.hole else None, "trim": trim,
                 "gross": gross, "effective": eff,
-                "short": el(ctx.short), "long": el(ctx.long), "m_short": ctx.m_short, "m_long": ctx.m_long}
+                "short": el(ctx.short), "long": el(ctx.long), "m_short": ctx.m_short, "m_long": ctx.m_long,
+                "plates": {"bt": g.top[0].b, "tt": g.t_top, "tw": g.web_t, "d": g.web_d, "bb": g.bottom[0].b,
+                           "tb": g.t_bottom, "At": sum(q.b * q.t for q in g.top), "Ab": sum(q.b * q.t for q in g.bottom),
+                           "Aw": g.web_t * (g.web_d - (ctx.hole[1] if ctx.hole else 0.0)), "Aw_gross": g.web_t * g.web_d},
+                "deck": {"b_eff": p.deck.b_eff, "t": p.deck.t, "haunch": p.deck.haunch}}
 
     def _changed(self):
         self.dirty = True
