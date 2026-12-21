@@ -203,9 +203,9 @@ function nav() {
   const dd = st.derived.length ? '<span class="dot ok" title="Inputs valid"></span>' : '<span class="dot bad" title="Check the inputs"></span>';
   let h = `<div class="ptitle">Project</div><div class="nav">${row('welcome', 'home', 'Start')}${row('info', 'info', 'Project info')}</div>`;
   h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:bridge', 'geometry', 'Bridge in 3D', S.st.bridge && S.st.bridge.errors.length ? '<span class="dot bad" title="Check the layout"></span>' : '')}${row('dd:spans', 'geometry', 'Spans and supports')}${row('dd:girders', 'section', 'Girders, splices, zones')}${row('dd:bracing', 'check', 'Diaphragms, bracing, stoppers')}${row('dd:stiff', 'flange', 'Stiffeners')}${row('dd:geometry', 'geometry', 'Deck geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
-  h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n, _, all) => row('sec:' + n, 'section', esc(n), (prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')
+  h += `<div class="ptitle">2 · Sections</div><div class="nav">${row('secprops', 'props', 'Section properties')}` + Object.keys(st.project.sections).map((n, _, all) => row('sec:' + n, 'section', esc(n), (prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')
       + (all.length > 1 ? `<button class="nbin" data-cmd="delsec:${esc(n)}" title="Delete section ${esc(n)}">${icon('delete', 14)}</button>` : ''))).join('')
-    + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div>${row('secprops', 'props', 'Section properties (Zp, Ze)')}</div>`;
+    + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
   const fl = (S.fd || st.project.forces).locations;
   h += `<div class="ptitle">3 · Forces</div><div class="nav">${row('forces', 'axes', 'Axes and signs', (st.forces_warnings || []).length ? '<span class="dot bad" title="Check the sign of My"></span>' : '')}`
     + fl.map((l, i) => row('forces:' + i, 'location', esc(l.name), `<span class="pill ${fFilled(l) ? 'ok' : 'grey'}">${fFilled(l)}</span>`
@@ -383,7 +383,12 @@ function pSection(name) {
           <div class="inp"><input type="number" step="any" data-web="web_t" value="${g.web_t}"><span class="u">tw</span></div>
           <span class="grow"></span><div class="inp"><select data-web="grade">${S.meta.steel_grades.map((o) => `<option${o === g.grade ? ' selected' : ''}>${o}</option>`).join('')}</select></div></div></div></div>
         <div class="card"><h2>${icon('flange', 18)} Bottom flange</h2><div class="plates">${plateRows('bottom', g.bottom)}</div></div>
-      </div></div>`;
+      </div></div><div id="secXl">${secXl(name)}</div>`;
+}
+function secXl(name) {
+  const M = S.st.moduli || {};
+  const t = M[name] ? xlTable(M, [name]) : '';
+  return t ? t + `<p class="mut" style="margin:-6px 0 12px">All sections side by side, with the gross vs effective comparison: <a href="#" data-go="secprops">Section properties</a>.</p>` : '';
 }
 function kpis(name) {
   const pv = S.st.previews[name] || {};
@@ -421,8 +426,22 @@ function pSecProps() {
       <table class="tbl"><thead><tr><th>Property</th><th></th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th>Effective vs gross</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       <div class="note" style="margin-top:10px">${why.join('<br>')} Zp is the first moment of area about the equal-area axis of the steel section; Ze uses the fibre with the smaller Z. The ULS flexure checks (construction stage, Md and Md,LT) use the <b>effective</b> column; the composite stage uses the short-term Ze for the high-shear limit.</div></div>`;
   };
-  return head('props', 'Section properties', 'Laid out like sheet 3 of your Excel design note. Updates as you type; no Run needed.')
-    + (names.length ? xlTable(M, names) + `<h3 style="margin:22px 0 8px">Gross and effective, section by section</h3>` + names.map(card).join('') : `<div class="card empty"><p>No sections yet.</p></div>`);
+  return head('props', 'Section properties', '2 · Sections. Laid out like sheet 3 of your Excel design note. Updates as you type; no Run needed.')
+    + (names.length ? xlTable(M, names) + `<h3 style="margin:22px 0 8px">Gross and effective, section by section</h3>` + names.map(card).join('') + propsWorking() : `<div class="card empty"><p>No sections yet.</p></div>`);
+}
+/* Revised/original tables and the part-by-part working, moved here from Results (Viraj 2026-12-21: "section properties in the Sections tab, not Results"). Needs Run. */
+function propsWorking() {
+  const res = S.st.results;
+  if (!res) return `<div class="card"><h2>${icon('props', 18)} Revised and original tables, part by part</h2><p class="mut">Press <b>Run</b> to add the revised and original property tables and the part-by-part working (A·y, A·h², I<sub>0</sub>) for each section.</p><button class="tbtn run" data-cmd="run">▶&nbsp; Run now</button></div>`;
+  const r = res.sections.find((x) => x.label === S.resSec) || res.sections[0]; S.resSec = r.label;
+  const stages = S.resView === 'revised' ? r.revised : r.original;
+  const chips = `<div class="chips" style="margin:0 0 10px">${res.sections.map((x) => `<button class="chip${x.label === r.label ? ' on' : ''}" data-res="${esc(x.label)}">${esc(x.label)} <span class="cl">${x.class}</span></button>`).join('')}</div>`;
+  const tbl = `<table class="tbl"><thead><tr><th>Property</th>${stages.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`
+    + PROPS.map(([k, lab, un]) => `<tr><td>${lab} <span class="u">${u(un)}</span></td>${stages.map((s) => `<td>${fnum(s.props[k], un)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  return `<h3 style="margin:22px 0 8px">Revised and original tables, part by part (from the last Run)</h3>${chips}
+    <div class="card"><h2>${icon('props', 18)} ${esc(r.label)} section <span class="hint">${S.resView === 'revised' ? 'revised (ineffective web removed)' : 'original (gross)'}</span>
+      <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div>`
+    + compCard(r, stages);
 }
 /* Sheet-3 layout (Viraj 2026-12-21): Sr No | Sectional properties | Units | per section: Steel only, Composite m short, m long. SI units as the Excel. */
 function xlTable(M, names) {
@@ -475,8 +494,6 @@ function pResults() {
   const stages = S.resView === 'revised' ? r.revised : r.original;
   const chips = `<div class="chips">${res.sections.map((x) => `<button class="chip${x.label === r.label ? ' on' : ''}" data-res="${esc(x.label)}">${esc(x.label)} <span class="cl">${x.class}</span></button>`).join('')}</div>`;
   const steel = (S.resView === 'revised' ? r.revised : r.original)[0].props;
-  const tbl = `<table class="tbl"><thead><tr><th>Property</th>${stages.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`
-    + PROPS.map(([k, lab, un]) => `<tr><td>${lab} <span class="u">${u(un)}</span></td>${stages.map((s) => `<td>${fnum(s.props[k], un)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   const recs = r.records.map(recHtml).join('');
   return head('results', 'Results', 'Module 2 · Section properties and classification', chips)
     + `<div class="grid2" style="grid-template-columns:1fr 1.25fr">
@@ -486,9 +503,9 @@ function pResults() {
           ${r.class !== r.class_original ? `<span class="pill info">as built: ${r.class_original}</span>` : ''}</div>
           <div class="ladder">${LADDER.map((l) => `<span class="${l === r.class ? 'on' : ''}">${l}</span>`).join('')}</div>
           ${r.hole ? `<div class="banner" style="margin:12px 0 0">${icon('warn', 18)}<div><b>Slender web made effective</b>${f0(r.hole[1])} mm of web, starting ${f0(r.hole[0])} mm below the top of the web, is left out of the revised properties.</div></div>` : ''}</div>
-        <div class="card"><h2>${icon('props', 18)} Section properties <span class="hint">${S.resView === 'revised' ? 'revised (ineffective web removed)' : 'original (gross)'}</span>
-          <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div></div></div>`
-    + classCard(r) + webCard(r) + compCard(r, stages)
+        <div class="card"><h2>${icon('props', 18)} Section properties</h2><p>Section properties now live under <b>2 · Sections</b>, laid out like sheet 3 of your Excel, with the revised and original tables and the part-by-part working below it.</p>
+          <button class="tbtn" data-go="secprops">${icon('props', 16)}&nbsp; Open Sections › Section properties</button></div></div></div>`
+    + classCard(r) + webCard(r)
     + `<div class="card"><h2>${icon('classify', 18)} Checks, clause by clause</h2>${recs}</div>`;
 }
 const f1 = (v) => v == null ? '–' : Number(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -1632,6 +1649,7 @@ async function pushSection(name, g) {
   $('#secBanner').innerHTML = '';
   $('#secSketch').innerHTML = SK.girder(S.st.project.sections[name], {deck: S.st.deck, width: 460, height: 460});
   $('#kpis').innerHTML = kpis(name);
+  if ($('#secXl')) $('#secXl').innerHTML = secXl(name);
   inspector(); renderChrome();
 }
 
@@ -1675,7 +1693,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (t.dataset.tab) {
       const k = t.dataset.tab; S.tab = k;
-      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : (FD().locations.length ? 'forces:0' : 'forces'), checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
+      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') || S.page === 'secprops' ? S.page : 'secprops', forces: S.page.startsWith('forces') ? S.page : (FD().locations.length ? 'forces:0' : 'forces'), checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
       if (target) go(target, k); else { renderChrome(); }
       return;
     }
@@ -1685,9 +1703,9 @@ document.addEventListener('click', async (e) => {
     const c = t.dataset.cmd;
     if (c.startsWith('go:')) return go(c.slice(3));
     if (c.startsWith('girder:')) { await pushDesign(c.slice(7)); return go(S.page.startsWith('dd:') ? S.page : 'dd:geometry'); }
-    if (c.startsWith('res:')) { S.resSec = c.slice(4); return go('results'); }
-    if (c.startsWith('view:')) { S.resView = c.slice(5); return go('results'); }
-    if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go('results'); }
+    if (c.startsWith('res:')) { S.resSec = c.slice(4); return go(S.page === 'secprops' ? 'secprops' : 'results'); }
+    if (c.startsWith('view:')) { S.resView = c.slice(5); return go(S.page === 'secprops' ? 'secprops' : 'results'); }
+    if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go(S.page === 'secprops' ? 'secprops' : 'results'); }
     if (c.startsWith('delsec:')) return CMD.deleteSection(c.slice(7));
     if (c.startsWith('delloc:')) return CMD.deleteLoc(+c.slice(7));
     if (c === 'dupSection') return CMD.addSection(curSection());

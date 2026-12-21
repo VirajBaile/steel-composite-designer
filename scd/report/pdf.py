@@ -168,13 +168,24 @@ def _contents(reports: list[SectionReport]) -> list:
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
+# Report wording for coded design-data choices (device QA v0.21.2: the PDF printed "amd1", "yield", "axial").
+CHOICE_TEXT = {
+    "web_method": {"amd1": "IRC:22 Amd. 1 (July 2017), cl. 603.1.3(4), Fig. 4b", "sp120": "IRC:SP:120 Annexure 2"},
+    "web_stress": {"yield": "At yield (fcw = fyw)", "actual": "Actual stresses"},
+    "web_r1": {"axial": "Axial force only", "bending": "Average web bending stress"},
+    "construction": {"unpropped": "Un-propped", "propped": "Propped"},
+    "aggregate": {"quartzite": "Granite / quartzite (1.0)", "limestone": "Limestone (0.9)", "sandstone": "Sandstone (0.7)",
+                  "basalt": "Basalt (1.2)"},
+}
+
+
 def _inputs_table(d, keys) -> Table:
     rows = [["Input", "Value", "Unit"]]
     for name in keys:
         _, label, unit, factor, dec, _mx = SPEC[name]
         v = getattr(d, name)
         if factor is None:
-            rows.append([label, str(v), ""])
+            rows.append([label, Paragraph(CHOICE_TEXT.get(name, {}).get(v, str(v)), BODY), ""])
         else:
             shown = v / factor
             rows.append([label, f"{shown:,.{dec}f}", _u(unit or "-") or "-"])
