@@ -449,7 +449,7 @@ function xlTable(M, names) {
     ['Z<sub>top,deck</sub>', 'm3', comp((m, st) => m[st].Ztop_deck != null ? m[st].Ztop_deck / 1e9 : null), 's'],
     ['Z<sub>e</sub> = min(Z<sub>bot</sub>, Z<sub>top,girder</sub>)', 'm3', (m, st) => m[st].Ze / 1e9, 's', true],
     ['Z<sub>p</sub> (plastic modulus)', 'm3', (m, st) => st === 'effective' ? m.effective.Zp / 1e9 : null, 's', true],
-    ['β<sub>b</sub> = Z<sub>e</sub>/Z<sub>p</sub> (Semi-Compact), 1.0 otherwise', '', (m, st) => st === 'effective' ? m.effective.beta : null, 3],
+    ['β<sub>b</sub> = Z<sub>e</sub>/Z<sub>p</sub> (Semi-Compact, or Slender with the web made effective), 1.0 otherwise', '', (m, st) => st === 'effective' ? m.effective.beta : null, 3],
     ['M<sub>d</sub> = min(β<sub>b</sub> Z<sub>p</sub>, 1.2 Z<sub>e</sub>) f<sub>y</sub>/γ<sub>m0</sub>, no LTB', 'kNm', (m, st) => st === 'effective' ? m.effective.Md : null, 0, true],
   ];
   const stages = ['effective', 'short', 'long'];
