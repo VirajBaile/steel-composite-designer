@@ -43,6 +43,7 @@ class Ctx:
     inp: CheckInputs
     propped: bool = False        # IRC:22 cl. 604.1.1: props carry the steel stage; permanent loads on the composite
     web_method: str = "amd1"
+    web_ratio: float = 1.0       # fcw/fyw for the Amendment 1 slender web: 1.0 at yield (default), < 1 with actual stresses
     web_r1: str = "axial"        # Table 2 web "generally": r1 from axial force (default) or from bending
     alpha: float = 1.2e-5        # coefficient of thermal expansion (IRC:SP:120: 12e-6 /°C for composite sections)
     b_restraint: float = 0.0     # slab width restrained by temperature (IRC:SP:120 sec. 5: full width to the girder's share)
@@ -95,9 +96,26 @@ class Ctx:
         return out
 
 
+def web_stress_ratio(loc: Location, g: IGirder, gross: SectionProps, mode: str) -> float:
+    """fcw/fyw at the top of the web for IRC:22 Amendment 1 Fig. 4b. "yield" (default, Viraj 2026-12-21): 1.0, the
+    section is taken at yield as the ULS moment capacity assumes. "actual": the largest factored construction-stage
+    moment on the gross steel section, fcw = M (yt - tf) / I (as IRC:SP:120 Annex 2 works its example on the steel
+    section), capped at 1.0. No construction rows: 1.0."""
+    if mode != "actual":
+        return 1.0
+    rows = [loc.design_row(r) for r in loc.combos.get("Construction", [])]
+    M = max((abs(r.My) for r in rows), default=0.0) * 1e6
+    if M <= 0:
+        return 1.0
+    fcw = M * (gross.ytop_girder - g.t_top) / gross.I
+    return max(min(fcw / fy_of(g.grade, g.web_t), 1.0), 0.0)
+
+
 def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp: CheckInputs) -> Ctx:
     gross = steel_props(g)
-    hole = effective_web_hole(g, gross.ytop_girder, getattr(design, "web_method", "amd1"), getattr(design, "web_r1", "axial"))
+    ratio = web_stress_ratio(loc, g, gross, getattr(design, "web_stress", "yield"))
+    hole = effective_web_hole(g, gross.ytop_girder, getattr(design, "web_method", "amd1"), getattr(design, "web_r1", "axial"),
+                              ratio)
     conc = _concrete.concrete(design.concrete_grade)
     return Ctx(
         loc=loc, forces=forces, g=g, deck=deck, hole=hole,
@@ -109,7 +127,7 @@ def build_ctx(loc: Location, forces: Forces, g: IGirder, deck: Deck, design, inp
         span=design.span_eff, rebar_fy=design.rebar_fy, weld_fu=design.weld_fu, gamma_mw=design.gamma_mw,
         inp=inp, propped=getattr(design, "construction", "unpropped") == "propped",
         alpha=getattr(design, "alpha", 1.2e-5), wc_t=float(getattr(design, "wc_t", 50.0) or 0.0), b_restraint=max(deck.b_eff, getattr(design, "spacing", 0.0)),
-        web_method=getattr(design, "web_method", "amd1"), web_r1=getattr(design, "web_r1", "axial"))
+        web_method=getattr(design, "web_method", "amd1"), web_r1=getattr(design, "web_r1", "axial"), web_ratio=ratio)
 
 
 def steel_rects_revised(ctx: Ctx):

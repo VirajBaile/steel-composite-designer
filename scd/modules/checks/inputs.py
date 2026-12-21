@@ -30,6 +30,7 @@ class CheckInputs:
     shrinkage_strain: float = 0.0002
     creep_factor: float = 0.5
     sls_source: int = 1                     # SLS stresses from: 1 = unfactored load cases of each location (M/Z per case), 0 = rare combination rows
+    sls_web: int = 0                        # slender web for SLS: 0 = same strip as ULS (default), 1 = Amendment 1 from the actual rare stresses (Viraj 2026-12-21)
     g_sls_dl: float = 1.0                   # rare combination factors (IRC:6 Table B.4, IRC:SP:120 example): DL, SIDL, surfacing
     g_sls_sidl: float = 1.0
     g_sls_wc: float = 1.2
@@ -243,6 +244,8 @@ class CheckInputs:
                 e.append("Temperature and live load combination factors must be between 0 and 1.")
             if self.sls_source not in (0, 1):
                 e.append("SLS stresses from must be 1 (load cases) or 0 (rare combination rows).")
+            if self.sls_web not in (0, 1):
+                e.append("Slender web for SLS must be 0 (same as ULS) or 1 (actual SLS stresses).")
             if self.temp_method not in (0, 1):
                 e.append("Temperature difference stresses must be 1 (calculate) or 0 (by hand).")
             if self.mcr_gross not in (0, 1):
@@ -283,6 +286,7 @@ GROUPS: list[tuple[str, list[tuple]]] = [
         ("shrinkage_strain", "Differential shrinkage strain", "", 1, 5),
         ("creep_factor", "Creep factor on shrinkage stress", "", 1, 2),
         ("sls_source", "SLS stresses from", "", 1, 0),
+        ("sls_web", "Slender web for SLS", "", 1, 0),
         ("g_sls_dl", "Rare factor on dead load (steel + wet concrete)", "", 1, 2),
         ("g_sls_sidl", "Rare factor on SIDL", "", 1, 2), ("g_sls_wc", "Rare factor on wearing coat (surfacing)", "", 1, 2),
         ("temp_method", "Temperature difference stresses", "", 1, 0),

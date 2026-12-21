@@ -15,7 +15,7 @@ LANES = (
          ("IRC:22-2015 cl. 601.4, Table 1", "IRC:22-2015 cl. 603.2.1", "IS 2062:2011 Table 2"),
          "Materials, partial factors, deck and girder layout"),
         ("section_properties", "section_properties", "Section properties and classification", "sec", ("Section",),
-         ("IRC:22-2015 cl. 603.1.3(4), Fig. 4b", "IRC:22-2015 cl. 603.1.4, Fig. 5, Table 2", "IRC:22-2015 cl. 604.3"),
+         ("IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017)", "IRC:22-2015 cl. 603.1.4, Fig. 5, Table 2", "IRC:22-2015 cl. 604.3"),
          "Effective width, modular ratios, class, revised web"),
         ("forces", "forces", "Design forces", "forces", ("Forces",),
          ("IRC:6-2017 Table B.3", "IRC:22-2015 cl. 603.1"),

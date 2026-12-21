@@ -164,6 +164,7 @@ function ribbon() {
     const names = Object.keys(st.project.sections), cur = curSection();
     p = grp('Sections', names.map((n) => tb('go:sec:' + n, 'section', n, 'Edit section ' + n, S.page === 'sec:' + n)).join(''))
       + grp('Edit', tb('addSection', 'add', 'Add', 'Add a design section') + tb('dupSection', 'duplicate', 'Duplicate', 'Copy the current section') + tb('renameSection', 'rename', 'Rename', 'Rename the current section') + tb('deleteSection', 'delete', 'Delete', 'Delete the current section', false, names.length < 2))
+      + grp('Properties', tb('go:secprops', 'props', 'Zp, Ze', 'Section properties of every section: gross and as used in the checks, with Zp, Ze and βb', S.page === 'secprops'))
       + grp('Check', tb('run', 'run', 'Run', 'Section properties and classification (F5)'));
   } else if (S.tab === 'forces') {
     const locs = (S.fd || st.project.forces).locations, li = S.page.startsWith('forces:') ? fLocIdx() : -1;   /* nothing highlighted on Axes & signs (v0.16.1) */
@@ -182,7 +183,7 @@ function ribbon() {
     const res = st.results;
     p = grp('Calculate', tb('run', 'run', res ? 'Run again' : 'Run', 'Run all modules (F5)'))
       + (res ? grp('Section', res.sections.map((r) => tb('res:' + r.label, 'section', r.label, 'Results for ' + r.label, S.resSec === r.label)).join('')) : '')
-      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
+      + grp('Show', tb('view:revised', 'props', 'Revised', 'Properties with the ineffective web removed (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017)', S.resView === 'revised') + tb('view:original', 'props', 'Original', 'Gross section properties', S.resView === 'original'))
       + grp('Export', tb('pdf', 'pdf', 'Export PDF', 'Write the design note'));
   } else if (S.tab === 'report') {
     p = grp('Report', tb('pdf', 'pdf', 'Export PDF', 'Write the design note') + tb('go:info', 'info', 'Project info', 'Names on the cover page'))
@@ -202,7 +203,7 @@ function nav() {
   const dd = st.derived.length ? '<span class="dot ok" title="Inputs valid"></span>' : '<span class="dot bad" title="Check the inputs"></span>';
   let h = `<div class="ptitle">Project</div><div class="nav">${row('welcome', 'home', 'Start')}${row('info', 'info', 'Project info')}</div>`;
   h += `<div class="ptitle">1 · Design data</div><div class="nav">${row('dd:bridge', 'geometry', 'Bridge in 3D', S.st.bridge && S.st.bridge.errors.length ? '<span class="dot bad" title="Check the layout"></span>' : '')}${row('dd:spans', 'geometry', 'Spans and supports')}${row('dd:girders', 'section', 'Girders, splices, zones')}${row('dd:bracing', 'check', 'Diaphragms, bracing, stoppers')}${row('dd:stiff', 'flange', 'Stiffeners')}${row('dd:geometry', 'geometry', 'Deck geometry', dd)}${row('dd:deck', 'deck', 'Deck slab')}${row('dd:materials', 'steel', 'Materials')}${row('dd:connections', 'studs', 'Studs and welds')}</div>`;
-  h += `<div class="ptitle">2 · Sections</div><div class="nav">` + Object.keys(st.project.sections).map((n, _, all) => row('sec:' + n, 'section', esc(n), (prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')
+  h += `<div class="ptitle">2 · Sections</div><div class="nav">${row('secprops', 'props', 'Section properties')}` + Object.keys(st.project.sections).map((n, _, all) => row('sec:' + n, 'section', esc(n), (prev[n] && prev[n].class ? `<span class="pill grey">${prev[n].class}</span>` : '<span class="dot bad"></span>')
       + (all.length > 1 ? `<button class="nbin" data-cmd="delsec:${esc(n)}" title="Delete section ${esc(n)}">${icon('delete', 14)}</button>` : ''))).join('')
     + `<div class="nrow sub" data-cmd="addSection" style="color:var(--acc)">+ Add section</div></div>`;
   const fl = (S.fd || st.project.forces).locations;
@@ -241,6 +242,7 @@ function page() {
   else if (p === 'info') h = pInfo();
   else if (typeof LYPAGES !== 'undefined' && LYPAGES[p]) h = pLayout(p);
   else if (PAGES[p]) h = pDesign(p);
+  else if (p === 'secprops') h = pSecProps();
   else if (p.startsWith('sec:')) h = pSection(p.slice(4));
   else if (p === 'forces') h = pForcesHome();
   else if (p.startsWith('forces:')) h = pForcesLoc(+p.slice(7));
@@ -250,9 +252,10 @@ function page() {
   else if (p.startsWith('chk:')) h = pCheckModule(p.slice(4));
   else if (p === 'results') h = pResults();
   else if (p === 'report') h = pReport();
-  c.innerHTML = `<div class="page">${h}</div>`;
-  c.scrollTop = 0;
-  $('#main').classList.toggle('noright', p === 'welcome');
+  const keep = S._shown === p ? c.scrollTop : 0;   // same page re-drawn (End/Mid, Revised/Original): stay where you are (v0.21.4)
+  c.innerHTML = `<div class="page${p === 'secprops' || p.startsWith('sec:') ? ' pwide' : ''}">${h}</div>`;   // v0.21.6: sheet-3 table needs the width
+  c.scrollTop = keep; S._shown = p;
+  $('#main').classList.toggle('noright', p === 'welcome' || p === 'secprops');
   $('#main').classList.remove('wide');
   inspector();
   bindPage();
@@ -286,7 +289,8 @@ function fieldHtml(fl, d) {
   const v = d[fl.name];
   if (fl.factor == null) {
     const opts = fl.name === 'concrete_grade' ? S.meta.concrete_grades : fl.name === 'web_method'
-      ? [['amd1', 'IRC:22 Amendment 1, Fig. 4b'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      ? [['amd1', 'IRC:22 Amd. 1 (2017)'], ['sp120', 'IRC:SP:120 Annexure 2 (Excel note)']]
+      : fl.name === 'web_stress' ? [['yield', 'At yield'], ['actual', 'Actual stresses']]
       : fl.name === 'web_r1' ? [['axial', 'Axial force only (IRC:24 Note 5)'], ['bending', 'Average web bending stress']]
       : fl.name === 'construction' ? [['unpropped', 'Un-propped'], ['propped', 'Propped']]
       : fl.name === 'aggregate' ? [['quartzite', 'Granite (1.0)'], ['limestone', 'Limestone (0.9)'], ['sandstone', 'Sandstone (0.7)'], ['basalt', 'Basalt (1.2)']]
@@ -380,12 +384,116 @@ function pSection(name) {
           <div class="inp"><input type="number" step="any" data-web="web_t" value="${g.web_t}"><span class="u">tw</span></div>
           <span class="grow"></span><div class="inp"><select data-web="grade">${S.meta.steel_grades.map((o) => `<option${o === g.grade ? ' selected' : ''}>${o}</option>`).join('')}</select></div></div></div></div>
         <div class="card"><h2>${icon('flange', 18)} Bottom flange</h2><div class="plates">${plateRows('bottom', g.bottom)}</div></div>
-      </div></div>`;
+      </div></div><div id="secXl">${secXl(name)}</div>`;
+}
+function secXl(name) {
+  const M = S.st.moduli || {};
+  const t = M[name] ? xlTable(M, [name]) : '';
+  return t ? t + `<p class="mut" style="margin:-6px 0 12px">All sections side by side, with the gross vs effective comparison: <a href="#" data-go="secprops">Section properties</a>.</p>` : '';
 }
 function kpis(name) {
   const pv = S.st.previews[name] || {};
   const k = (lab, v, unit) => `<div class="kpi"><div class="k">${lab}</div><div class="v">${v}<small>${unit}</small></div></div>`;
   return `<h2>At a glance <span class="hint">steel section alone</span></h2><div class="kpis">${k('Depth', f0(pv.depth), 'mm')}${k('Area', f0(pv.A), 'mm²')}${k('Steel weight', pv.mass ? pv.mass.toFixed(0) : '–', 'kg/m')}${k('Class (as built)', pv.class || '–', '')}</div>`;
+}
+
+/* Section properties with Zp and Ze, live (v0.20.0, Viraj 2026-12-21: "where did section properties go", Excel Zp/Ze differ).
+   Added beside Results, which stays as it was. */
+const MODROWS = [['A', 'Area', 'A', 'mm2'], ['I', 'Second moment of area', 'I', 'mm4'], ['ybot', 'NA above bottom of steel', 'y<sub>bot</sub>', 'mm'],
+  ['ytop', 'NA below top of girder', 'y<sub>top</sub>', 'mm'], ['Ztop', 'Elastic modulus, top of girder', 'Z<sub>top</sub>', 'mm3'],
+  ['Zbot', 'Elastic modulus, bottom of girder', 'Z<sub>bot</sub>', 'mm3'], ['Ze', 'Elastic modulus Ze = min(Z<sub>top</sub>, Z<sub>bot</sub>)', 'Z<sub>e</sub>', 'mm3'],
+  ['Zp', 'Plastic modulus', 'Z<sub>p</sub>', 'mm3'], ['beta', 'β<sub>b</sub> = Ze/Zp (Semi-Compact), 1.0 (Plastic, Compact)', 'β<sub>b</sub>', ''],
+  ['Md', 'Md = min(β<sub>b</sub> Zp, 1.2 Ze) f<sub>y</sub>/γ<sub>m0</sub> (no LTB)', 'M<sub>d</sub>', 'kNm']];
+function pSecProps() {
+  const M = S.st.moduli || {}, names = Object.keys(M);
+  const sci = (v) => v == null ? '–' : Math.abs(v) >= 1e6 ? Number(v).toExponential(4).replace('e+', ' × 10^').replace(/\^(\d+)/, (_, d) => '<sup>' + d + '</sup>') : Number(v).toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) < 10 ? 3 : 0});
+  const card = (n) => {
+    const m = M[n];
+    if (!m || m.error || !m.gross) return `<div class="card"><h2>${icon('section', 18)} ${esc(n)}</h2><p class="mut">${m && m.error ? 'Not available: ' + esc(m.error) : 'Check the section inputs.'}</p></div>`;
+    const cols = [['gross', 'Steel, gross'], ['effective', 'Steel, effective (used in ULS)'], ['long', `Composite long-term (m = ${m.m_long})`], ['short', `Composite short-term (m = ${m.m_short})`]];
+    const diff = (k) => {
+      const a = m.gross[k], b = m.effective[k];
+      if (a == null || b == null || !a) return '';
+      const d = (b / a - 1) * 100;
+      return Math.abs(d) < 0.05 ? '<span class="mut">same</span>' : `<span class="${Math.abs(d) >= 3 ? 'pill warn' : 'mut'}">${d > 0 ? '+' : ''}${d.toFixed(1)}%</span>`;
+    };
+    const rows = MODROWS.map(([k, lab, sym, un]) => `<tr${k === 'Ze' || k === 'Zp' ? ' class="hl"' : ''}><td>${lab}</td><td>${sym}</td>${cols.map(([c]) => `<td>${m[c][k] == null ? '<span class="mut">–</span>' : sci(m[c][k])}</td>`).join('')}<td>${diff(k)}</td><td class="u">${u(un)}</td></tr>`).join('');
+    const why = [];
+    const wm = m.web_method === 'sp120' ? 'IRC:SP:120 Annex 2 (d − 126 ε t<sub>w</sub>, as in the Excel design notes)' : 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017): d<sub>c,eff</sub> = 120 ε t<sub>w</sub> / [(1 + (f<sub>cw</sub> − f<sub>tw</sub>)/f<sub>yw</sub>)(1 + f<sub>tw</sub>/f<sub>cw</sub>)]';
+    if (m.hole) why.push(`The web is ${esc(m.class)} at f<sub>y</sub> = ${f0(m.fy)} MPa, so ${f1(m.hole[1])} mm of web, starting ${f1(m.hole[0])} mm below the top of the web, is left out of the effective section (IRC:22-2015 cl. 603.1.3(4)). Method in use: <b>${wm}</b>${m.web_method === 'sp120' ? '' : m.web_ratio >= 0.9999 ? ', web at yield (f<sub>cw</sub> = f<sub>yw</sub>)' : `, actual stresses (f<sub>cw</sub>/f<sub>yw</sub> = ${Number(m.web_ratio).toFixed(3)} from the construction moment)`}; change it under <a href="#" data-go="dd:materials">Design data › Materials › Slender web</a>. The composite columns leave out the same strip.`);
+    if (m.trim) why.push(`The top flange outstand ${f1(m.trim.outstand)} mm is over the Semi-Compact limit ${f1(m.trim.limit)} mm, so the flange is cut back to ${f0(m.trim.b_eff)} mm wide (IRC:22 Amendment 1, cl. 603.1.1).`);
+    if (!why.length) why.push('The section is not Slender, so the effective steel section is the gross section.');
+    return `<div class="card"><h2>${icon('section', 18)} ${esc(n)} <span class="hint">steel class (construction) ${esc(m.class)} · f<sub>y</sub> ${f0(m.fy)} MPa · γ<sub>m0</sub> ${m.gamma_m0}</span></h2>
+      <table class="tbl"><thead><tr><th>Property</th><th></th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th>Effective vs gross</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="note" style="margin-top:10px">${why.join('<br>')} Zp is the first moment of area about the equal-area axis of the steel section; Ze uses the fibre with the smaller Z. The ULS flexure checks (construction stage, Md and Md,LT) use the <b>effective</b> column; the composite stage uses the short-term Ze for the high-shear limit.</div></div>`;
+  };
+  return head('props', 'Section properties', '2 · Sections. Laid out like sheet 3 of your Excel design note. Updates as you type; no Run needed.')
+    + (names.length ? xlTable(M, names) + `<h3 style="margin:22px 0 8px">Gross and effective, section by section</h3>` + names.map(card).join('') + propsWorking() : `<div class="card empty"><p>No sections yet.</p></div>`);
+}
+/* Revised/original tables and the part-by-part working, moved here from Results (Viraj 2026-12-21: "section properties in the Sections tab, not Results"). Needs Run. */
+function propsWorking() {
+  const res = S.st.results;
+  if (!res) return `<div class="card"><h2>${icon('props', 18)} Revised and original tables, part by part</h2><p class="mut">Press <b>Run</b> to add the revised and original property tables and the part-by-part working (A·y, A·h², I<sub>0</sub>) for each section.</p><button class="tbtn run" data-cmd="run">▶&nbsp; Run now</button></div>`;
+  const r = res.sections.find((x) => x.label === S.resSec) || res.sections[0]; S.resSec = r.label;
+  const stages = S.resView === 'revised' ? r.revised : r.original;
+  const chips = `<div class="chips" style="margin:0 0 10px">${res.sections.map((x) => `<button class="chip${x.label === r.label ? ' on' : ''}" data-res="${esc(x.label)}">${esc(x.label)} <span class="cl">${x.class}</span></button>`).join('')}</div>`;
+  const tbl = `<table class="tbl"><thead><tr><th>Property</th>${stages.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`
+    + PROPS.map(([k, lab, un]) => `<tr><td>${lab} <span class="u">${u(un)}</span></td>${stages.map((s) => `<td>${fnum(s.props[k], un)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  return `<h3 style="margin:22px 0 8px">Revised and original tables, part by part (from the last Run)</h3>${chips}
+    <div class="card"><h2>${icon('props', 18)} ${esc(r.label)} section <span class="hint">${S.resView === 'revised' ? 'revised (ineffective web removed)' : 'original (gross)'}</span>
+      <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div>`
+    + compCard(r, stages);
+}
+/* Sheet-3 layout (Viraj 2026-12-21): Sr No | Sectional properties | Units | per section: Steel only, Composite m short, m long. SI units as the Excel. */
+function xlTable(M, names) {
+  /* v0.21.5 (Viraj 2026-12-21): original AND revised properties under one heading per section, so nobody needs
+     Results for the final properties. Revised columns only when the section is revised (slender web strip and/or
+     slender top flange cut back); otherwise the original columns alone. */
+  const ok = names.filter((n) => M[n] && M[n].gross && !M[n].error);
+  if (!ok.length) return '';
+  const nf = (v, dp) => v == null || !Number.isFinite(v) ? '–' : Number(v).toFixed(dp);
+  const sig = (v) => v == null || !Number.isFinite(v) ? '–' : (Math.abs(v) >= 1 ? Number(v).toFixed(4) : Number(v).toPrecision(4));
+  const dash = '<span class="mut">--</span>';
+  // column keys: original gross / short_gross / long_gross, revised effective / short / long
+  const ORIG = ['gross', 'short_gross', 'long_gross'], REV = ['effective', 'short', 'long'];
+  const steelCol = (c) => c === 'gross' || c === 'effective', rev = (c) => REV.includes(c);
+  const mm = (m, c) => c.startsWith('short') ? m.m_short : m.m_long;
+  const comp = (fn) => (m, c) => steelCol(c) ? null : fn(m, c);
+  const P = (m, k) => m.plates[k];
+  const bt = (m, c) => c === 'effective' && m.plates_eff ? m.plates_eff.bt : P(m, 'bt');
+  const At = (m, c) => c === 'effective' && m.plates_eff ? m.plates_eff.At : P(m, 'At');
+  const Aw = (m, c) => !rev(c) ? P(m, 'Aw_gross') : c === 'effective' && m.plates_eff ? m.plates_eff.Aw : P(m, 'Aw');
+  const R = [
+    ['Top flange width', 'm', (m, c) => bt(m, c) / 1e3, 3], ['Top flange thickness', 'm', (m) => P(m, 'tt') / 1e3, 3],
+    ['Web thickness', 'm', (m) => P(m, 'tw') / 1e3, 3], ['Web depth (effective in revised columns)', 'm', (m, c) => Aw(m, c) / P(m, 'tw') / 1e3, 3],
+    ['Bottom flange width', 'm', (m) => P(m, 'bb') / 1e3, 3], ['Bottom flange thickness', 'm', (m) => P(m, 'tb') / 1e3, 3],
+    ['Top flange area', 'm2', (m, c) => At(m, c) / 1e6, 's'], ['Web area', 'm2', (m, c) => Aw(m, c) / 1e6, 's'],
+    ['Bottom flange area', 'm2', (m) => P(m, 'Ab') / 1e6, 's'], ['Steel section area', 'm2', (m, c) => (At(m, c) + Aw(m, c) + P(m, 'Ab')) / 1e6, 's'],
+    ['Area of deck', 'm2', comp((m) => m.deck.b_eff * m.deck.t / 1e6), 's'], ['Thickness of deck', 'm', comp((m) => m.deck.t / 1e3), 4],
+    ['Effective deck width', 'm', comp((m) => m.deck.b_eff / 1e3), 3], ['Effective deck area (÷ m)', 'm2', comp((m, c) => m.deck.b_eff * m.deck.t / mm(m, c) / 1e6), 's'],
+    ['Total area of section', 'm2', (m, c) => m[c].A / 1e6, 's'], ['I<sub>yy</sub>', 'm4', (m, c) => m[c].I / 1e12, 's'],
+    ['y<sub>bot</sub>', 'm', (m, c) => m[c].ybot / 1e3, 4], ['y<sub>top,girder</sub>', 'm', (m, c) => m[c].ytop / 1e3, 4],
+    ['y<sub>top,deck</sub>', 'm', comp((m, c) => m[c].Ztop_deck ? m[c].I / m[c].Ztop_deck / 1e3 : null), 4],
+    ['Z<sub>bot</sub>', 'm3', (m, c) => m[c].Zbot / 1e9, 's'], ['Z<sub>top,girder</sub>', 'm3', (m, c) => m[c].Ztop / 1e9, 's'],
+    ['Z<sub>top,deck</sub>', 'm3', comp((m, c) => m[c].Ztop_deck != null ? m[c].Ztop_deck / 1e9 : null), 's'],
+    ['Z<sub>e</sub> = min(Z<sub>bot</sub>, Z<sub>top,girder</sub>)', 'm3', (m, c) => m[c].Ze / 1e9, 's', true],
+    ['Z<sub>p</sub> (plastic modulus)', 'm3', (m, c) => steelCol(c) ? m[c].Zp / 1e9 : null, 's', true],
+    ['β<sub>b</sub> = Z<sub>e</sub>/Z<sub>p</sub> (Semi-Compact, or Slender with the web made effective), 1.0 otherwise', '', (m, c) => steelCol(c) ? m[c].beta : null, 3],
+    ['M<sub>d</sub> = min(β<sub>b</sub> Z<sub>p</sub>, 1.2 Z<sub>e</sub>) f<sub>y</sub>/γ<sub>m0</sub>, no LTB', 'kNm', (m, c) => steelCol(c) ? m[c].Md : null, 0, true],
+  ];
+  const cols = (n) => M[n].revised ? [...ORIG, ...REV] : ORIG;
+  const why = (m) => [m.hole ? 'slender web' : '', m.trim ? 'slender top flange' : ''].filter(Boolean).join(' + ');
+  const th1 = ok.map((n) => `<th colspan="${cols(n).length}" class="c xlsec">${esc(n)} section</th>`).join('');
+  const th2 = ok.map((n) => `<th colspan="3" class="c xlsub">Original</th>` + (M[n].revised ? `<th colspan="3" class="c xlsub xlrev">Revised (${why(M[n])})</th>` : '')).join('');
+  const th3 = ok.map((n) => cols(n).filter(steelCol).map((c) => `<th rowspan="2" class="c xlsub${rev(c) ? ' xlrev' : ''}">Steel only</th><th colspan="2" class="c xlsub${rev(c) ? ' xlrev' : ''}">Composite</th>`).join('')).join('');
+  const th4 = ok.map((n) => cols(n).filter((c) => !steelCol(c)).map((c) => `<th class="c xlsub${rev(c) ? ' xlrev' : ''}">${mm(M[n], c)}</th>`).join('')).join('');
+  const body = R.map(([lab, un, fn, dp, hl], i) => `<tr${hl ? ' class="hl"' : ''}><td class="c">${i + 1}</td><td class="xll">${lab}</td><td class="c">${un ? u(un) : ''}</td>`
+    + ok.map((n) => cols(n).map((c) => { const v = fn(M[n], c); return `<td class="r xlv${steelCol(c) ? ' xlfirst' : ''}${rev(c) ? ' xlrevv' : ''}">${v == null ? dash : dp === 's' ? sig(v) : nf(v, dp)}</td>`; }).join('')).join('') + '</tr>').join('');
+  const none = ok.filter((n) => !M[n].revised);
+  return `<div class="card"><h2>${icon('props', 18)} Sectional properties <span class="hint">original (gross) and, where the section is revised, revised (as used in the checks) · composite with the slab ÷ modular ratio m</span></h2>
+    <div style="overflow-x:auto"><table class="tbl xltbl"><thead><tr><th rowspan="4" class="c">Sr No</th><th rowspan="4" class="xll">Sectional properties</th><th rowspan="4" class="c">Units</th>${th1}</tr><tr>${th2}</tr><tr>${th3}</tr><tr>${th4}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="note" style="margin-top:8px">Rows 1 to 22 follow sheet 3 of the Excel design note. Rows 23 to 26 add the values the ULS flexure check uses. y<sub>bot</sub> is from the bottom of steel; y<sub>top</sub> are from the neutral axis.
+    Revised columns leave out the ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017) and, in the steel-only column, cut a slender top flange back (Amendment No. 1, cl. 603.1.1); the checks use the revised values.${none.length ? ` ${none.map(esc).join(', ')}: not revised, so the original properties are the final ones.` : ''}</div></div>`;
 }
 
 const PROPS = [['A', 'Area', 'mm2'], ['I', 'Second moment of area I', 'mm4'], ['ybot', 'y bottom', 'mm'], ['ytop_girder', 'y top of girder', 'mm'], ['ytop_deck', 'y top of deck', 'mm'],
@@ -399,20 +507,18 @@ function pResults() {
   const stages = S.resView === 'revised' ? r.revised : r.original;
   const chips = `<div class="chips">${res.sections.map((x) => `<button class="chip${x.label === r.label ? ' on' : ''}" data-res="${esc(x.label)}">${esc(x.label)} <span class="cl">${x.class}</span></button>`).join('')}</div>`;
   const steel = (S.resView === 'revised' ? r.revised : r.original)[0].props;
-  const tbl = `<table class="tbl"><thead><tr><th>Property</th>${stages.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`
-    + PROPS.map(([k, lab, un]) => `<tr><td>${lab} <span class="u">${u(un)}</span></td>${stages.map((s) => `<td>${fnum(s.props[k], un)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   const recs = r.records.map(recHtml).join('');
   return head('results', 'Results', 'Module 2 · Section properties and classification', chips)
     + `<div class="grid2" style="grid-template-columns:1fr 1.25fr">
       <div class="card"><h2>${icon('section', 18)} ${esc(r.label)} section</h2><div class="sketch">${SK.girder(r.girder, {deck: r.deck, hole: S.resView === 'revised' ? r.hole : null, yna: steel.yna, width: 430, height: 430})}</div>
-        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
+        <div class="cap2">${r.hole ? 'Hatched: ineffective web strip (IRC:22-2015 cl. 603.1.3(4), Fig. 4b, Amendment No. 1, July 2017). Dashed: neutral axis of the steel section.' : 'Dashed: neutral axis of the steel section.'}</div></div>
       <div><div class="card"><h2>${icon('classify', 18)} Classification</h2><div class="bigclass"><div><div class="mut">Section class for design</div><div class="cls">${r.class}</div></div>
           ${r.class !== r.class_original ? `<span class="pill info">as built: ${r.class_original}</span>` : ''}</div>
           <div class="ladder">${LADDER.map((l) => `<span class="${l === r.class ? 'on' : ''}">${l}</span>`).join('')}</div>
           ${r.hole ? `<div class="banner" style="margin:12px 0 0">${icon('warn', 18)}<div><b>Slender web made effective</b>${f0(r.hole[1])} mm of web, starting ${f0(r.hole[0])} mm below the top of the web, is left out of the revised properties.</div></div>` : ''}</div>
-        <div class="card"><h2>${icon('props', 18)} Section properties <span class="hint">${S.resView === 'revised' ? 'revised (ineffective web removed)' : 'original (gross)'}</span>
-          <span class="seg" style="margin-left:10px"><button data-cmd="view:revised" class="${S.resView === 'revised' ? 'on' : ''}">Revised</button><button data-cmd="view:original" class="${S.resView === 'original' ? 'on' : ''}">Original</button></span></h2>${tbl}</div></div></div>`
-    + classCard(r) + webCard(r) + compCard(r, stages)
+        <div class="card"><h2>${icon('props', 18)} Section properties</h2><p>Section properties now live under <b>2 · Sections</b>, laid out like sheet 3 of your Excel, with the revised and original tables and the part-by-part working below it.</p>
+          <button class="tbtn" data-go="secprops">${icon('props', 16)}&nbsp; Open Sections › Section properties</button></div></div></div>`
+    + classCard(r) + webCard(r)
     + `<div class="card"><h2>${icon('classify', 18)} Checks, clause by clause</h2>${recs}</div>`;
 }
 const f1 = (v) => v == null ? '–' : Number(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -468,8 +574,8 @@ function webCard(r) {
     <tr><td>Total depth of section, composite</td><td><b>${f0(w.depth_steel + dc)}</b> <span class="u">mm</span></td></tr>
     <tr><td>Actual depth of web</td><td><b>${f1(w.d)}</b> <span class="u">mm</span></td></tr>
     <tr class="hl"><td>Revised (effective) depth of web</td><td><b>${f1(w.d_revised)}</b> <span class="u">mm</span></td></tr></tbody></table>`;
-  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">${amd ? 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, 2017)' : 'IRC:SP:120-2018 Annexure 2 (as the Excel design note)'}</span></h2>
-    <p class="mut" style="margin:0 0 12px">${amd ? 'The web is Slender. Per IRC:22 Amendment No. 1 the compression part of the web keeps d<sub>c(eff)</sub>: 0.4 d<sub>c(eff)</sub> next to the compression flange and 0.6 d<sub>c(eff)</sub> next to the neutral axis of the effective section (found by iteration); the part in between is left out. Stresses from the gross section with the compression edge at yield. Switch to the SP:120 working under Design data.' : 'The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.'}</p>
+  return `<div class="card"><h2>${icon('warn', 18)} Revised web width <span class="hint">${amd ? 'IRC:22-2015 cl. 603.1.3(4), Fig. 4b (Amendment No. 1, July 2017)' : 'IRC:SP:120-2018 Annexure 2 (as the Excel design note)'}</span></h2>
+    <p class="mut" style="margin:0 0 12px">${amd ? 'The web is Slender. Per IRC:22 Amendment No. 1 the compression part of the web keeps d<sub>c(eff)</sub>: 0.4 d<sub>c(eff)</sub> next to the compression flange and 0.6 d<sub>c(eff)</sub> next to the neutral axis of the effective section (found by iteration); the part in between is left out. Stresses from the gross section with the compression edge at yield (default) or at the actual construction-stage stress (Design data › Materials). Switch to the SP:120 working under Design data.' : 'The web is Slender, so it is reduced to the Semi-Compact limit. The effective width is split into 0.4 d<sub>c</sub> from the top of the web and 0.6 d<sub>c</sub> above the elastic neutral axis; the part in between is left out.'}</p>
     <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:start"><div>${steps}${depths}</div><div class="sketch">${SK.webRevision(r.girder, w)}</div></div></div>`;
 }
 function compCard(r, stages) {
@@ -1510,7 +1616,7 @@ function renderChrome() {
 function go(pageKey, tab) {
   S.page = pageKey;
   if (tab) S.tab = tab;
-  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
+  else S.tab = pageKey.startsWith('dd:') ? 'dd' : pageKey.startsWith('sec:') || pageKey === 'secprops' ? 'sec' : pageKey.startsWith('forces') ? 'forces' : pageKey.startsWith('chk:') ? 'checks' : pageKey === 'results' ? 'results' : pageKey === 'report' ? 'report' : 'home';
   renderChrome(); page();
 }
 
@@ -1556,6 +1662,7 @@ async function pushSection(name, g) {
   $('#secBanner').innerHTML = '';
   $('#secSketch').innerHTML = SK.girder(S.st.project.sections[name], {deck: S.st.deck, width: 460, height: 460});
   $('#kpis').innerHTML = kpis(name);
+  if ($('#secXl')) $('#secXl').innerHTML = secXl(name);
   inspector(); renderChrome();
 }
 
@@ -1599,7 +1706,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (t.dataset.tab) {
       const k = t.dataset.tab; S.tab = k;
-      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') ? S.page : 'sec:' + Object.keys(S.st.project.sections)[0], forces: S.page.startsWith('forces') ? S.page : (FD().locations.length ? 'forces:0' : 'forces'), checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
+      const target = {home: 'welcome', dd: PAGES[S.page] ? S.page : 'dd:geometry', sec: S.page.startsWith('sec:') || S.page === 'secprops' ? S.page : 'secprops', forces: S.page.startsWith('forces') ? S.page : (FD().locations.length ? 'forces:0' : 'forces'), checks: S.page.startsWith('chk:') ? S.page : 'chk:summary', results: 'results', report: 'report'}[k];
       if (target) go(target, k); else { renderChrome(); }
       return;
     }
@@ -1609,9 +1716,9 @@ document.addEventListener('click', async (e) => {
     const c = t.dataset.cmd;
     if (c.startsWith('go:')) return go(c.slice(3));
     if (c.startsWith('girder:')) { await pushDesign(c.slice(7)); return go(S.page.startsWith('dd:') ? S.page : 'dd:geometry'); }
-    if (c.startsWith('res:')) { S.resSec = c.slice(4); return go('results'); }
-    if (c.startsWith('view:')) { S.resView = c.slice(5); return go('results'); }
-    if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go('results'); }
+    if (c.startsWith('res:')) { S.resSec = c.slice(4); return go(S.page === 'secprops' ? 'secprops' : 'results'); }
+    if (c.startsWith('view:')) { S.resView = c.slice(5); return go(S.page === 'secprops' ? 'secprops' : 'results'); }
+    if (c.startsWith('stage:')) { S.resStage = +c.slice(6); return go(S.page === 'secprops' ? 'secprops' : 'results'); }
     if (c.startsWith('delsec:')) return CMD.deleteSection(c.slice(7));
     if (c.startsWith('delloc:')) return CMD.deleteLoc(+c.slice(7));
     if (c === 'dupSection') return CMD.addSection(curSection());

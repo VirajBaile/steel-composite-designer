@@ -53,6 +53,7 @@ class DesignData:
     nu: float = 0.3
     steel_density: float = 78.54
     web_r1: str = "axial"            # Table 2 web "generally": r1 from the axial force (default) or the web bending stress (Viraj 2026-12-16)
+    web_stress: str = "yield"        # Amendment 1 stresses at ULS: "yield" fcw = fyw (default, Viraj 2026-12-21) or "actual" (factored construction M on the gross steel section)
     web_method: str = "amd1"         # slender web: "amd1" = IRC:22 Amendment 1 Fig. 4b (Viraj, 2026-12-16); "sp120" = SP:120 Annex 2 / Excel
     # Studs, rebar, welds
     stud_fu: float = 495.0
@@ -90,6 +91,8 @@ class DesignData:
             e.append("Modular ratios must be greater than 0.")
         if self.web_method not in ("amd1", "sp120"):
             e.append("Slender web method must be amd1 or sp120.")
+        if self.web_stress not in ("yield", "actual"):
+            e.append("Web stresses for the slender web must be yield or actual.")
         if self.web_r1 not in ("axial", "bending"):
             e.append("Web stress ratio r1 must be axial or bending.")
         if self.construction not in CONSTRUCTION:

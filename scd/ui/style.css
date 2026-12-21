@@ -557,3 +557,20 @@ svg.tsk{background:linear-gradient(#f7f8fb,#eceff4);border-radius:8px;max-width:
 html.dark svg.tsk text{fill:#222}
 .ftbl.tmp td input.num{width:80px}
 .ftbl.tmp td.nm{font-size:12px;white-space:nowrap}
+
+/* Section properties in the Excel sheet-3 layout (v0.20.1) */
+.xltbl th.xlsec{background:var(--accbg, #e8f0fe);border-left:2px solid var(--line)}
+.xltbl th.xlsub{font-weight:600}
+.xltbl td.xlv{font-variant-numeric:tabular-nums;background:color-mix(in srgb, var(--acc) 4%, transparent)}
+.xltbl td.xlfirst{border-left:2px solid var(--line)}
+.xltbl td.r{text-align:right}
+.xltbl td, .xltbl th{padding:5px 9px;white-space:nowrap}
+.xltbl td.xll, .xltbl th.xll{text-align:left}
+.xltbl td.c, .xltbl th.c{text-align:center}
+/* v0.21.5: revised columns beside the original ones */
+.xltbl th.xlrev{background:color-mix(in srgb, var(--ok, #1a7f37) 12%, transparent)}
+.xltbl td.xlrevv{background:color-mix(in srgb, var(--ok, #1a7f37) 7%, transparent);font-weight:600}
+/* v0.21.6: Original | Revised table fits the window (device QA: 1,394 px table in a 1,086 px card) */
+.page.pwide{max-width:none}
+.xltbl td.xll{white-space:normal;max-width:190px;min-width:150px}
+.xltbl td, .xltbl th{padding-left:5px;padding-right:5px}

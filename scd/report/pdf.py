@@ -168,13 +168,24 @@ def _contents(reports: list[SectionReport]) -> list:
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
 
+# Report wording for coded design-data choices (device QA v0.21.2: the PDF printed "amd1", "yield", "axial").
+CHOICE_TEXT = {
+    "web_method": {"amd1": "IRC:22 Amd. 1 (July 2017), cl. 603.1.3(4), Fig. 4b", "sp120": "IRC:SP:120 Annexure 2"},
+    "web_stress": {"yield": "At yield (fcw = fyw)", "actual": "Actual stresses"},
+    "web_r1": {"axial": "Axial force only", "bending": "Average web bending stress"},
+    "construction": {"unpropped": "Un-propped", "propped": "Propped"},
+    "aggregate": {"quartzite": "Granite / quartzite (1.0)", "limestone": "Limestone (0.9)", "sandstone": "Sandstone (0.7)",
+                  "basalt": "Basalt (1.2)"},
+}
+
+
 def _inputs_table(d, keys) -> Table:
     rows = [["Input", "Value", "Unit"]]
     for name in keys:
         _, label, unit, factor, dec, _mx = SPEC[name]
         v = getattr(d, name)
         if factor is None:
-            rows.append([label, str(v), ""])
+            rows.append([label, Paragraph(CHOICE_TEXT.get(name, {}).get(v, str(v)), BODY), ""])
         else:
             shown = v / factor
             rows.append([label, f"{shown:,.{dec}f}", _u(unit or "-") or "-"])
@@ -308,10 +319,11 @@ def _web_revision(r: SectionReport) -> list:
     tb.setStyle(TableStyle([("ALIGN", (1, 1), (1, -1), "LEFT")]))
     return [KeepTogether([
         Paragraph("Revised web width", H2), _ref(*WEB_REFS),
-        Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, 2017) the compression "
+        Paragraph("The web is Slender. Per IRC:22-2015 cl. 603.1.3(4) and Fig. 4b (Amendment No. 1, July 2017) the compression "
                   "part of the web keeps dc(eff): 0.4 dc(eff) next to the compression flange and 0.6 dc(eff) next to the "
                    "neutral axis of the effective section (iterated); the web between them is ineffective. fcw and ftw are taken from the gross section with the "
-                  "compression edge at yield.", BODY) if amd else
+                  "compression edge at yield (default), or at the actual construction-stage stress when 'Slender web stresses (ULS)' "
+                  "is set to actual.", BODY) if amd else
         Paragraph("The web is Slender, so the section is revised to Semi-Compact (IRC:SP:120-2018 Annexure 2): the "
                   "effective web is limited to the Semi-Compact depth 126 e tw. The effective width is split as in "
                   "IRC:22-2015 Fig. 4b into 0.4 dc from the top of the web and 0.6 dc above the elastic neutral axis; "
