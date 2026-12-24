@@ -81,10 +81,15 @@ def test_pdf_design_check_chapters(tmp_path):
     out = tmp_path / "checks.pdf"
     build_pdf(p, _reports(p), out)
     text = "\n".join(pg.extract_text() for pg in PdfReader(out).pages)
-    for s in ("Summary of design checks", "4. ULS Flexure (Module 4)", "10. Web-Flange Welds (Module 10)",
+    for s in ("Summary of design checks", "4. ULS Design Check: shear, then flexure", "10. Web-Flange Welds (Module 10)",
               "Plastic moment of resistance, composite section", "IRC:22-2015 Annex I.1.1", "IRC:24-2010 cl. 509.7.2.4",
               "Spacing for full shear connection SL2", "γ", "√", "NOT OK", "IRC:22-2015 cl. 606.10"):
         assert s in text, s
+    # one ULS chapter, shear first (Viraj 2026-12-24): Vd, then construction, then service
+    i = text.index("4. ULS Design Check: shear, then flexure (Modules 4")
+    assert i < text.index("4.1 Design shear strength of the web", i) < text.index("4.2 Construction stage", i) \
+        < text.index("4.3 Service stage", i) < text.index("6. SLS Stresses and Deflection (Module 6)", i)
+    assert "5. ULS Shear (Module 5)" not in text
 
 
 def test_pdf_basis_of_design(tmp_path):

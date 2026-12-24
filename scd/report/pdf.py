@@ -163,7 +163,8 @@ def _contents(reports: list[SectionReport]) -> list:
     items = ["1. Design data", "2. Section properties"] + \
             [f"   2.{k}. {r.label} section" for k, r in enumerate(reports, 1)] + ["   2.{0}. Section classification".format(len(reports) + 1),
                                                                                 "3. Design forces", "Summary of design checks"]
-    items += [f"{n}. {m.name}" for n, m in enumerate(CHECK_MODULES, 4)] + [f"{4 + len(CHECK_MODULES)}. Code references",
+    items += [("4. ULS Design Check: shear, then flexure" if m.key == "uls_flexure" else f"{n}. {m.name}")
+              for n, m in enumerate(CHECK_MODULES, 4) if m.key != "uls_shear"] + [f"{4 + len(CHECK_MODULES)}. Code references",
                                                                          "Annex A. Basis of design"]
     return [Paragraph("Contents", H1)] + [Paragraph(x.replace(" ", "&nbsp;"), BODY) for x in items] + [PageBreak()]
 
@@ -851,9 +852,71 @@ def _group(results: dict) -> list[dict]:
     return list(groups.values())
 
 
+# One ULS Design Check chapter, shear first (Viraj 2026-12-21/24, same order as the app's ULS Design Check tab): Vd
+# decides whether V > 0.6 Vd, and so Md or Mdv; then each stage checks shear and then the moment.
+ULS_MODS = ("uls_flexure", "uls_shear")
+ULS_STAGES = [
+    ("Design shear strength of the web, Vd", "IRC:24-2010 cl. 509.4; IRC:22-2015 cl. 603.3.3.2",
+     "Shear is designed first: Vd = Vn/γm0, the lesser of plastic shear and shear buckling. It decides below whether "
+     "V > 0.6 Vd, and so whether the moment capacity is Md or the reduced Mdv.",
+     ("shear_plastic", "shear_buckling", "shear_tension_field", "shear_vd", "shear_end_panel")),
+    ("Construction stage: bare steel girder, shear then flexure", "IRC:24-2010 cl. 509.4, 509.2, 509.3; IRC:22-2015 cl. 603.3.3.1",
+     "The steel girder alone carries its self weight, the wet concrete and the construction load. Shear V ≤ Vd first, then "
+     "the moment against Md,LT, reduced to Mdv where V > 0.6 Vd (IRC:24 cl. 509.2.1.2).",
+     ("shear_construction", "steel_md", "ltb_mcr", "ltb_md", "flex_construction")),
+    ("Service stage: composite section, shear then flexure", "IRC:22-2015 cl. 603.3.3.2, 603.3.3.3, Annex I",
+     "The steel web carries all the shear; check V ≤ Vd, then the plastic moment Mp of Annex I, reduced to Mdv where "
+     "V > 0.6 Vd.",
+     ("shear_uls", "shear_seismic", "plastic_mp", "hybrid_rh", "shear_connection", "flex_uls", "flex_seismic")),
+]
+
+
+def _uls_chapter(ck: ChecksResult) -> list:
+    mods = {m.key: m for m in CHECK_MODULES}
+    codes = list(dict.fromkeys(c for k in ("uls_shear", "uls_flexure") for c in mods[k].codes))
+    out = [PageBreak(), Paragraph("4. ULS Design Check: shear, then flexure (Modules 4 and 5)", H1),
+           Paragraph(CHECK_INTRO["uls_shear"], BODY), Paragraph(CHECK_INTRO["uls_flexure"], BODY),
+           Paragraph("; ".join(codes), SMALL), Spacer(1, 3 * mm)]
+    res: dict = {}
+    owner: dict = {}
+    for mk in ("uls_shear", "uls_flexure"):
+        for loc, recs in ck.results.get(mk, {}).items():
+            res.setdefault(loc, []).extend(recs)
+            for r in recs:
+                owner.setdefault(r.key, mk)
+    if res:
+        out.append(Paragraph("Locations checked: " + ", ".join(res) + ".", MONO))
+    groups = _group(res)
+    key = lambda g: next(iter(g.values())).key
+    used: set = set()
+    stages = []
+    for title, cl, intro, keys in ULS_STAGES:
+        gs = [g for g in groups if key(g) in keys and id(g) not in used]
+        used |= {id(g) for g in gs}
+        stages.append((title, cl, intro, gs))
+    rest = [g for g in groups if id(g) not in used]
+    if rest:
+        stages.append(("Other checks", "", "", rest))
+    s = 0
+    for title, cl, intro, gs in stages:
+        if not gs:
+            continue
+        s += 1
+        out += [Paragraph(f"4.{s} {title}", H2)] + ([Paragraph(cl, SMALL)] if cl else []) + ([Paragraph(intro, BODY)] if intro else [])
+        for k, g in enumerate(gs, 1):
+            out += _criterion(f"4.{s}.{k}", g, owner.get(key(g), "uls_flexure"))
+    if not groups:
+        out.append(Paragraph("No checks.", SMALL))
+    return out
+
+
 def _check_chapters(ck: ChecksResult) -> list:
     out = []
     for n, m in enumerate(CHECK_MODULES, 4):
+        if m.key in ULS_MODS:
+            if m.key == ULS_MODS[0]:
+                out += _uls_chapter(ck)
+            continue
         out += [PageBreak(), Paragraph(f"{n}. {m.name} (Module {n})", H1), Paragraph(CHECK_INTRO.get(m.key, ""), BODY),
                 Paragraph("; ".join(m.codes), SMALL), Spacer(1, 3 * mm)]
         res = ck.results.get(m.key, {})
